@@ -122,6 +122,9 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
   double _progress = 0.1;
   String? _error;
   final List<String> _processed = [];
+
+  /// The first reading of each photo, for a second reading of a paper taken in parts.
+  List<OcrResult> _parts = const [];
   final List<QualityReport> _quality = [];
   final List<double> _aspects = [];
   OcrResult? _ocr;
@@ -211,6 +214,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       for (final path in _processed) {
         parts.add(await ocr.recognizeFile(path));
       }
+      _parts = parts;
       final merged = TextMerge.merge(parts);
       final visible = merged.text.replaceAll(RegExp(r'\s'), '');
       if (visible.length < 20) {
@@ -274,44 +278,55 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
 
   /// A reading with doubts (a key field missing or uncertain, rows that do
   /// not add up) is read a second time when that can help: a tilted photo is
-  /// turned by the measured tilt, and small print is enlarged. The reading with
-  /// fewer doubts is kept. Slower, so only done when needed; the waiting screen
-  /// says so. Used for every type of document; [parse] and [doubts] are those
-  /// of the document's type.
+  /// turned by the measured tilt, and small print is enlarged. Each photo of a
+  /// paper taken in parts is read again on its own. The reading with fewer
+  /// doubts is kept. Slower, so only done when needed; the waiting screen says
+  /// so. Used for every type of document; [parse] and [doubts] are those of the
+  /// document's type.
   Future<(OcrResult, T)> _readAgain<T>(OcrResult first, T Function(OcrResult) parse, int Function(T) doubts) async {
-    var bestOcr = first;
-    var best = parse(first);
-    final tilt = first.tiltDegrees;
-    final tilted = tilt != null && tilt.abs() >= 0.3;
-    final lineHeight = first.medianLineHeight;
-    final small = lineHeight != null && lineHeight < 26;
-    if (doubts(best) == 0 || (!tilted && !small) || _processed.length != 1 || !mounted) {
-      return (bestOcr, best);
+    final best = parse(first);
+    final parts = _processed.length > 1 && _parts.length == _processed.length ? _parts : [first];
+    if (doubts(best) == 0 || parts.length != _processed.length || !parts.any(_worthReadingAgain) || !mounted) {
+      return (first, best);
     }
     setState(() {
       _step = 'Läser en gång till, noggrannare…';
       _progress = 0.8;
     });
     final ocr = OcrService();
+    final others = [for (final _ in parts) <OcrResult>[]];
     try {
-      final candidates = <OcrResult>[
-        if (tilted) ...await ocr.recognizeStraightened(_processed.single, tilt.abs()),
-        if (small) ...[await ocr.recognizeEnlarged(_processed.single)].whereType<OcrResult>(),
-      ];
-      for (final candidate in candidates) {
-        final d = parse(candidate);
-        if (doubts(d) < doubts(best)) {
-          best = d;
-          bestOcr = candidate;
+      for (var i = 0; i < parts.length; i++) {
+        final tilt = parts[i].tiltDegrees;
+        if (tilt != null && tilt.abs() >= 0.3) {
+          others[i].addAll(await ocr.recognizeStraightened(_processed[i], tilt.abs()));
+        }
+        if (_smallPrint(parts[i])) {
+          final bigger = await ocr.recognizeEnlarged(_processed[i]);
+          if (bigger != null) others[i].add(bigger);
         }
       }
     } catch (_) {
-      // The first reading stands.
+      // What was read before the fault is still tried; the first reading stands otherwise.
     } finally {
       await ocr.close();
     }
-    return (bestOcr, best);
+    if (parts.length > 1) return TextMerge.bestPages(parts, others, parse, doubts);
+    var bestOcr = first;
+    var read = best;
+    for (final candidate in others.single) {
+      final d = parse(candidate);
+      if (doubts(d) < doubts(read)) {
+        read = d;
+        bestOcr = candidate;
+      }
+    }
+    return (bestOcr, read);
   }
+
+  static bool _smallPrint(OcrResult r) => r.medianLineHeight != null && r.medianLineHeight! < 26;
+
+  static bool _worthReadingAgain(OcrResult r) => (r.tiltDegrees?.abs() ?? 0) >= 0.3 || _smallPrint(r);
 
   Future<void> _openReview(DocumentType detected) async {
     var ocr = _ocr!;
@@ -358,8 +373,9 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         aliases: await controller.repo.categoryAliases(),
         ignored: await controller.repo.ignoredZLabels(),
         usage: await controller.repo.categoryUsage(),
+        zHistory: await controller.repo.recentZNumbers(),
       );
-      final r = await _readAgain(ocr, parser.parse, ZReportParser.doubtsOf);
+      final r = await _readAgain(ocr, parser.parse, ZReportParser.weaknessOf);
       ocr = r.$1;
       zDraft = r.$2;
     }

@@ -115,6 +115,10 @@ Priority: **M** must, **S** should, **C** could. "Verified by" names automated t
 | FR-82 | A reminder at 18:00 for an open day with no Z-report: the same evening, the evening after (default) or two evenings after, or off; days that fall on the same evening come in one notification. | C | `z_reminder_test`, on a phone |
 | FR-83 | Payment reminders use their own notification channel with high importance and a white status-bar symbol. A temporary test tile was used to check the notifications on the owner's phone (worked 2026-11-22) and has been removed. | C | on a phone |
 | FR-84 | Settings → Mer has a Kontakt tile (Quee.apps@gmail.com) and the same line in Om appen. | C | on a phone |
+| FR-85 | Z-report payments: "Avräkningskonto Kort / Kontanter" is used first because it counts returns and cash paid out; what it does not say is taken from "Betalmetoder". When the two differ, both are told. Settled card plus settled cash is also the day's sales when the total cannot be read. | M | `z_avrakning_test`, on a phone |
+| FR-86 | Z-report rows are checked against the "Bokföringsunderlag": a sales and a moms account whose figures fit a VAT rate prove a row's amount; this names unread rows, and changes one misread digit only when the rows then make up the day's sales. Every row it touches says so. A "Från" date that is more than two days from a date printed twice gives way to that date, shown yellow. A Z number is kept as read. | S | `z_avrakning_test`, on a phone |
+| FR-87 | A Z number read with a 2 for its Z is suggested with the Z only when the newest saved report of that shape starts with that Z prefix and the number follows on by 0 to 31; a till saved with plain numbers is never changed. | C | `z_learning_test`, on a phone |
+| FR-88 | A doubtful reading of a paper photographed in parts gets a second reading of each photo (straightened or enlarged when that applies); a photo's second reading is kept only when the whole paper then reads with fewer doubts. | S | `z_learning_test` (the choosing), on a phone |
 
 ### 4.5 Data protection and administration
 

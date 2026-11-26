@@ -91,3 +91,7 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 **Addendum 2026-11-21.** `flutter analyze` is clean and 462 tests pass locally (new: `cash_summary_test`, `bank_match_test`, `split_payment_test`, `z_reminder_test`, and more layouts in `bank_layouts_test`). **Not yet checked on a phone:** every new screen (tabs, Jämför år, hero rows, bank matching, split payment, Kontroll, Moms), the notification test and the Z-report reminder, the database upgrade from version 11 on the owner's own data, and the bank layouts on real files.
 
 **Addendum 2026-11-26.** `flutter analyze` is clean and 467 tests pass locally (new: `two_rates_receipt_test`; `activation_order_test` now sets the clock). **Not yet checked on a phone:** scanning the same receipt again.
+
+**Addendum 2026-11-27.** `flutter analyze` is clean and 471 tests pass locally (new: `z_avrakning_test`, from a thermal report as the phone read it). **Not yet checked on a phone:** scanning the same Z-report again.
+
+**Addendum 2026-11-27 (2).** `flutter analyze` is clean and 478 tests pass locally (new: `z_learning_test`). **Not yet checked on a phone:** how much the second reading of each photo gains and how long it takes, and the Z-number suggestion after one correction.

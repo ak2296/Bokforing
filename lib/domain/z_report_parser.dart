@@ -41,9 +41,14 @@ class ZLine {
 class ZCash {
   final Extracted<Money> card;
   final Extracted<Money> cash;
+
+  /// Set when "Avräkningskonto" and "Betalmetoder" differ (returns, cash paid out):
+  /// what each said, in Swedish, for the owner.
+  final String? difference;
   const ZCash({
     this.card = const Extracted.none(),
     this.cash = const Extracted.none(),
+    this.difference,
   });
 
   bool get isEmpty => !(card.hasValue || cash.hasValue);
@@ -68,9 +73,76 @@ class ZCash {
   static final _method = RegExp('^(?:$methodWords)(?![a-zåäö])');
   static final _till = RegExp('^(?:$tillWords)');
 
-  /// Reads the figures from the rows of a report. [total] is the day's sales: it
-  /// checks that card and cash add up and fills in whichever one is missing.
+  /// "Avräkningskonto Kort" / "Avräkningskonto Kontanter" (also "Avräknad kort/kontant"):
+  /// what is really settled, after returns and cash paid out. Found anywhere on the
+  /// paper, also in the "Bokföringsunderlag". In an amount here a letter read for a digit
+  /// ("8 U66.00") is put right, because the card and cash must add up to the day's sales.
+  static ({Money? card, Money? cash}) settlement(List<TextRow> rows, List<String> norm) {
+    Money? card, cash;
+    for (var i = 0; i < rows.length; i++) {
+      final plain = norm[i].replaceAll(RegExp('[åäàáâ]'), 'a').replaceAll('ö', 'o');
+      final word = RegExp(r'av\s?r?a?kn\w*').firstMatch(plain);
+      if (word == null) continue;
+      // The words after "avräkning..." say which account.
+      final after = plain.substring(word.end);
+      final isCard = RegExp(r'\bkor?t\b').hasMatch(after);
+      final isCash = !isCard && RegExp(r'\bk[ou]n?t\w*').hasMatch(after.replaceFirst(RegExp(r'\bkonto\b'), ''));
+      if (!isCard && !isCash) continue;
+      final text = rows[i].text.replaceAllMapped(
+          RegExp(r'(?<=\d[ .,]?)[UuOo](?=[\dUuOo]*[ .,]?\d)'), (_) => '0');
+      final amounts = TextPatterns.amounts(text).where((a) => a.hasDecimals).toList();
+      if (amounts.isEmpty) continue;
+      final value = amounts.last.value.abs();
+      if (isCard) {
+        card ??= value;
+      } else {
+        cash ??= value;
+      }
+    }
+    return (card: card, cash: cash);
+  }
+
+  /// Reads the figures from the rows of a report. "Avräkningskonto" comes first, since it
+  /// counts returns and cash paid out; what it does not say is taken from "Betalmetoder".
+  /// [total] is the day's sales: it checks that card and cash add up and fills in
+  /// whichever one is missing.
   static ZCash read(List<TextRow> rows, List<String> norm, Money? total) {
+    final paid = _methods(rows, norm, total);
+    final settled = settlement(rows, norm);
+    if (settled.card == null && settled.cash == null) return paid;
+    // One settled figure with the day's sales gives the other.
+    final card = settled.card ?? (total != null && settled.cash != null ? total - settled.cash! : null);
+    final cash = settled.cash ?? (total != null && settled.card != null ? total - settled.card! : null);
+    final fits = total != null && card != null && cash != null && (card + cash - total).abs() < Money.ignoredDifference;
+    Extracted<Money> value(Money? v, Money? read, Extracted<Money> fallback, String name) {
+      if (v == null) return fallback;
+      return Extracted(v, fits && read != null ? Confidence.high : Confidence.medium,
+          source: 'Avräkningskonto $name',
+          note: read == null
+              ? 'Räknat: dagens summa minus avräknad ${name == 'kort' ? 'kontant' : 'kort'}'
+              : (fits ? null : 'Avräknad kort och kontant stämmer inte med dagens summa'));
+    }
+
+    // A figure worked out from the others still counts when the paper prints it ("203,00"
+    // whose name could not be read).
+    bool onPaper(Extracted<Money> e) =>
+        e.note == null || rows.any((r) => TextPatterns.amounts(r.text).any((a) => a.value == e.value));
+    final differs = <String>[
+      if (cash != null && paid.cash.hasValue && onPaper(paid.cash) && (paid.cash.value! - cash).abs() >= Money.ignoredDifference)
+        'kontant ${paid.cash.value!.format()} enligt betalmetoder, ${cash.format()} avräknat '
+            '(skillnad ${(paid.cash.value! - cash).abs().format()}, till exempel utbetalning eller retur)',
+      if (card != null && paid.card.hasValue && onPaper(paid.card) && (paid.card.value! - card).abs() >= Money.ignoredDifference)
+        'kort ${paid.card.value!.format()} enligt betalmetoder, ${card.format()} avräknat',
+    ];
+    return ZCash(
+      card: value(card, settled.card, paid.card, 'kort'),
+      cash: value(cash, settled.cash, paid.cash, 'kontant'),
+      difference: differs.isEmpty ? null : 'Avräknade belopp används: ${differs.join('; ')}.',
+    );
+  }
+
+  /// The figures under "Betalmetoder" (or the first rows that name card and cash).
+  static ZCash _methods(List<TextRow> rows, List<String> norm, Money? total) {
     // Prefer the "Betalmetoder" section; the cash section above it has other rows.
     var start = norm.indexWhere(_method.hasMatch);
     if (start < 0) start = 0;
@@ -172,8 +244,12 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
 
   /// Used only to reject impossible future dates; defaults to now.
   final DateTime? today;
+
+  /// Z numbers of earlier saved reports, newest first. A "Z" read as a 2 is only put
+  /// right when these show that the owner's till writes it with a Z.
+  final List<String> zHistory;
   const ZReportParser(this.categories,
-      {this.aliases = const {}, this.ignored = const {}, this.usage = const {}, this.today});
+      {this.aliases = const {}, this.ignored = const {}, this.usage = const {}, this.today, this.zHistory = const []});
 
   static const _sectionStart = [
     'försäljning per varugrupp', 'per varugrupp', 'varugrupper', 'varugrupp', 'artikelgrupper',
@@ -215,6 +291,11 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     // Amounts that are not sales.
     'dricks', 'tips', 'växelkassa', 'change float', 'presentkort', 'gift card', 'kvittokopi', 'lådöppning',
   ];
+
+  /// The VAT table after the sales: its heading ("per momsgrupp", also misread as
+  /// "momsyrupp") or a row with a VAT rate followed by an amount ("12.00 %  784.82").
+  static bool _isVatTable(String n) =>
+      RegExp(r'per\s*moms').hasMatch(n) || RegExp(r'(?<![\d.,])(?:6|12|25)[.,]00(?![\d])\s*%?\s+-?\d').hasMatch(n);
 
   /// The web address and page number at the foot of a printed report.
   static bool _isFooter(String n) => _notSales.any(n.contains) || RegExp(r'\d\s*/\s*\d\s*$').hasMatch(n);
@@ -308,7 +389,7 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
   /// the category most often on earlier reports and not yet on this one is
   /// suggested (the shortest name when there is no history). The owner
   /// confirms it.
-  ZLine _unnamedLine(Money amount, List<ZLine> lines) {
+  ZLine _unnamedLine(Money amount, List<ZLine> lines, {bool guess = true}) {
     final used = {for (final l in lines) l.categoryId ?? l.suggestedCategoryId};
     final free = categories.where((c) => c.active && c.id != null && !used.contains(c.id)).toList()
       ..sort((a, b) {
@@ -319,7 +400,7 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     return ZLine(
       label: ZLine.unnamed,
       amount: amount,
-      suggestedCategoryId: free.isEmpty ? null : free.first.id,
+      suggestedCategoryId: !guess || free.isEmpty ? null : free.first.id,
       match: MatchKind.possible,
       warning: 'Beloppet står på rapporten men namnet gick inte att läsa. Kontrollera mot pappret.',
     );
@@ -357,7 +438,7 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       for (var i = start; i < rows.length; i++) {
         final isHeading = TextPatterns.amounts(rows[i].text).isEmpty && _sectionEnd.any((s) => norm[i].contains(s));
         final isSectionTotal = _totalLabels.entries.any((e) => e.value >= 80 && norm[i].contains(e.key));
-        if (isHeading || isSectionTotal || (_sectionEnd.any((s) => norm[i].startsWith(s)))) {
+        if (isHeading || isSectionTotal || _isVatTable(norm[i]) || (_sectionEnd.any((s) => norm[i].startsWith(s)))) {
           end = i;
           break;
         }
@@ -441,8 +522,9 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
         warning: 'Liknar "${near.name}". Kontrollera mot pappret.',
       );
     }
+    // With several nameless amounts a guess is more often wrong than right, so none is made.
     for (final a in nameless) {
-      lines.add(_unnamedLine(a, lines));
+      lines.add(_unnamedLine(a, lines, guess: nameless.length == 1));
     }
     if (start < 0) {
       notes.add('Ingen avdelning med försäljning per varugrupp hittades. Raderna matchades mot dina kategorier.');
@@ -513,6 +595,17 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       final cash = paidBy(RegExp(r'^kontanter?\b'));
       if (card != null && cash != null) {
         total = Extracted(card + cash, Confidence.medium, source: 'Kort + kontanter');
+      }
+    }
+    // Settled card plus settled cash is the day's sales; sure when the same figure is
+    // printed somewhere else on the paper too.
+    if (!total.hasValue) {
+      final settled = ZCash.settlement(rows, norm);
+      if (settled.card != null && settled.cash != null) {
+        final sum = settled.card! + settled.cash!;
+        final printed = rows.any((r) => TextPatterns.amounts(r.text).any((a) => a.value == sum));
+        total = Extracted(sum, printed ? Confidence.high : Confidence.medium,
+            source: 'Avräkningskonto kort + kontant', note: 'Räknat: avräknad kort plus avräknad kontant');
       }
     }
     if (!total.hasValue) notes.add('Dagsförsäljningen hittades inte. Fyll i den från rapporten.');
@@ -604,8 +697,30 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       }
     }
     final unique = dates.toSet().toList();
+    // A daily report starts on the day it ends. When "Från" is days away from a date that
+    // the paper prints at least twice ("Till" and the print time), "Från" was misread.
+    String? agreed;
+    // The date that would otherwise be taken: "Från", or the first one found.
+    final first = from ?? periodStart ?? (unique.isEmpty ? null : unique.first);
+    if (first != null && title == null && labelled == null) {
+      final votes = <String, int>{};
+      for (final r in rows) {
+        for (final d in TextPatterns.dates(r.text).where(plausible)) {
+          votes[d] = (votes[d] ?? 0) + 1;
+        }
+      }
+      final start = SwedishDates.parseIso(first)!;
+      for (final e in votes.entries) {
+        if (e.value >= 2 && votes[first] == 1 && SwedishDates.parseIso(e.key)!.difference(start).inDays.abs() > 2) {
+          agreed = e.key;
+        }
+      }
+    }
     Extracted<String> date;
-    if (from != null) {
+    if (agreed != null) {
+      date = Extracted(agreed, Confidence.medium,
+          note: 'Första datumet lästes som $first, men rapportens andra datum är $agreed. Kontrollera.');
+    } else if (from != null) {
       date = Extracted(from, Confidence.high, source: fromSrc, note: 'Från-datum i rapportens period');
     } else if (periodStart != null) {
       date = Extracted(periodStart, Confidence.high, source: periodSrc, note: 'Första dagen i rapportens period');
@@ -622,16 +737,33 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       notes.add('Inget datum hittades. Fyll i försäljningsdagen.');
     }
 
+    final checked = _checkAgainstAccounts(lines, rows, total.value);
+    if (!identical(checked, lines)) {
+      lines
+        ..clear()
+        ..addAll(checked);
+    }
+    final cash = ZCash.read(rows, norm, total.value);
+    if (cash.difference != null) notes.add(cash.difference!);
+    var zNumber = _zNumber(rows, norm);
+    final learned = zFromHistory(zNumber.value, zHistory);
+    if (learned != null) {
+      notes.add('Z-numret lästes som ${zNumber.value}. Dina tidigare rapporter börjar med ${learned.split('-').first}, '
+          'så det föreslås som $learned. Kontrollera.');
+      zNumber = Extracted(learned, Confidence.medium, source: zNumber.source);
+    } else if (RegExp(r'^2[\dlI]-').hasMatch(zNumber.value ?? '')) {
+      notes.add('Z-numret lästes som ${zNumber.value}. Textläsningen kan läsa Z som 2, kontrollera mot pappret.');
+    }
     return ZReportDraft(
       date: date,
       otherDates: unique.where((d) => d != date.value).toList(),
-      zNumber: _zNumber(rows, norm),
+      zNumber: zNumber,
       total: total,
       lines: lines,
       sectionFound: start >= 0,
       notes: notes,
       unlabelled: unlabelled,
-      cash: ZCash.read(rows, norm, total.value),
+      cash: cash,
     );
   }
 
@@ -647,7 +779,8 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     bool isHeading(String s) {
       final n = TextPatterns.normalize(s);
       // A heading like "Sales by VAT rate" ends the section wherever the word is.
-      return _sectionStart.any(n.contains) ||
+      return RegExp(r'per\s*moms').hasMatch(n) ||
+          _sectionStart.any(n.contains) ||
           _looksLikeSalesHeading(n) ||
           ZCash._method.hasMatch(n) ||
           _sectionEnd.any((w) => n.startsWith(w) || RegExp('(?<![a-zåäö])${RegExp.escape(w)}(?![a-zåäö])').hasMatch(n));
@@ -883,6 +1016,162 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     return (categoryId: null, suggested: null, match: MatchKind.none, warning: null);
   }
 
+  /// The "Bokföringsunderlag" lists each category again: "150007 Försäljning vin -142,40"
+  /// and "170007 Moms vin -35,60". Net and moms that fit a VAT rate to the öre prove each
+  /// other, and give the row's amount. That names rows whose name could not be read and,
+  /// only when the rows then add up to [total], puts right one misread digit. The owner
+  /// is told on each changed row.
+  List<ZLine> _checkAgainstAccounts(List<ZLine> lines, List<TextRow> rows, Money? total) {
+    if (lines.isEmpty) return lines;
+    final sales = <String, (String, Money)>{};
+    final vats = <String, Money>{};
+    for (final r in rows) {
+      final m = RegExp(r'^\W{0,2}(1[57]\d{4})\.?\s+(.*)$').firstMatch(r.text);
+      if (m == null) continue;
+      final amounts = TextPatterns.amounts(m[2]!).where((a) => a.hasDecimals).toList();
+      if (amounts.isEmpty) continue;
+      // The last two digits pair a sales account with its moms account.
+      final key = m[1]!.substring(4);
+      final value = amounts.last.value.abs();
+      if (m[1]!.startsWith('15')) {
+        sales[key] = (_accountName(m[2]!.substring(0, amounts.last.start)), value);
+      } else {
+        vats[key] = value;
+      }
+    }
+    if (sales.isEmpty) return lines;
+
+    const rates = [VatRate.twentyFive, VatRate.twelve, VatRate.six];
+    final proven = <(String, Money)>[];
+    final netOnly = <(String, Money)>[];
+    for (final e in sales.entries) {
+      final (name, net) = e.value;
+      final vat = vats[e.key];
+      if (vat != null && rates.any((r) => (VatCalculator.vatFromNet(net, r).ore - vat.ore).abs() <= 3)) {
+        proven.add((name, net + vat));
+      } else {
+        netOnly.add((name, net));
+      }
+    }
+
+    final out = [...lines];
+    final done = <int>{};
+    bool needsName(ZLine l) => l.label == ZLine.unnamed || l.categoryId == null;
+    ZLine renamed(ZLine l, String name, Money amount, String warning) {
+      final label = l.label == ZLine.unnamed && name.isNotEmpty ? name : l.label;
+      final byName = _match(name, null);
+      final own = _match(label, null);
+      final m = own.categoryId != null ? own : byName;
+      return ZLine(
+        label: label,
+        amount: amount,
+        printedRate: l.printedRate,
+        categoryId: m.categoryId,
+        suggestedCategoryId: m.categoryId == null ? (m.suggested ?? own.suggested) : null,
+        match: m.categoryId != null ? m.match : (m.suggested ?? own.suggested) != null ? MatchKind.possible : MatchKind.none,
+        warning: warning,
+      );
+    }
+
+    // Rows whose amount the account list confirms: take the name from there.
+    final unused = <(String, Money)>[];
+    for (final (name, gross) in proven) {
+      final i = [for (var k = 0; k < out.length; k++) if (!done.contains(k) && out[k].amount == gross) k].firstOrNull;
+      if (i == null) {
+        unused.add((name, gross));
+        continue;
+      }
+      done.add(i);
+      if (needsName(out[i])) out[i] = renamed(out[i], name, gross, 'Namn och belopp stämmer med bokföringsunderlaget. Kontrollera.');
+    }
+    // A net with no readable moms confirms a nameless row when net plus one rate is it.
+    for (final (name, net) in netOnly) {
+      final fits = [
+        for (var k = 0; k < out.length; k++)
+          if (!done.contains(k) &&
+              out[k].label == ZLine.unnamed &&
+              rates.any((r) => (net + VatCalculator.vatFromNet(net, r)) == out[k].amount))
+            k
+      ];
+      if (fits.length != 1) continue;
+      done.add(fits.single);
+      out[fits.single] = renamed(out[fits.single], name, out[fits.single].amount, 'Namnet kommer från bokföringsunderlaget. Kontrollera.');
+    }
+    // One misread digit: only accepted when the rows then make up the day's sales.
+    final corrected = [...out];
+    var changes = 0;
+    for (final (name, gross) in unused) {
+      final near = [for (var k = 0; k < corrected.length; k++) if (!done.contains(k) && _oneDigitOff(corrected[k].amount, gross)) k];
+      if (near.length != 1) continue;
+      final k = near.single;
+      done.add(k);
+      changes++;
+      corrected[k] = renamed(corrected[k], name, gross,
+          'Rättat från ${corrected[k].amount.format()} till ${gross.format()} enligt bokföringsunderlaget. Kontrollera mot pappret.');
+    }
+    if (changes > 0 && total != null && (Money.sum(corrected.map((l) => l.amount)) - total).abs() < Money.ignoredDifference) {
+      return corrected;
+    }
+    return out;
+  }
+
+  /// The category name in "Fürsäl joing öl": the words after the (often garbled) "Försäljning".
+  static String _accountName(String text) {
+    final words = text.trim().split(RegExp(r'\s+'));
+    var skip = 0;
+    var best = 0.55;
+    for (var k = 1; k <= 2 && k < words.length; k++) {
+      final head = _fold(words.take(k).join().toLowerCase()).replaceAll(RegExp(r'[^a-z]'), '');
+      final score = TextPatterns.similarity(head, 'forsaljning');
+      if (score > best) {
+        best = score;
+        skip = k;
+      }
+    }
+    return words.skip(skip).join(' ');
+  }
+
+  /// True when the two amounts have as many digits and differ in exactly one.
+  static bool _oneDigitOff(Money a, Money b) {
+    final x = '${a.ore}', y = '${b.ore}';
+    if (x.length != y.length) return false;
+    var differ = 0;
+    for (var i = 0; i < x.length; i++) {
+      if (x[i] != y[i]) differ++;
+    }
+    return differ == 1;
+  }
+
+  /// "21-208" is "Z1-208" when the newest earlier report of that shape is "Z1-207": the
+  /// same prefix with a Z, and a number that follows on (at most a month of reports
+  /// later). A till whose saved numbers start with the 2 is left as read. Null when
+  /// there is no such proof.
+  static String? zFromHistory(String? read, List<String> history) {
+    if (read == null) return null;
+    final m = RegExp(r'^2([\dlI]{1,3})-(\d{1,8})$').firstMatch(read);
+    if (m == null) return null;
+    final prefix = m[1]!.replaceAll(RegExp('[lI]'), '1');
+    final number = int.parse(m[2]!);
+    for (final h in history) {
+      // The newest saved number of either shape decides.
+      if (h.startsWith('2$prefix-')) return null;
+      final z = RegExp('^[Zz]$prefix-(\\d{1,8})\$').firstMatch(h.trim());
+      if (z == null) continue;
+      final step = number - int.parse(z[1]!);
+      return step >= 0 && step <= 31 ? 'Z$prefix-${m[2]}' : null;
+    }
+    return null;
+  }
+
+  /// How weak a reading is, to choose between two readings of the same paper: the doubts
+  /// first, then rows with no category, and no total, card or cash that is sure.
+  static int weaknessOf(ZReportDraft d) =>
+      doubtsOf(d) * 10 +
+      d.lines.where((l) => l.categoryId == null).length +
+      (d.total.value == null ? 3 : 0) +
+      (d.cash.card.confidence == Confidence.high ? 0 : 1) +
+      (d.cash.cash.confidence == Confidence.high ? 0 : 1);
+
   Extracted<String> _zNumber(List<TextRow> rows, List<String> norm) {
     final re = RegExp(
         r'(?:z[-\s]?(?:nr|nummer|rapport\s*(?:nr|nummer)?)|rapport\s*nr|rapportnummer|löpnummer|l[øo]penummer|sequence\s*number|report\s*number)\s*[:.#]?\s*(\d{1,8})',
@@ -892,6 +1181,14 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       // "Z-RAPPORT 2026-11 -17 11:16": a date, not the report number.
       if (m != null && RegExp(r'^\s*[-./]\s*\d{1,2}\s*[-./]').hasMatch(rows[i].text.substring(m.end))) continue;
       if (m != null) return Extracted(m.group(1)!, Confidence.medium, source: rows[i].text);
+    }
+    // "Rapport 21-207" on a row of its own.
+    final own = RegExp(r'^\s*rapport\s+([z]?\d[\dlI]{0,3}-\d{1,6})\s*$', caseSensitive: false);
+    for (final r in rows) {
+      final m = own.firstMatch(r.text);
+      if (m == null) continue;
+      // Kept as read: a "Z" read as a 2 cannot be told from a real 2.
+      return Extracted(m.group(1)!, Confidence.medium, source: r.text);
     }
     // "Underlag: Z1-180"
     final underlag = RegExp(r'underlag\s*[:.]?\s*([a-z]{0,2}\d[\w-]*)', caseSensitive: false);

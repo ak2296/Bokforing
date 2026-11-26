@@ -7,6 +7,29 @@ import 'text_patterns.dart';
 class TextMerge {
   const TextMerge._();
 
+  /// For a paper photographed in parts: tries the second readings of each photo one at a
+  /// time and keeps one only when the whole paper then reads with fewer [doubts]. Returns
+  /// the joined text and what [parse] made of it.
+  static (OcrResult, T) bestPages<T>(
+      List<OcrResult> parts, List<List<OcrResult>> others, T Function(OcrResult) parse, int Function(T) doubts) {
+    final chosen = [...parts];
+    var joined = merge(chosen);
+    var best = parse(joined);
+    for (var i = 0; i < parts.length && i < others.length; i++) {
+      for (final candidate in others[i]) {
+        final trial = [...chosen]..[i] = candidate;
+        final text = merge(trial);
+        final read = parse(text);
+        if (doubts(read) < doubts(best)) {
+          chosen[i] = candidate;
+          joined = text;
+          best = read;
+        }
+      }
+    }
+    return (joined, best);
+  }
+
   static OcrResult merge(List<OcrResult> parts) {
     if (parts.length == 1) return parts.single;
     var rows = <String>[];

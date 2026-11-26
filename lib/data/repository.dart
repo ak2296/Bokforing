@@ -415,6 +415,13 @@ class Repository {
 
   Future<DailySales?> dailySales(int id) => _loadDaily(db, id);
 
+  /// The Z numbers of the latest saved reports, newest day first.
+  Future<List<String>> recentZNumbers({int limit = 60}) async {
+    final rows = await db.query('daily_sales',
+        columns: ['z_number'], where: "z_number IS NOT NULL AND z_number != ''", orderBy: 'business_date DESC, id DESC', limit: limit);
+    return [for (final r in rows) r['z_number'] as String];
+  }
+
   Future<List<DailySales>> findDuplicateDailySales(DailySales d) async {
     final rows = await db.query('daily_sales',
         where: 'business_date = ? AND id != ?', whereArgs: [d.businessDate, d.id ?? -1]);

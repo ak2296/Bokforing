@@ -14,6 +14,14 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(18, '27 november 2026', 'Z-rapporten: avräknade belopp', [
+    ('Kort och kontant:', 'står Avräkningskonto på rapporten används de beloppen, eftersom de räknar med returer och utbetalningar. Skiljer de sig från Betalmetoder får du se båda.'),
+    ('Summan:', 'går dagens försäljning inte att läsa räknas den ut av avräknad kort och kontant.'),
+    ('Rader:', 'momstabellen räknas inte längre som försäljning. Raderna kontrolleras mot rapportens bokföringsunderlag, som kan ge namn och rätta en felläst siffra. Rättade rader är märkta.'),
+    ('Datum:', 'stämmer inte Från-datumet med rapportens andra datum föreslås det andra, i gult.'),
+    ('Z-numret:', 'har du rättat en 2 till Z en gång föreslår appen Z nästa gång numret fortsätter på samma sätt.'),
+    ('I delar:', 'osäkra bilder läses nu en gång till även när rapporten är tagen i delar. Det tar lite längre tid.'),
+  ]),
   ReleaseNote(17, '26 november 2026', 'Kvitton med två momssatser', [
     ('Momssatser:', 'ett kvitto med både 25 % och 6 % läses nu med båda satserna, och summan tas fram när den inte går att läsa. Kontrollera alltid mot pappret.'),
     ('Kontant:', 'kvitton med växel föreslår Kontant även när texten läses utan prickar.'),
