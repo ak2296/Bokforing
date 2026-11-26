@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(17, '26 november 2026', 'Kvitton med två momssatser', [
+    ('Momssatser:', 'ett kvitto med både 25 % och 6 % läses nu med båda satserna, och summan tas fram när den inte går att läsa. Kontrollera alltid mot pappret.'),
+    ('Kontant:', 'kvitton med växel föreslår Kontant även när texten läses utan prickar.'),
+  ]),
   ReleaseNote(16, '21 november 2026', 'Rättningar', [
     ('Perioder:', 'när du byter från Månad till Kvartal, Halvår eller År och tillbaka kommer du nu tillbaka till samma månad, inte till januari.'),
     ('Försäljning:', 'en knapp, Matcha Z-rapporter mot bankfil, finns nu även på Försäljning.'),
@@ -24,7 +28,7 @@ const releaseNotes = <ReleaseNote>[
     ('Delad betalning:', 'betalade du delvis kontant och delvis med kort trycker du på Dela upp betalningen.'),
     ('Rapporter:', 'flikarna är nu Period (Månad och År), Moms, Kontroll, Bokslut och Redovisning. Jämför år är en knapp på startsidan och jämför upp till fyra år.'),
     ('Redovisning:', 'Månadsrapport och Årsrapport finns också under Bokföringsrapporter.'),
-    ('Påminnelser:', 'en kvällspåminnelse när en Z-rapport saknas, och tydligare aviseringar. Under Inställningar finns tillfälligt Skicka testavisering.'),
+    ('Påminnelser:', 'en kvällspåminnelse när en Z-rapport saknas, och tydligare aviseringar.'),
     ('Kontakt:', 'Quee.apps@gmail.com finns under Inställningar → Mer.'),
   ]),
   ReleaseNote(14, '20 november 2026', 'Momsfil och bättre redovisarpaket', [

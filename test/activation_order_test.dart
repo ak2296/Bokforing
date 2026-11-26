@@ -87,7 +87,8 @@ void main() {
     late ActivationService service;
     setUp(() async {
       sqfliteFfiInit();
-      repo = Repository(await AppDatabase.open(factory: databaseFactoryFfi, path: inMemoryDatabasePath));
+      repo = Repository(await AppDatabase.open(factory: databaseFactoryFfi, path: inMemoryDatabasePath),
+          now: () => DateTime(2026, 11, 16, 20));
       server = _Server();
       service = ActivationService(
           repo, ActivationCloud(_Mem(), client: server.client, now: () => DateTime.utc(2026, 11, 16, 20)));

@@ -150,7 +150,8 @@ class PaymentDetector {
     // Cash ("Kontantnota", "Kontant 706,00", change given) or a card slip.
     PayMethod? method;
     String? methodReason;
-    final change = text.contains('växel');
+    // Also read without the dots: "VAXEL".
+    final change = RegExp(r'v[äa]xel').hasMatch(text);
     final cashPaid = RegExp(r'kontantnota|betal[dt] med kontant').hasMatch(text) ||
         norm.any((n) => RegExp(r'^kontant\s+\d[\d\s.,]*(kr|sek)?$').hasMatch(n)) ||
         (change && (text.contains('mottaget') || text.contains('kontant')));

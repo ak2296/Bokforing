@@ -113,7 +113,7 @@ Priority: **M** must, **S** should, **C** could. "Verified by" names automated t
 | FR-80 | The report tabs are Period (Månad | År), Moms, Kontroll, Bokslut and Redovisning. "Jämför år" is a button on the start page and compares two to four years month by month or quarter by quarter. | S | on a phone |
 | FR-81 | Bokföringsrapporter holds the Månadsrapport (a month) or Årsrapport / Periodrapport (a year, quarter or half-year) with PDF, Excel and print. | C | on a phone |
 | FR-82 | A reminder at 18:00 for an open day with no Z-report: the same evening, the evening after (default) or two evenings after, or off; days that fall on the same evening come in one notification. | C | `z_reminder_test`, on a phone |
-| FR-83 | Payment reminders use their own notification channel with high importance and a white status-bar symbol. A temporary "Skicka testavisering" tile checks the notifications on the owner's phone and is to be removed afterwards. | C | on a phone |
+| FR-83 | Payment reminders use their own notification channel with high importance and a white status-bar symbol. A temporary test tile was used to check the notifications on the owner's phone (worked 2026-11-22) and has been removed. | C | on a phone |
 | FR-84 | Settings → Mer has a Kontakt tile (Quee.apps@gmail.com) and the same line in Om appen. | C | on a phone |
 
 ### 4.5 Data protection and administration

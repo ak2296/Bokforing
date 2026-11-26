@@ -300,19 +300,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-        // TEMP: remove after the notification test.
-        _Entry(
-          'testavisering notis test',
-          ListTile(
-            leading: const Icon(AppIcons.notifications),
-            title: const Text('Skicka testavisering'),
-            subtitle: const Text('Tillfälligt: en avisering nu och en till om en minut. Lämna appen och titta i listan och uppe till vänster.'),
-            onTap: () async {
-              await controller.reminders?.requestPermission();
-              await controller.reminders?.sendTest();
-            },
-          ),
-        ),
         if (_reminders)
           _Entry(
             'påminn dagar före förfallodagen',

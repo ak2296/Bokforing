@@ -316,8 +316,24 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
       vat = fit;
       candidates = _totalCandidates(rows, norm, vat, payment, allowNegative: isCredit);
     }
+    // Two VAT rates with both their sums printed are stronger proof than one rate that
+    // happens to fit a single line (the 25 % row of a receipt that also has 6 % goods).
+    Money? tableGross;
+    final both = vat.lines.length < 2 ? _twoRates(_decimalAmounts(rows), candidates, needBothSums: true) : null;
+    if (both != null) {
+      vat = both;
+      tableGross = both.grossSum;
+      candidates = [
+        for (final c in _totalCandidates(rows, norm, vat, payment, allowNegative: isCredit))
+          if ((c.value.abs() - tableGross!).abs() < Money.ignoredDifference) c,
+      ];
+    }
     Extracted<Money> total = const Extracted.none();
-    if (candidates.isNotEmpty) {
+    if (candidates.isEmpty && tableGross != null) {
+      // The total itself could not be read (smudged or struck over): net plus VAT is it.
+      total = Extracted(tableGross, Confidence.medium,
+          note: 'Beräknad: netto plus moms enligt momstabellen. Summan på pappret gick inte att läsa, kontrollera.');
+    } else if (candidates.isNotEmpty) {
       final best = candidates.first;
       final second = candidates.length > 1 ? candidates[1] : null;
       final clearWinner = second == null || second.value == best.value || best.score - second.score >= 25;
@@ -550,10 +566,20 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
     return _twoRates(sorted, candidates) ?? _vatFromNetAndTotal(vat, candidates);
   }
 
+  /// The amounts printed with decimals, largest first, in öre.
+  static List<int> _decimalAmounts(List<TextRow> rows) => <int>{
+        for (final r in rows)
+          for (final t in TextPatterns.amounts(r.text))
+            if (!t.value.isZero && !t.value.isNegative && t.hasDecimals) t.value.ore,
+      }.toList()
+        ..sort((a, b) => b.compareTo(a));
+
   /// Two VAT rates: pairs (net, VAT) at different rates whose four amounts
   /// add up to a total within rounding. The paper must also print the sum of
-  /// the nets or of the VATs, so four unrelated numbers can't fit by chance.
-  _VatInfo? _twoRates(List<int> printed, List<TotalCandidate> candidates) {
+  /// the nets or of the VATs, so four unrelated numbers can't fit by chance. With
+  /// [needBothSums] it must print both sums, and then a total that cannot be read is
+  /// taken as net plus VAT.
+  _VatInfo? _twoRates(List<int> printed, List<TotalCandidate> candidates, {bool needBothSums = false}) {
     final set = printed.toSet();
     final pairs = <(int, int, VatRate)>[];
     for (final net in printed) {
@@ -573,9 +599,13 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
         final values = {p.$1, p.$2, q.$1, q.$2};
         if (values.length < 4) continue;
         final sumNet = p.$1 + q.$1, sumVat = p.$2 + q.$2;
-        if (!set.contains(sumNet) && !set.contains(sumVat)) continue;
+        if (needBothSums
+            ? !(set.contains(sumNet) && set.contains(sumVat))
+            : !set.contains(sumNet) && !set.contains(sumVat)) {
+          continue;
+        }
         final total = totals.where((t) => (sumNet + sumVat - t).abs() < Money.ignoredDifference.ore).firstOrNull;
-        if (total == null) continue;
+        if (total == null && !needBothSums) continue;
         return _VatInfo([
           for (final x in [p, q]) InvoiceVatLine(rate: x.$3, vat: Money(x.$2), net: Money(x.$1), gross: Money(x.$1 + x.$2)),
         ], (Money(sumVat), 'Summa av moms per momssats'), Money(sumNet), Money(sumNet + sumVat), true);

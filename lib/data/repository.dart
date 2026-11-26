@@ -20,7 +20,10 @@ import '../domain/vat.dart';
 /// the user's "Godkänn och spara" action.
 class Repository {
   final Database db;
-  Repository(this.db);
+  /// [now] is the clock the licence is judged by; tests set it, so a trial dated in the
+  /// past does not end by itself.
+  final DateTime Function() now;
+  Repository(this.db, {DateTime Function()? now}) : now = now ?? DateTime.now;
 
   static String _now() => DateTime.now().toIso8601String();
 
@@ -53,7 +56,7 @@ class Repository {
   /// The latest date this phone has shown, so setting the clock back does not
   /// bring an expired code back to life.
   Future<String> _licenseToday() async {
-    final today = SwedishDates.iso(DateTime.now());
+    final today = SwedishDates.iso(now());
     final seen = await setting(SettingsKeys.licenseLastSeen);
     if (seen != null && seen.compareTo(today) > 0) return seen;
     if (seen != today) await setSetting(SettingsKeys.licenseLastSeen, today);

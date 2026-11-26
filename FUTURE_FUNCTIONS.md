@@ -6,37 +6,35 @@ Possible additions to the app. Nothing here is built yet. The owner picks what c
 
 Built in the app only, with no running costs and no company needed.
 
-### 1. Balansrapport and analysis report
-- Uses the company form and financial year already set under Inställningar → Företag.
-- Needs figures the app does not have yet: bank balance, assets, loans and opening balances.
-- Clearly marked as based only on what is registered in the app, not as an official balansräkning.
-
 ### 5. Månadslås and correcting entries
 - "Stäng månaden" locks a month after the moms is filed: no editing or deleting in it.
 - A mistake found later is fixed with a new correcting record in the open month, with who and when; the old record stays visible.
 - Basis: BFNAR 2013:2 (a computerised entry is corrected with a separate correcting entry that has its own verifikation, and a closed period is not corrected into).
 - Not clear from the sources: when a saved record counts as "booked". Ask an accountant.
 
-### 6. Moms file for Skatteverket
-- The app builds the XML file (`eSKDUpload`, version 6.0, ISO-8859-1) and shows the same figures as rutor 05, 10–12, 48 and 49. The owner uploads it in Skatteverket's e-service "Lämna momsdeklaration" and signs there with e-legitimation. No agreement with Skatteverket is needed.
-- Amounts are whole kronor. How to round the sums is not confirmed (older forms say "endast kronor"); ask an accountant once.
-- Leave the optional text field empty (the allowed characters are unclear).
-
-### 8. Checklist before closing a month
-- A read-only list with a link to each problem: invoices with "Fyll i", Z-reports with a difference or missing days, possible duplicates, doubtful moms.
-
-### 15. Order an activation code from the download page
-- A "Beställ aktivering" button on the download page (`https://ak2296.github.io/quee/`, a static page without a server) opens an order form, so a new customer can ask for a code without contacting the owner some other way.
-- Preferred way: a **Google Form** made from a separate Google account used only for Quee. The form belongs to that account, customers do not see the owner's name or address and need no login. Fields: company name, organisation number (the code carries both), e-mail and/or phone for the answer, wanted period, and a short line that the data is only used to make and send the code. Answers arrive in a table, with a notification e-mail to the owner. Alternative: a button that opens a ready-made e-mail to a separate business address (no form, but the address is public and gets spam).
-- Codes stay signed by hand with the owner's secret key. The page must never create codes: that would put the key on a server.
-- No payment on the page while there is no company (see section 11 onwards); it is a request only.
-- Needs a short privacy line on the page about what is collected and why. Check the form once in a private browser window before the link is published.
-- Under Google Play the payment rules may stop selling codes outside the app (see `PLAY_MIGRATION.local.md`).
-- Decision needed first: form or e-mail button; for the form the owner makes it and gives the link.
+### 16. Restaurangrapport: an information page for the yearly alcohol report
+- **What it is.** Holders of a permanent serving permit for spritdrycker, vin, andra jästa alkoholdrycker or starköl must send a *Restaurangrapport* every year (alkohollagen 9 kap. 14 § 2 st, FoHMFS 2014:5). It goes to Folkhälsomyndigheten through the e-service `rapportering.folkhalsomyndigheten.se` (login: organisation number and the password on the pre-printed form) or on paper to the municipality. Not a Skatteverket report. Period 1 January – 31 December, in by **1 March**; if the permit ends, within 30 days; report zero if there is nothing. A folköl-only holder is not covered. If it is not filed the municipality can warn (9 kap. 17 §) and finally revoke the permit (18 §).
+- **File upload.** Nothing found: the regulation allows only Folkhälsomyndigheten's electronic form or the paper form. The e-service itself needs a login and was not read, so ask someone with a login whether it has an import function. Quee cannot file it.
+- **Form fields** (FoHMFS 2014:5 bilaga; the 2014 form has no row for alkoholdrycksliknande preparat, but the 2020 guide mentions them, so check the current form):
+  - *Normalpriser* (kr incl. moms, whole kronor): spritdryck per 1 cl, vin per 75 cl, andra jästa alkoholdrycker / starköl / folköl with the volume in cl, and egenkryddad snaps (litres made). **Left to the owner.**
+  - *Omsättning* (kr incl. moms, whole kronor): Mat; Spritdrycker incl. spritdrinkar; Vin incl. vindrinkar; Andra jästa alkoholdrycker; Starköl; Folköl (if it cannot be separated it goes under Lättdrycker); Lättdrycker (up to 2,25 %); Summa. Mat: bricklunch with a light drink counts as food, staff meals do not, takeaway food does not count if it is over 10 % of the food turnover, catering counts in.
+  - *Inköpta volymer* (whole litres, delivered during the year minus returns), by strength: Spritdrycker over 2,25–22,0 % and over 22,0 %; Vin over 2,25–7,0 %, 7,0–15,0 % and 15,0–22,0 %; Andra jästa alkoholdrycker the same three bands; Starköl over 3,5–5,6 % and over 5,6 %; Summa. (The band-to-drink pairing was read from garbled form text: check it on the real form.)
+  - Header and signature: restaurant name, address, restaurangnummer, organisation number, year; contact person, authorised signatory, phone, e-mail, date.
+  - Definitions (alkohollagen 1 kap.): folköl over 2,25–3,5 %, starköl over 3,5 %, vin includes starkvin up to 22 %, andra jästa are cider, mjöd, saké and fruit wines.
+- **Plan agreed in chat (information page only, no filing).**
+  - Turnover from the Z-reports, incl. moms: Mat at 12 % (served) and at 6 % (takeaway) are told apart by the VAT rate already stored on each row; the page shows the takeaway share and says which figure to write under the 10 % rule. Sprit, vin and öl come from the Z-report categories (a lump-sum "Öl" is shown as starköl with a note). Folköl and lättdrycker are not in the Z-reports, so two fields for the owner to type in, saved per year.
+  - Purchases: a small form the owner fills in at each purchase: date, drink type, strength band from a list (no typed percentage), volume as "24 × 33 cl" or litres (cl, ml, l), a Retur switch (minus), optional supplier and invoice link. No prices are needed: the form wants litres only. Reading drink names and volumes from invoices automatically is judged too unreliable (names are hard to find, other items are on the same invoice).
+  - The page: each form line with its value and a copy button, litres summed per band and rounded to whole litres after summing, a list of what is missing (Z-report days, unmapped rows), normalpriser and snaps shown as "fyll i själv". Optional PDF or Excel copy.
+- **Open points.** Check the current official form and the band pairing; check that takeaway food really carries 6 % on the owner's Z-reports; decide whether to keep a PDF or Excel copy. No code written yet.
+- **Sources.** FoHMFS 2014:5 (folkhalsomyndigheten.se, `fohmfs-2014-5.pdf`) and Folkhälsomyndigheten's *Anvisning Restaurangrapport* (2020, published on municipal sites such as umea.se).
 
 ## Open points on finished functions
 
 Built and in the app; these parts are still missing or untested on a phone.
+
+### Kontroll tab and Momsfil (built)
+- Kontroll lists missing and differing Z-reports, invoices to fill in, overdue invoices and open balances, each opening where it is fixed. Still missing: possible duplicates and doubtful moms in the list.
+- The moms file follows Skatteverket's page text only (no DTD or sample file was published). Upload one real month before relying on it. Rounding of the sums is not confirmed with an accountant. The owner's own figures (EU trade, import and so on) are not in the SIE file.
 
 ### App lock with PIN (built)
 - Fingerprint is not built: it needs a change to Android's main activity that cannot be tested without a phone.
@@ -69,7 +67,7 @@ The owner has no company yet. Our rules for each, from Skatteverket's and Bolags
 - Lets the app prepare the moms return directly in Skatteverket's service; signing still happens at Skatteverket with e-legitimation.
 - The software company must have F-skatt, be registered for moms, and have no unpaid tax debt at Kronofogden (and be registered as an employer where that applies). Individual developers are not mentioned.
 - Free of charge; each side bears its own costs. Apply with the form "Begär tillgång till våra API:er". The test service needs only the form. Production needs an agreement signed on Mina sidor and countersigned by Skatteverket. Processing is slow.
-- Until then, function 6 (the XML file) does the job.
+- Until then, the XML file under Redovisning → Momsfil till Skatteverket (built) does the job.
 
 ### 12. Payroll and AGI
 - Skatteverket has a file upload and an API for AGI; the API uses the same kind of agreement as the moms API.

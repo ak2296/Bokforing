@@ -97,22 +97,6 @@ class Reminders {
     ),
   );
 
-  /// TEMP: remove after the notification test on the owner's phone. Shows one
-  /// notification now and schedules a second one in a minute, the same way the real
-  /// reminders are scheduled, so both paths can be checked.
-  Future<void> sendTest() async {
-    await init();
-    await _plugin.show(id: 999001, title: 'Test: Quee', body: 'Så här ser en direkt avisering ut.', notificationDetails: details);
-    await _plugin.zonedSchedule(
-      id: 999002,
-      title: 'Test: Quee, schemalagd',
-      body: 'Den här kom en stund efter att du tryckte. Så kommer påminnelserna.',
-      scheduledDate: tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)),
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    );
-  }
-
   static const zDetails = NotificationDetails(
     android: AndroidNotificationDetails(
       'zrapporter',
