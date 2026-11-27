@@ -147,6 +147,7 @@ class _Data {
     final r = report;
     String m(Money v) => v.format(unit: false);
     return ReportTable(
+      marked: true,
       title: 'Resultatrapport ${period.title}',
       fileName: 'resultatrapport_${period.fileTag}',
       headers: const ['Post', 'Belopp (kr)', 'Antal fakturor'],

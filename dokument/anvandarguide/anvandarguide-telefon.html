@@ -273,18 +273,18 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
 @page c1 { size: 70mm 284mm; margin: 0; } section.page:nth-of-type(2) { page: c1; }
 @page c2 { size: 70mm 497mm; margin: 0; } section.page:nth-of-type(3) { page: c2; }
 @page c3 { size: 70mm 373mm; margin: 0; } section.page:nth-of-type(4) { page: c3; }
-@page c4 { size: 70mm 372mm; margin: 0; } section.page:nth-of-type(5) { page: c4; }
-@page c5 { size: 70mm 439mm; margin: 0; } section.page:nth-of-type(6) { page: c5; }
+@page c4 { size: 70mm 388mm; margin: 0; } section.page:nth-of-type(5) { page: c4; }
+@page c5 { size: 70mm 461mm; margin: 0; } section.page:nth-of-type(6) { page: c5; }
 @page c6 { size: 70mm 359mm; margin: 0; } section.page:nth-of-type(7) { page: c6; }
 @page c7 { size: 70mm 634mm; margin: 0; } section.page:nth-of-type(8) { page: c7; }
 @page c8 { size: 70mm 602mm; margin: 0; } section.page:nth-of-type(9) { page: c8; }
 @page c9 { size: 70mm 394mm; margin: 0; } section.page:nth-of-type(10) { page: c9; }
-@page c10 { size: 70mm 489mm; margin: 0; } section.page:nth-of-type(11) { page: c10; }
-@page c11 { size: 70mm 1617mm; margin: 0; } section.page:nth-of-type(12) { page: c11; }
+@page c10 { size: 70mm 534mm; margin: 0; } section.page:nth-of-type(11) { page: c10; }
+@page c11 { size: 70mm 1634mm; margin: 0; } section.page:nth-of-type(12) { page: c11; }
 @page c12 { size: 70mm 340mm; margin: 0; } section.page:nth-of-type(13) { page: c12; }
-@page c13 { size: 70mm 527mm; margin: 0; } section.page:nth-of-type(14) { page: c13; }
+@page c13 { size: 70mm 538mm; margin: 0; } section.page:nth-of-type(14) { page: c13; }
 @page c14 { size: 70mm 369mm; margin: 0; } section.page:nth-of-type(15) { page: c14; }
-@page c15 { size: 70mm 259mm; margin: 0; } section.page:nth-of-type(16) { page: c15; }
+@page c15 { size: 70mm 286mm; margin: 0; } section.page:nth-of-type(16) { page: c15; }
 @page c16 { size: 70mm 302mm; margin: 0; } section.page:nth-of-type(17) { page: c16; }
 </style></head>
 <body>
@@ -297,7 +297,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     <div class="sub">Användarguide</div>
     <p style="margin-top:6mm; max-width:80mm; opacity:.9">Enklare bokföring i mobilen.</p>
     <div class="deco"><img src="../bilder/cover-phone.png" alt="" loading="eager" decoding="sync" style="display:block;width:50mm;height:100mm"></div>
-    <div class="tag">Version 1.3 · november 2026</div>
+    <div class="tag">Version 1.4 · november 2026</div>
   </div>
 </section>
 
@@ -392,11 +392,11 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     <div>
       <p class="lead">Längst ner finns fem flikar. Kugghjulet uppe till höger öppnar Inställningar.</p>
       <table class="t">
-        <tr><td><b>Översikt</b></td><td>Månadens resultat, beräknad moms, ett diagram (månader eller veckodag) och de senaste registreringarna. Uppe till höger: knappen Räkningar och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange.</td></tr>
+        <tr><td><b>Översikt</b></td><td>Månadens resultat, beräknad moms, ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Räkningar och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange.</td></tr>
         <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag.</td></tr>
         <tr><td><b>Skanna</b></td><td>Den gröna knappen i mitten. Här börjar allt nytt.</td></tr>
         <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och vad som återstår att betala.</td></tr>
-        <tr><td><b>Rapporter</b></td><td>Månad, år, resultat och jämförelse – som PDF, Excel eller utskrift.</td></tr>
+        <tr><td><b>Rapporter</b></td><td>Fem delar överst: <b>Period</b> (Månad och År), <b>Moms</b>, <b>Kontroll</b>, <b>Bokslut</b> och <b>Redovisning</b>. Rapporterna går att få som PDF, Excel eller utskrift.</td></tr>
       </table>
       <div class="tip"><b>Svep åt sidan</b> för att byta flik (utom Skanna). Första gången visar appen en rundtur; den kan visas igen under Inställningar → Mer. Knappen Räkningar är gul och blir röd när en faktura har förfallit.</div>
     </div>
@@ -442,7 +442,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <p class="lead">Tryck på <b>Skanna</b> i menyn och sedan på den stora gröna knappen <span class="kbd">Skanna faktura eller Z-rapport</span> under de tre korten. Appen känner själv igen vilket slags dokument det är.</p>
       <p><span class="num">1</span><b>Gul ram.</b> Appen ritar en gul ram runt dokumentet den ser, som en hjälp när du siktar.</p>
       <p><span class="num">2</span><b>Vattenpass.</b> Bubblan blir grön när telefonen hålls rakt över dokumentet. Den är bara en hjälp.</p>
-      <p><span class="num">3</span><b>Ta bilden</b> när knappen blir grön. Långa kvitton: välj <b>I delar</b> och ta flera bilder uppifrån och ner med lite överlapp. Tryck <b>Klar</b>. Är bilden sned eller texten liten och appen osäker på något läser den en gång till, det tar några sekunder.</p>
+      <p><span class="num">3</span><b>Ta bilden</b> när knappen blir grön. Långa kvitton: välj <b>I delar</b> och ta flera bilder uppifrån och ner med lite överlapp. Från bild två ligger slutet på förra bilden uttonat överst i kameran; ta bilden så att samma rader kommer med. Tryck <b>Klar</b>. Är bilden sned eller texten liten och appen osäker på något läser den en gång till, det tar några sekunder.</p>
     </div>
   </div>
   <h2>Justera hörnen</h2>
@@ -600,7 +600,8 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
   <div class="month">‹ &nbsp; ▦ November 2026 &nbsp; ›</div>
   <div class="card amb row2"><span class="vatic"></span><div><b class="am">Att betala: 3 fakturor</b><br><span class="mu">Förfallit: 1</span></div><b class="am">12 480 kr</b></div>
   <div class="hero coral"><div>Utgifter</div><div class="big2">21 506,40 kr</div>
-    <div class="stats"><div>Ingående moms<b>3 410</b></div><div>Fakturor<b>9</b></div><div>Obetalda<b>2</b></div></div></div>
+    <div class="stats"><div>Ingående moms<b>3 410</b></div><div>Fakturor<b>9</b></div><div>Obetalda<b>2</b></div></div>
+    <div class="stats"><div>Kontant<b>640</b></div><div>Bank / kort<b>19 870</b></div><div>Mot bank<b>6 av 7</b></div></div></div>
   <div class="sec">Per kostnadstyp <span class="mu">exkl. moms</span></div>
   <div class="card"><div class="share"><s style="flex:62;background:#E2600D"></s><s style="flex:20;background:#F2832E"></s><s style="flex:10;background:#F9B27A"></s><s style="flex:8;background:#8A5300"></s></div>
     <div class="legend"><i style="background:#E2600D"></i>Varuinköp<b>62 %</b></div><div class="legend"><i style="background:#F2832E"></i>Telefon<b>20 %</b></div></div>
@@ -610,7 +611,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     <div>
       <p class="lead">Flikarna Försäljning och Utgifter visar en månad i taget. Byt månad med pilarna. På Försäljning står <b>Z-rapporter: 5 av 6</b>: fem Z-rapporter för sex dagar hittills i månaden (stängda dagar räknas inte). Saknas en dag visas en gul ruta; tryck på den och välj <b>Skanna Z-rapporten</b> eller <b>Butiken var stängd</b>. Krysset uppe i hörnet stänger rutan utan ändring.</p>
       <ul>
-        <li><b>Det stora kortet</b> visar månadens summa och moms.</li>
+        <li><b>Det stora kortet</b> visar månadens summa och moms, och på en andra rad kontant och kort. På Försäljning heter den sista rutan <b>Z mot bank</b>, på Utgifter <b>Mot bank</b>: tryck på den för att jämföra mot en bankfil. Försäljning har också knappen <b>Matcha Z-rapporter mot bankfil</b>.</li>
         <li><b>Stapeln</b> visar fördelningen per kategori eller kostnadstyp.</li>
         <li><b>Listan</b> visar varje dag eller faktura; tryck för att se, ändra eller ta bort. Försäljningen och fakturorna visas vecka för vecka; veckan som pågår är öppen.</li>
         <li><b>Etiketter:</b> gul "Obetald" och "Skillnad", röd "Förfallen", lila <b>"Fyll i: …"</b> när en uppgift saknas. Onlineförsäljning har samma blå datumruta som en Z-rapport, men en turkos <b>"Online"</b> och beloppet i turkos.</li>
@@ -639,7 +640,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       </table>
       <p>Varje rapport har <span class="kbd">PDF</span>, <span class="kbd">Excel</span> och <span class="kbd">Skriv ut</span>. Varje flik börjar med en stor ruta med det viktigaste talet, och fliken har samma färg som rutan.</p>
       <h2>Redovisarpaket</h2>
-      <p>Den stora knappen <b>Redovisarpaket</b> överst under fliken <b>Redovisning</b> samlar allt din redovisare behöver för en månad: månadsrapport, momsunderlag (rutorna 05, 10–12, 48 och 49), verifikationslista, huvudbok, saldobalans, resultaträkning, SIE-fil, balansräkning (utkast) och en kontrollrapport. Varje rad visar om den är klar eller vad som saknas, till exempel ingående balanser eller Z-rapporter.</p>
+      <p>Den stora knappen <b>Redovisarpaket</b> överst under fliken <b>Redovisning</b> samlar allt din redovisare behöver för perioden du valt: månadsrapport (eller periodrapport), kassarapport, momsunderlag (rutorna 05, 10–12, 48 och 49), verifikationslista, huvudbok, saldobalans, resultaträkning, SIE-fil, balansräkning (utkast) och en kontrollrapport. Varje rad visar om den är klar eller vad som saknas, till exempel ingående balanser eller Z-rapporter.</p>
       <p>En <b>gul rad</b> betyder att något behöver ses över eller fyllas i. Tryck på den: du får en lista med allt som är gult, och en tryckning på en punkt öppnar dokumentet så att du kan rätta det. När det är rättat blir raden grön igen. Kan eller vill du inte rätta, till exempel när en Z-rapport skiljer på grund av rabatter, bockar du i att du har tagit del av punkterna och godkänner att de skickas som de är, och trycker <b>Godkänn och ta med</b>. Då kommer raden med i mappen. En rad som ännu inte är godkänd följer inte med.</p>
       <p>Under rubriken står <b>status</b>: <i>Klart att skicka</i>, <i>Klart, med några punkter du har godkänt</i> eller <i>saker att se över</i> (tryck för att öppna listan). Paketet har också en <b>Kassarapport</b> (kontant och kort per dag) och, när något inte är klart, ett papper <b>Att känna till</b> som säger till din redovisare vad som är öppet och vad du har godkänt.</p>
       <p>Under listan finns ett <b>meddelande till redovisaren</b>. Appen skriver texten själv, med det som är öppet, och du kan ändra den fritt. Den följer med i mejlet och i läsmig-filen. <b>Skriv om automatiskt</b> tar tillbaka appens text.</p>
@@ -649,10 +650,10 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <h2>Kassa och bank</h2>
       <p>Försäljning, Utgifter och Månad visar kontant och kort. På Försäljning står <b>Z mot bank</b>, på Utgifter <b>Mot bank</b>: tryck, välj en CSV från internetbanken, så letar appen efter kortinsättningar som motsvarar Z-rapporterna (några dagar senare, ibland flera dagar i en insättning, minus avgift) och efter betalningar som motsvarar kvitton och fakturor. Filen läses bara där. Appen sparar bara ja eller nej per Z-rapport och faktura, så räknaren (till exempel 3 av 4) finns kvar.</p>
       <h2>Momsfil till Skatteverket</h2>
-      <p>Under <b>Redovisning</b> finns <b>Momsfil till Skatteverket</b> för en månad, ett kvartal eller ett år. Appen visar rutorna 05, 10–12, 42, 48 och 49 och gör en XML-fil. Du sparar filen, loggar in hos Skatteverket, väljer <i>Lämna momsdeklaration</i> och <i>Deklarera via fil</i>, kontrollerar uppgifterna där och skriver under med e-legitimation. Appen skickar inget. Företagets organisationsnummer måste vara ifyllt.</p>
+      <p>Under <b>Moms</b>, och under <b>Redovisning</b>, finns <b>Momsfil till Skatteverket</b> för en månad, ett kvartal eller ett år. Appen visar rutorna 05, 10–12, 42, 48 och 49 och gör en XML-fil. Du sparar filen, loggar in hos Skatteverket, väljer <i>Lämna momsdeklaration</i> och <i>Deklarera via fil</i>, kontrollerar uppgifterna där och skriver under med e-legitimation. Appen skickar inget. Företagets organisationsnummer måste vara ifyllt.</p>
       <p>Det appen inte kan veta, som EU-handel, import och köp med omvänd skattskyldighet, kan du skriva in själv under <b>Lägg till egna uppgifter</b>, om du har siffrorna. De markeras <b>DINA</b> och kontrolleras inte av appen. De finns inte i SIE-filen, så berätta om dem för din redovisare. Säljer du varor till företag i andra EU-länder behöver du också lämna en periodisk sammanställning hos Skatteverket, och det gör inte appen.</p>
       <h2>Perioder och din redovisare</h2>
-      <p>Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → Företag → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
+      <p>Moms, Kontroll, Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → Företag → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
       <p>Samma sida har din redovisares namn, e-post och mobilnummer, och din egen e-post. Då öppnar <b>Skicka till …</b> din e-postapp med mottagare, ämne, text och alla filer bifogade. Du trycker själv på skicka. Efteråt erbjuds ett färdigt sms till redovisaren: sms-appen öppnas med texten, och du trycker själv på skicka. Uppgifterna finns bara i din telefon.</p>
       <h2>Ingående balanser</h2>
       <p>Under Inställningar → Företag lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
@@ -675,7 +676,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     </div>
     <div>
       <div class="phone"><div class="screen"><div class="bar"><span>09:41</span><span>●●●</span></div><div class="apphead"><div>Rapporter</div><div class="gear"></div></div><div class="body">
-  <div class="tabs"><div>Period</div><div>Moms</div><div>Kontroll</div><div class="on">Bokslut</div></div>
+  <div class="tabs"><div>Period</div><div>Moms</div><div>Kontroll</div><div class="on">Bokslut</div><div>Redovisning</div></div>
   <div class="month">‹ &nbsp; November 2026 &nbsp; ›</div>
   <div class="btns"><span>PDF</span><span>Excel</span><span>Skriv ut</span></div>
   <div class="card"><div class="rl"><span>Försäljning exkl. moms</span><b>35 745</b></div><div class="rl"><span>Utgifter exkl. moms</span><b>−61 652</b></div><div class="rl t"><span>Resultat före skatt</span><b>−25 907</b></div></div>
@@ -730,7 +731,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     <tr><td><b>Påminnelser</b></td><td>Avisering före förfallodagen, och en kvällspåminnelse kl 18 när en Z-rapport saknas (samma kväll, nästa kväll eller två kvällar efter; stängda dagar hoppas över). Överst står om telefonen tillåter aviseringar från Quee. Är de blockerade trycker du på <b>Tillåt</b>: Android frågar, eller öppnar telefonens inställningar. Vill du stänga av dem trycker du på <b>Inställningar</b>; Android låter bara dig göra det där.</td></tr>
     <tr><td><b>Säkerhet</b></td><td>PIN-kod med 4–6 siffror, och <b>fingeravtryck</b> för att låsa upp snabbare (PIN-koden finns kvar). Appen låser sig när den varit borta i mer än 2 minuter.</td></tr>
     <tr><td><b>Data</b></td><td>Automatisk säkerhetskopia, kopia till molnet, export, import och historik. Är kopian av visar Översikt en varning med senaste kopian.</td></tr>
-    <tr><td><b>Mer</b></td><td>Förbättrad analys online (av som standard), sök efter uppdateringar (en gång om dagen; du bestämmer när den installeras), Integritet, Visa rundtur, <b>Nyheter</b> (vad som ändrats i varje version; efter en uppdatering visas det nya en gång, och en orange prick på raden visar att det finns något du inte har läst), Användarguide och Om appen.</td></tr>
+    <tr><td><b>Mer</b></td><td>Förbättrad analys online (av som standard), sök efter uppdateringar (en gång om dagen; du bestämmer när den installeras), Integritet, Visa rundtur, <b>Kontakt</b> (Quee.apps@gmail.com), <b>Nyheter</b> (vad som ändrats i varje version; efter en uppdatering visas det nya en gång, och en orange prick på raden visar att det finns något du inte har läst), Användarguide och Om appen.</td></tr>
   </table>
   <div class="tip"><b>Spara dokumenten.</b> Bokföringslagen kräver att underlagen sparas i sju år. Appen är ett hjälpmedel för att registrera och räkna – dokumenten är originalen.</div>
   <div class="folio"><span>Inställningar</span><span>14</span></div>
@@ -772,12 +773,12 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
   <h2>Varje vecka</h2>
   <ul>
     <li>Titta på knappen <b>Räkningar</b> på Översikt (siffran är antal obetalda; gul, röd när en faktura har förfallit) och betala före förfallodagen.</li>
-    <li>Betalat? Tryck <span class="kbd">Matcha betalningar från bankfil</span> på Utgifter, så markeras fakturorna som betalda.</li>
+    <li>Betalat? Tryck <span class="kbd">Matcha betalningar från bankfil</span> på Utgifter, så markeras fakturorna som betalda. <b>Z mot bank</b> på Försäljning visar om kortpengarna har kommit in.</li>
   </ul>
   <h2>Varje månad</h2>
   <ul>
-    <li>Öppna <b>Rapporter → Månad</b>. Saknas någon dag? Skanna den Z-rapporten.</li>
-    <li>Skicka <span class="kbd">PDF</span> och <span class="kbd">SIE-fil till redovisaren</span> (Resultat-fliken).</li>
+    <li>Öppna <b>Rapporter → Kontroll</b> och gå igenom listan. Saknas någon dag? Skanna den Z-rapporten. Under <b>Moms</b> ser du månadens moms.</li>
+    <li>Skicka underlaget till redovisaren: <b>Rapporter → Redovisning → Redovisarpaket</b>.</li>
     <li>Titta att <b>Säkerhetskopia</b> på Översikt visar en ny kopia.</li>
     <li><b>Varje år:</b> kontrollera årsrapporten. Spara originalen i sju år.</li>
   </ul>

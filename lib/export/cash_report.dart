@@ -9,6 +9,7 @@ ReportTable cashReportTable(List<DailySales> sales, String title) {
   String m(Money? v) => v == null ? '' : v.format(unit: false);
   Money sum(Money? Function(DailySales) f) => Money.sum(days.map((d) => f(d) ?? Money.zero));
   return ReportTable(
+    marked: true,
     title: 'Kassarapport $title',
     fileName: 'kassarapport',
     headers: const ['Datum', 'Z-nr', 'Kontant (kr)', 'Kort och Swish (kr)'],

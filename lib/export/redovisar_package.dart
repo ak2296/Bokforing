@@ -17,6 +17,7 @@ import '../domain/reports.dart';
 import '../ui/widgets/common.dart';
 import 'cash_report.dart';
 import 'monthly_pdf.dart';
+import 'pdf_footer.dart';
 import 'sie_export.dart';
 import 'table_export.dart';
 
@@ -112,6 +113,7 @@ class PackageData {
       title: 'Att känna till',
       detail: accepted.isEmpty ? '${issues.length} ${issues.length == 1 ? 'punkt' : 'punkter'} som inte är klara' : 'Punkter du har godkänt',
       table: ReportTable(
+        marked: true,
         title: 'Att känna till ${period.title}',
         fileName: 'att_kanna_till_${period.fileTag}',
         headers: const ['Punkt', 'Status'],
@@ -296,6 +298,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       title: 'Periodrapport',
       detail: noData ? 'Inga registreringar i perioden' : 'Månad för månad, PDF + Excel',
       table: ReportTable(
+        marked: true,
         title: 'Periodrapport $title',
         fileName: 'periodrapport_${period.fileTag}',
         headers: const ['Månad', 'Försäljning', 'Varav online', 'Utgifter', 'Utgående moms', 'Ingående moms', 'Momsskillnad'],
@@ -387,6 +390,7 @@ Future<ReportTable> loadPeriodTable(AppController c, ReportPeriod period) async 
   String m(Money v) => excelNumber(v);
   final name = period.kind == PeriodKind.year ? 'Årsrapport' : 'Periodrapport';
   return ReportTable(
+    marked: true,
     title: '$name ${period.title}',
     fileName: '${name.toLowerCase()}_${period.fileTag}',
     headers: const ['Månad', 'Försäljning', 'Varav online', 'Utgifter', 'Utgående moms', 'Ingående moms', 'Momsskillnad'],
@@ -499,8 +503,9 @@ String packageSmsText(PackageData d, {required String greeting, required String 
 Future<Uint8List> combinedPdf(List<ReportTable> tables, BusinessProfile profile) async {
   final doc = pw.Document(title: 'Redovisarpaket', author: profile.name);
   final created = DateTime.now();
+  final logo = await loadQueeMark();
   for (final t in tables) {
-    t.addTo(doc, profile, created);
+    t.addTo(doc, profile, created, logo: logo);
   }
   return doc.save();
 }

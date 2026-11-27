@@ -99,3 +99,5 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 **Addendum 2026-11-28.** `flutter analyze` is clean and 483 tests pass locally (new: `z_gap_photos_test`, from a second scan whose two photos did not overlap). **Not yet checked on a phone.**
 
 **Addendum 2026-11-28 (2).** `flutter analyze` is clean and 486 tests pass locally (new: `paper_tail_test`). **Not yet checked on a phone:** the faded guide on the live camera.
+
+**Addendum 2026-11-28 (3).** `flutter analyze` is clean and 489 tests pass locally (new: `pdf_mark_test`). The footers were checked in PDFs rendered on the PC. **Not yet checked:** a printed page.

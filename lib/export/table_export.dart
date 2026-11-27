@@ -11,6 +11,7 @@ import '../domain/ledger.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/reports.dart';
+import 'pdf_footer.dart';
 
 /// A report as plain rows, used for PDF, print and Excel alike.
 class ReportTable {
@@ -19,7 +20,12 @@ class ReportTable {
   final List<String> headers;
   final List<List<String>> rows;
   final List<String>? totals;
-  const ReportTable({required this.title, required this.fileName, required this.headers, required this.rows, this.totals});
+
+  /// The Quee logo and name in the PDF footer. Off unless the paper is safe to
+  /// carry them: not the sensitive ones or those that can go to an authority.
+  final bool marked;
+  const ReportTable(
+      {required this.title, required this.fileName, required this.headers, required this.rows, this.totals, this.marked = false});
 
   /// For Excel: semicolons and decimal commas, as Swedish Excel expects, and
   /// a byte order mark so å, ä and ö show correctly.
@@ -31,7 +37,7 @@ class ReportTable {
 
   Future<Uint8List> toPdf(BusinessProfile profile, {DateTime? createdAt}) async {
     final doc = pw.Document(title: title, author: profile.name);
-    addTo(doc, profile, createdAt ?? DateTime.now());
+    addTo(doc, profile, createdAt ?? DateTime.now(), logo: marked ? await loadQueeMark() : null);
     return doc.save();
   }
 
@@ -44,7 +50,7 @@ class ReportTable {
   }
 
   /// Adds the report to [doc] as pages, so several reports can be one PDF.
-  void addTo(pw.Document doc, BusinessProfile profile, DateTime created) {
+  void addTo(pw.Document doc, BusinessProfile profile, DateTime created, {pw.ImageProvider? logo}) {
     final small = headers.length > 8;
     final cellStyle = pw.TextStyle(fontSize: small ? 7 : 8.5);
     final boldStyle = pw.TextStyle(fontSize: small ? 7 : 8.5, fontWeight: pw.FontWeight.bold);
@@ -61,15 +67,7 @@ class ReportTable {
           pw.SizedBox(height: 10),
         ],
       ),
-      footer: (context) => pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text('Skapad ${SwedishDates.iso(created)} med Quee. Belopp i kronor.',
-              style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
-          pw.Text('Sida ${context.pageNumber} av ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
-        ],
-      ),
+      footer: (context) => reportFooter(context, created, marked: marked, logo: logo),
       build: (context) => [
         pw.TableHelper.fromTextArray(
           headers: headers,
@@ -98,6 +96,7 @@ String excelNumber(Money m) => (m.ore / 100).toStringAsFixed(2).replaceAll('.', 
 ReportTable monthlyTable(MonthlyReport r) {
   String m(Money v) => excelNumber(v);
   return ReportTable(
+    marked: true,
     title: 'Månadsrapport ${r.title}',
     fileName: 'manadsrapport_${r.year}-${r.month.toString().padLeft(2, '0')}',
     headers: ['Datum', for (final c in r.columns) c.name, 'Summa', 'Utgifter', 'Utgående moms', 'Ingående moms'],
@@ -127,6 +126,7 @@ ReportTable monthlyTable(MonthlyReport r) {
 ReportTable yearTable(YearReport y) {
   String m(Money v) => excelNumber(v);
   return ReportTable(
+    marked: true,
     title: 'Årsöversikt ${y.year}',
     fileName: 'arsoversikt_${y.year}',
     headers: const ['Månad', 'Försäljning', 'Varav online', 'Utgifter', 'Utgående moms', 'Ingående moms', 'Momsskillnad'],
@@ -142,6 +142,7 @@ ReportTable comparisonTable(Comparison c) {
   String m(Money v) => excelNumber(v);
   final name = c.metric.label.toLowerCase();
   return ReportTable(
+    marked: true,
     title: '${c.metric.label} ${c.yearA} jämfört med ${c.yearB}',
     fileName: 'jamforelse_${name.replaceAll(' ', '_')}_${c.yearA}_${c.yearB}',
     headers: ['Månad', '${c.yearA}', '${c.yearB}', 'Skillnad'],
@@ -326,6 +327,7 @@ ReportTable vatBasisTable(Ledger l, String period) {
 
 /// What to look at before the package goes to the accountant.
 ReportTable controlTable(List<(String, String, String)> checks, String period) => ReportTable(
+      marked: true,
       title: 'Kontroll inför redovisning $period',
       fileName: 'kontrollrapport_${period.replaceAll(' ', '_')}',
       headers: const ['Kontroll', 'Resultat', 'Att göra'],

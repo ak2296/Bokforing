@@ -85,6 +85,7 @@ Priority: **M** must, **S** should, **C** could. "Verified by" names automated t
 | FR-52 | Bokslut has two parts chosen at the top: Resultat (FR-29) and Balans, a balance sheet draft on the last day of the period (assets, equity and debts, balance check) built from the opening balances and the verifications. Without opening balances it says what is missing and links to them. | M | `balances_test` (figures), Manual (screen) |
 | FR-53 | Redovisning gathers what the accountant needs in the order it is used: Redovisarpaket, SIE file and preview, the bookkeeping reports and the balance papers (balansräkning, avskrivningsplan, lånplan), each with PDF, Excel and print; one period is shared with Bokslut. | M | `report_fixes_test`, `package_test`, Manual |
 | FR-54 | Försäljning and Utgifter list their rows in one fold-out card per week (this week or the newest open). Online sales keep the Z-report's blue date badge and add an "Online" chip and a teal amount. | S | `week_cards_test` |
+| FR-91 | The PDF footer of the monthly, period, year, cash, control and result reports and of "Att känna till" shows the Quee logo and name. Sensitive papers and those that can go to an authority (VAT basis, voucher list, general ledger, trial balance, income statement, balance sheet, depreciation and loan plans) show only the date. A new report has no mark unless it is set. | C | `pdf_mark_test` |
 
 ### 4.4 Payments and reminders
 

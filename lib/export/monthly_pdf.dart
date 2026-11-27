@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/reports.dart';
+import 'pdf_footer.dart';
 
 /// Builds the monthly table as a PDF, locally. Columns follow the user's
 /// categories exactly like the screen. Uses the built-in Helvetica font,
@@ -14,6 +14,7 @@ import '../domain/reports.dart';
 Future<Uint8List> buildMonthlyPdf(MonthlyReport r, BusinessProfile profile, {DateTime? createdAt}) async {
   final doc = pw.Document(title: 'Månadsrapport ${r.title}', author: profile.name);
   final created = createdAt ?? DateTime.now();
+  final logo = await loadQueeMark();
   final manyColumns = r.columns.length > 7;
   final fontSize = manyColumns ? 7.0 : 8.5;
   final cellStyle = pw.TextStyle(fontSize: fontSize);
@@ -66,15 +67,7 @@ Future<Uint8List> buildMonthlyPdf(MonthlyReport r, BusinessProfile profile, {Dat
           pw.SizedBox(height: 10),
         ],
       ),
-      footer: (context) => pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text('Skapad ${SwedishDates.iso(created)} med Quee. Belopp i kronor.',
-              style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
-          pw.Text('Sida ${context.pageNumber} av ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
-        ],
-      ),
+      footer: (context) => reportFooter(context, created, marked: true, logo: logo),
       build: (context) => [
         pw.TableHelper.fromTextArray(
             headers: headers,

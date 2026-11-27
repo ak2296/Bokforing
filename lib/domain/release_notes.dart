@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(20, '28 november 2026', 'Sidfoten i rapporter', [
+    ('Quee-märket:', 'månads-, period-, års-, kassa-, kontroll- och resultatrapporten samt Att känna till har en liten logga och ”med Quee, bokföringsappen” längst ner.'),
+    ('Utan märke:', 'momsunderlag, verifikationslista, huvudbok, saldobalans, resultat- och balansräkning och planerna har bara datum längst ner.'),
+  ]),
   ReleaseNote(19, '28 november 2026', 'Z-rapporten: stabilare läsning', [
     ('Andra läsningen:', 'en läsning som tappat rader väljs inte längre. Det kunde göra resultatet sämre.'),
     ('Summan:', 'en felläst summa, som 6 kr, används inte längre, och kort eller kontant blir aldrig minus.'),

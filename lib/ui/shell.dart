@@ -117,7 +117,7 @@ class _ShellState extends State<Shell> {
       TourStep(_tabKeys[1], 'Försäljning', 'Dina Z-rapporter och din onlineförsäljning, dag för dag.'),
       TourStep(_tabKeys[3], 'Utgifter', 'Fakturor och kvitton, och vad som återstår att betala.'),
       TourStep(_tabKeys[4], 'Rapporter',
-          'Månad, år, resultat och jämförelse. Här skickar du PDF, Excel eller SIE-fil till din redovisare.'),
+          'Period, Moms, Kontroll, Bokslut och Redovisning. Här ser du momsen och vad som behöver ses över, och skickar underlaget till din redovisare.'),
       TourStep(_gearKey, 'Inställningar',
           'Slå på automatisk säkerhetskopia och PIN-kod här. Rundturen kan visas igen under Mer.'),
     ]);

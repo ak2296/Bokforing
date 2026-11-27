@@ -50,6 +50,7 @@ flutter:
   assets:
     - assets/guide/
     - assets/anvandarguide_innehall.txt
+    - assets/quee_mark.png
   fonts:
     - family: Inter
       fonts:

@@ -31,7 +31,7 @@ BLANK = '<section class="page"></section>'
 NOTE_PAGE = """<section class="page note">
   <div class="kicker">Läs det här först</div>
   <h1>Om den här guiden</h1>
-  <p class="lead">Den här pappersguiden hör till version 1.3 av Quee (november 2026).</p>
+  <p class="lead">Den här pappersguiden hör till version 1.4 av Quee (november 2026).</p>
   <p>Appen uppdateras då och då med nya funktioner och förbättringar. När den gör det uppdateras också <b>användarguiden i appen</b>. Pappersguiden ändras inte.</p>
   <p>Ser något i appen annorlunda ut än här, eller letar du efter något som inte står i den här guiden? Öppna guiden i appen. Den följer alltid den version av appen du har.</p>
   <div class="tip"><b>Så öppnar du guiden i appen:</b> tryck på kugghjulet uppe till höger, välj <b>Mer</b> och sedan <b>Användarguide</b>.</div>
