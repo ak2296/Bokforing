@@ -112,6 +112,55 @@ const maxBrightness = 235.0;
 const minSharpness = 60.0;
 const maxCorrectableSkew = 10.0;
 
+/// The paper inside the corners [q] (see [PreprocessRequest.corners]), straightened.
+img.Image _cutOut(img.Image image, List<double> q) {
+  double px(int i) => q[i] * image.width;
+  double py(int i) => q[i] * image.height;
+  final tl = img.Point(px(0), py(1)), tr = img.Point(px(2), py(3));
+  final br = img.Point(px(4), py(5)), bl = img.Point(px(6), py(7));
+  double dist(img.Point a, img.Point b) => math.sqrt(math.pow(a.x - b.x, 2) + math.pow(a.y - b.y, 2));
+  final w = ((dist(tl, tr) + dist(bl, br)) / 2).round().clamp(64, 6000);
+  final h = ((dist(tl, bl) + dist(tr, br)) / 2).round().clamp(64, 6000);
+  return img.copyRectify(image,
+      topLeft: tl,
+      topRight: tr,
+      bottomLeft: bl,
+      bottomRight: br,
+      interpolation: img.Interpolation.linear,
+      toImage: img.Image(width: w, height: h, numChannels: image.numChannels));
+}
+
+/// The end of a photographed part of a long paper, for "I delar": plain data for an isolate.
+class PaperTail {
+  final Uint8List bytes;
+
+  /// As [PreprocessRequest.corners]; null takes the whole photo.
+  final List<double>? corners;
+
+  /// Height of the strip as a share of the paper's width: about the last four rows.
+  final double ratio;
+  const PaperTail(this.bytes, {this.corners, this.ratio = 0.26});
+}
+
+/// The bottom strip of the paper in a photo, 720 px wide, shown faded on the camera so
+/// the next photo can start with the same rows. Null when the photo cannot be read.
+Uint8List? paperTail(PaperTail req) {
+  var image = img.decodeImage(req.bytes);
+  if (image == null) return null;
+  image = img.bakeOrientation(image);
+  // Smaller first: only a small strip is shown, and the owner is waiting.
+  if (math.max(image.width, image.height) > 1800) {
+    image = image.width >= image.height
+        ? img.copyResize(image, width: 1800, interpolation: img.Interpolation.average)
+        : img.copyResize(image, height: 1800, interpolation: img.Interpolation.average);
+  }
+  final q = req.corners;
+  if (q != null && q.length == 8) image = _cutOut(image, q);
+  final h = (image.width * req.ratio).round().clamp(1, image.height);
+  final strip = img.copyCrop(image, x: 0, y: image.height - h, width: image.width, height: h);
+  return img.encodeJpg(img.copyResize(strip, width: 720, interpolation: img.Interpolation.linear), quality: 85);
+}
+
 /// Prepares a document photo for OCR: orientation, crop to the guide frame
 /// and the paper, deskew, shadow reduction and contrast. It deliberately
 /// does not binarise or sharpen, which can erase decimal commas.
@@ -121,22 +170,7 @@ PreprocessResult preprocessDocument(PreprocessRequest req) {
   image = img.bakeOrientation(image);
 
   final q = req.corners;
-  if (q != null && q.length == 8) {
-    double px(int i) => q[i] * image!.width;
-    double py(int i) => q[i] * image!.height;
-    final tl = img.Point(px(0), py(1)), tr = img.Point(px(2), py(3));
-    final br = img.Point(px(4), py(5)), bl = img.Point(px(6), py(7));
-    double dist(img.Point a, img.Point b) => math.sqrt(math.pow(a.x - b.x, 2) + math.pow(a.y - b.y, 2));
-    final w = ((dist(tl, tr) + dist(bl, br)) / 2).round().clamp(64, 6000);
-    final h = ((dist(tl, bl) + dist(tr, br)) / 2).round().clamp(64, 6000);
-    image = img.copyRectify(image,
-        topLeft: tl,
-        topRight: tr,
-        bottomLeft: bl,
-        bottomRight: br,
-        interpolation: img.Interpolation.linear,
-        toImage: img.Image(width: w, height: h, numChannels: image.numChannels));
-  }
+  if (q != null && q.length == 8) image = _cutOut(image, q);
 
   final f = req.frame;
   if (f != null) {

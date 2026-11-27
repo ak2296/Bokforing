@@ -14,6 +14,12 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(19, '28 november 2026', 'Z-rapporten: stabilare läsning', [
+    ('Andra läsningen:', 'en läsning som tappat rader väljs inte längre. Det kunde göra resultatet sämre.'),
+    ('Summan:', 'en felläst summa, som 6 kr, används inte längre, och kort eller kontant blir aldrig minus.'),
+    ('Rader som saknas:', 'hämtas från bokföringsunderlaget när allt då stämmer, och märks. Tar du rapporten i delar, låt bilderna överlappa.'),
+    ('Kameran i delar:', 'från bild två visas slutet på förra bilden överst i kameran, så att du ser var nästa ska börja.'),
+  ]),
   ReleaseNote(18, '27 november 2026', 'Z-rapporten: avräknade belopp', [
     ('Kort och kontant:', 'står Avräkningskonto på rapporten används de beloppen, eftersom de räknar med returer och utbetalningar. Skiljer de sig från Betalmetoder får du se båda.'),
     ('Summan:', 'går dagens försäljning inte att läsa räknas den ut av avräknad kort och kontant.'),

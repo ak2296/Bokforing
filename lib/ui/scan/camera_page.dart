@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../app_icons.dart';
 import 'crop_page.dart';
+import '../../imaging/preprocess.dart';
 
 const _accent = Color(0xFF5FE0B0);
 const _background = Color(0xFF0C1411);
@@ -39,6 +41,9 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   bool _busy = false;
   bool _streaming = false;
   final List<String> _shots = [];
+
+  /// The end of the last photo, shown faded at the top of the camera in "I delar".
+  Uint8List? _tail;
 
   /// "I delar": several photos of one long document.
   bool _inParts = false;
@@ -368,6 +373,19 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     );
   }
 
+  /// Cuts the end of the photo just taken. The camera does not wait for it.
+  Future<void> _showTail(String path, List<double> corners) async {
+    setState(() => _tail = null);
+    final count = _shots.length;
+    try {
+      final strip = await compute(paperTail, PaperTail(await File(path).readAsBytes(), corners: corners));
+      // A later photo has its own strip.
+      if (mounted && _shots.length == count) setState(() => _tail = strip);
+    } catch (_) {
+      // The guide is a help; scanning works without it.
+    }
+  }
+
   Future<void> _capture() async {
     final c = _controller;
     if (c == null || _busy || !c.value.isInitialized) return;
@@ -392,6 +410,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
       }
       _shots.add(file.path);
       CameraPage._frames[file.path] = corners;
+      if (_inParts) _showTail(file.path, corners);
       if (!_inParts) {
         if (mounted) Navigator.pop(context, List<String>.of(_shots));
         return;
@@ -462,7 +481,13 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                     ),
                     CustomPaint(painter: _FramePainter(_detected)),
                     Positioned(right: 14, bottom: 14, child: _LevelBubble(_tilt)),
-                    Positioned(left: 40, right: 40, top: 22, child: _Hint(hint, highlight: _detected)),
+                    if (_tail == null)
+                      Positioned(left: 40, right: 40, top: 22, child: _Hint(hint, highlight: _detected))
+                    else ...[
+                      Positioned(left: 20, right: 20, top: 12, child: IgnorePointer(child: _TailGuide(_tail!, _shots.length))),
+                      const Positioned(
+                          left: 24, right: 90, bottom: 18, child: _Hint('Lägg samma rader på de tonade överst och ta bilden', highlight: false)),
+                    ],
                   ],
                 ),
               ),
@@ -621,6 +646,36 @@ class _FramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FramePainter old) => old.detected != detected;
+}
+
+/// The end of the last photo at the top of the live camera, fading into it, so the
+/// next photo starts with the same rows. The app does not check how they line up.
+class _TailGuide extends StatelessWidget {
+  final Uint8List strip;
+  final int photo;
+  const _TailGuide(this.strip, this.photo);
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          margin: const EdgeInsets.only(bottom: 4),
+          decoration: BoxDecoration(color: const Color(0xFFFFD600), borderRadius: BorderRadius.circular(7)),
+          child: Text('Slutet på bild $photo',
+              style: const TextStyle(color: Color(0xFF222222), fontSize: 11.5, fontWeight: FontWeight.w700)),
+        ),
+        ShaderMask(
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xEB000000), Color(0xD9000000), Color(0x00000000)],
+            stops: [0, 0.6, 1],
+          ).createShader(rect),
+          blendMode: BlendMode.dstIn,
+          child: Image.memory(strip, width: double.infinity, fit: BoxFit.fitWidth, gaplessPlayback: true,
+              semanticLabel: 'De sista raderna på förra bilden'),
+        ),
+      ]);
 }
 
 /// Yellow outline of the page the camera sees, so the user can tell it from

@@ -85,7 +85,7 @@ class ZCash {
       if (word == null) continue;
       // The words after "avräkning..." say which account.
       final after = plain.substring(word.end);
-      final isCard = RegExp(r'\bkor?t\b').hasMatch(after);
+      final isCard = RegExp(r'\bk(?:or?t|[ou]r[t1l])\b').hasMatch(after);
       final isCash = !isCard && RegExp(r'\bk[ou]n?t\w*').hasMatch(after.replaceFirst(RegExp(r'\bkonto\b'), ''));
       if (!isCard && !isCash) continue;
       final text = rows[i].text.replaceAllMapped(
@@ -111,8 +111,13 @@ class ZCash {
     final settled = settlement(rows, norm);
     if (settled.card == null && settled.cash == null) return paid;
     // One settled figure with the day's sales gives the other.
-    final card = settled.card ?? (total != null && settled.cash != null ? total - settled.cash! : null);
-    final cash = settled.cash ?? (total != null && settled.card != null ? total - settled.card! : null);
+    Money? rest(Money? other) {
+      if (total == null || other == null || (total - other).isNegative) return null;
+      return total - other;
+    }
+
+    final card = settled.card ?? rest(settled.cash);
+    final cash = settled.cash ?? rest(settled.card);
     final fits = total != null && card != null && cash != null && (card + cash - total).abs() < Money.ignoredDifference;
     Extracted<Money> value(Money? v, Money? read, Extracted<Money> fallback, String name) {
       if (v == null) return fallback;
@@ -180,10 +185,11 @@ class ZCash {
         cash = Extracted(cash.value, Confidence.medium, source: cash.source);
       }
     }
-    // One found, the other follows from the day's sales (yellow, so it gets checked).
-    if (total != null && card.hasValue && !cash.hasValue) {
+    // One found, the other follows from the day's sales (yellow, so it gets checked). A
+    // result below zero means the total is wrong, so nothing is filled in.
+    if (total != null && card.hasValue && !cash.hasValue && !(total - card.value!).isNegative) {
       cash = Extracted(total - card.value!, Confidence.medium, note: 'Räknat: dagens summa minus kort');
-    } else if (total != null && cash.hasValue && !card.hasValue) {
+    } else if (total != null && cash.hasValue && !card.hasValue && !(total - cash.value!).isNegative) {
       card = Extracted(total - cash.value!, Confidence.medium, note: 'Räknat: dagens summa minus kontant');
     }
     return ZCash(card: card, cash: cash);
@@ -566,6 +572,10 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
         amounts = TextPatterns.amounts(rows[i + 1].text);
       }
       if (amounts.isEmpty) continue;
+      // A garbled "8 169,G6" must not give "6": a total has its öre, and it is not
+      // smaller than one of the rows it adds up (a row with a category).
+      if (decimalsOnly && !amounts.last.hasDecimals) continue;
+      if (lines.any((l) => l.categoryId != null && l.amount > amounts.last.value)) continue;
       candidates.add((score, amounts.last.value, rows[i].text));
       if (score > bestScore) {
         bestScore = score;
@@ -599,10 +609,10 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     }
     // Settled card plus settled cash is the day's sales; sure when the same figure is
     // printed somewhere else on the paper too.
-    if (!total.hasValue) {
-      final settled = ZCash.settlement(rows, norm);
-      if (settled.card != null && settled.cash != null) {
-        final sum = settled.card! + settled.cash!;
+    final settled = ZCash.settlement(rows, norm);
+    if (settled.card != null && settled.cash != null) {
+      final sum = settled.card! + settled.cash!;
+      if (!total.hasValue || (total.confidence != Confidence.high && total.value != sum)) {
         final printed = rows.any((r) => TextPatterns.amounts(r.text).any((a) => a.value == sum));
         total = Extracted(sum, printed ? Confidence.high : Confidence.medium,
             source: 'Avräkningskonto kort + kontant', note: 'Räknat: avräknad kort plus avräknad kontant');
@@ -738,6 +748,11 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     }
 
     final checked = _checkAgainstAccounts(lines, rows, total.value);
+    final added = checked.where((l) => l.warning?.startsWith(missingRow) ?? false).length;
+    if (added > 0) {
+      notes.add('$added ${added == 1 ? 'rad' : 'rader'} saknades i läsningen och är hämtade från bokföringsunderlaget. '
+          'Har du tagit rapporten i delar: låt bilderna överlappa några rader.');
+    }
     if (!identical(checked, lines)) {
       lines
         ..clear()
@@ -1109,11 +1124,35 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       corrected[k] = renamed(corrected[k], name, gross,
           'Rättat från ${corrected[k].amount.format()} till ${gross.format()} enligt bokföringsunderlaget. Kontrollera mot pappret.');
     }
-    if (changes > 0 && total != null && (Money.sum(corrected.map((l) => l.amount)) - total).abs() < Money.ignoredDifference) {
-      return corrected;
-    }
+    bool makesTotal(List<ZLine> list) =>
+        total != null && (Money.sum(list.map((l) => l.amount)) - total).abs() < Money.ignoredDifference;
+    if (changes > 0 && makesTotal(corrected)) return corrected;
+    // Rows the photos did not take in: added only when they then make up the day's sales.
+    final stillUnused = [
+      for (final (name, gross) in unused)
+        if (!corrected.any((l) => l.amount == gross)) (name, gross)
+    ];
+    final withMissing = [
+      ...corrected,
+      for (final (name, gross) in stillUnused)
+        () {
+          final m = _match(name, null);
+          return ZLine(
+            label: name.isEmpty ? ZLine.unnamed : name,
+            amount: gross,
+            categoryId: m.categoryId,
+            suggestedCategoryId: m.suggested,
+            match: m.categoryId != null ? m.match : (m.suggested != null ? MatchKind.possible : MatchKind.none),
+            warning: '$missingRow Kontrollera mot pappret.',
+          );
+        }(),
+    ];
+    if (stillUnused.isNotEmpty && makesTotal(withMissing)) return withMissing;
     return out;
   }
+
+  /// How the warning of a row taken from the account list begins.
+  static const missingRow = 'Raden kunde inte läsas på bilderna och är hämtad från bokföringsunderlaget.';
 
   /// The category name in "Fürsäl joing öl": the words after the (often garbled) "Försäljning".
   static String _accountName(String text) {
@@ -1128,7 +1167,8 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
         skip = k;
       }
     }
-    return words.skip(skip).join(' ');
+    // Without the minus sign that can stand before the amount.
+    return words.skip(skip).join(' ').replaceFirst(RegExp(r'[\s-]+$'), '');
   }
 
   /// True when the two amounts have as many digits and differ in exactly one.
@@ -1163,14 +1203,25 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     return null;
   }
 
-  /// How weak a reading is, to choose between two readings of the same paper: the doubts
-  /// first, then rows with no category, and no total, card or cash that is sure.
-  static int weaknessOf(ZReportDraft d) =>
-      doubtsOf(d) * 10 +
-      d.lines.where((l) => l.categoryId == null).length +
-      (d.total.value == null ? 3 : 0) +
-      (d.cash.card.confidence == Confidence.high ? 0 : 1) +
-      (d.cash.cash.confidence == Confidence.high ? 0 : 1);
+  /// How weak a reading is, to choose between two readings of the same paper. What can
+  /// be checked decides first: a total at all, rows that make it up (and if not, how far
+  /// off they are, so a reading that lost rows never looks better), and card and cash
+  /// that add up to it. Rows taken from the account list, nameless rows and rows with
+  /// no category only break ties.
+  static int weaknessOf(ZReportDraft d) {
+    final total = d.total.value;
+    if (total == null) return 100000000 + doubtsOf(d);
+    final adds = _adds(d, d);
+    final off = _difference(d, d);
+    final offKr = off == null ? 99999 : (off.ore ~/ 100).clamp(0, 99999);
+    final card = d.cash.card.value, cash = d.cash.cash.value;
+    final paid = card != null && cash != null && (card + cash - total).abs() < Money.ignoredDifference;
+    return (adds ? 0 : 10000000 + offKr * 100) +
+        (paid ? 0 : 1000000) +
+        d.lines.where((l) => l.warning?.startsWith(missingRow) ?? false).length * 100 +
+        _doubts(d) * 10 +
+        d.lines.where((l) => l.categoryId == null).length;
+  }
 
   Extracted<String> _zNumber(List<TextRow> rows, List<String> norm) {
     final re = RegExp(

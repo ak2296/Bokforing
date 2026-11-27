@@ -95,3 +95,7 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 **Addendum 2026-11-27.** `flutter analyze` is clean and 471 tests pass locally (new: `z_avrakning_test`, from a thermal report as the phone read it). **Not yet checked on a phone:** scanning the same Z-report again.
 
 **Addendum 2026-11-27 (2).** `flutter analyze` is clean and 478 tests pass locally (new: `z_learning_test`). **Not yet checked on a phone:** how much the second reading of each photo gains and how long it takes, and the Z-number suggestion after one correction.
+
+**Addendum 2026-11-28.** `flutter analyze` is clean and 483 tests pass locally (new: `z_gap_photos_test`, from a second scan whose two photos did not overlap). **Not yet checked on a phone.**
+
+**Addendum 2026-11-28 (2).** `flutter analyze` is clean and 486 tests pass locally (new: `paper_tail_test`). **Not yet checked on a phone:** the faded guide on the live camera.

@@ -116,6 +116,7 @@ Mark each line Pass / Fail / N/A with the build number.
 - [ ] A receipt paid partly in cash and partly by card: "Dela upp betalningen" saves; the details page lists both parts; Kassa on Månad counts each; the SIE file shows 1910 and 1930 on the verification; an old receipt still opens.
 - [ ] Rapporter shows Period, Moms, Kontroll, Bokslut and Redovisning; Jämför år opens from the start page with two to four years; Månadsrapport or Årsrapport is under Redovisning.
 - [x] Notifications on the Galaxy S23 Ultra: the test notification showed at once and a minute later (2026-11-22). The Z-report reminder comes at 18:00 the chosen evening.
+- [ ] "I delar" on a long receipt: from photo two the end of the last photo shows faded at the top of the camera, readable, not covering too much; the photos then share rows.
 - [ ] Redovisarpaket: a yellow row opens "Att se över"; a tap on a point opens the Z-report or invoice; after "Godkänn och ta med" the row is ticked and goes into the folder; after a fix the row is green again.
 - [ ] Redovisning has a Kassarapport; the SIE file shows 1910 and 1930 on the Dagskassa verification.
 
