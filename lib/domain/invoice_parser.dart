@@ -328,6 +328,24 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
           if ((c.value.abs() - tableGross!).abs() < Money.ignoredDifference) c,
       ];
     }
+    // A table with a heading per column and one row of amounts under it ("Netto  Momspl.
+    // belopp  Moms 6%  ...  Summa"): each amount belongs to the heading in the same place.
+    final columns = _columnTable(rows);
+    if (columns != null) {
+      if (columns.vat.isNotEmpty) {
+        final nets = [for (final l in columns.vat) l.net].whereType<Money>().toList();
+        vat = _VatInfo(columns.vat, (Money.sum(columns.vat.map((l) => l.vat)), 'Momskolumnerna i tabellen'),
+            nets.length == columns.vat.length ? Money.sum(nets) : vat.net, null, true);
+      }
+      final sum = columns.sum;
+      if (sum != null && sum > Money.zero) {
+        tableGross = null;
+        candidates = [
+          TotalCandidate(sum, 95, columns.row, ['kolumnen "Summa" i tabellen']),
+          for (final c in candidates) if (c.value.abs() != sum) c,
+        ];
+      }
+    }
     Extracted<Money> total = const Extracted.none();
     if (candidates.isEmpty && tableGross != null) {
       // The total itself could not be read (smudged or struck over): net plus VAT is it.
@@ -610,6 +628,40 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
           for (final x in [p, q]) InvoiceVatLine(rate: x.$3, vat: Money(x.$2), net: Money(x.$1), gross: Money(x.$1 + x.$2)),
         ], (Money(sumVat), 'Summa av moms per momssats'), Money(sumNet), Money(sumNet + sumVat), true);
       }
+    }
+    return null;
+  }
+
+  /// A row of column headings (five or more, each with a word) and, below it, maybe after
+  /// a row of VAT rates only ("25%  6%"), one row with exactly one amount per heading.
+  /// Gives the amount under "Summa" (or "Att betala", "Totalt") and the VAT columns
+  /// ("Moms 6%"), with the net from a "Momspl. belopp" or "Underlag" column just before.
+  static ({Money? sum, List<InvoiceVatLine> vat, String row})? _columnTable(List<TextRow> rows) {
+    final word = RegExp(r'[A-Za-zÅÄÖåäö]{2,}');
+    for (var i = 0; i < rows.length; i++) {
+      final heads = rows[i].text.trim().split(RegExp(r'\s{3,}'));
+      if (heads.length < 5 || !heads.every(word.hasMatch)) continue;
+      var j = i + 1;
+      while (j < rows.length && j <= i + 2 && RegExp(r'^[\d\s,.%]+$').hasMatch(rows[j].text) && rows[j].text.contains('%')) {
+        j++;
+      }
+      if (j >= rows.length || word.hasMatch(rows[j].text.replaceAll(RegExp(r'\b(kr|sek)\b', caseSensitive: false), ''))) continue;
+      final values = TextPatterns.amounts(rows[j].text);
+      if (values.length != heads.length) continue;
+      Money? sum;
+      final vat = <InvoiceVatLine>[];
+      for (var k = 0; k < heads.length; k++) {
+        final h = TextPatterns.normalize(heads[k]);
+        if (RegExp(r'^(summa|att betala|totalt|total)\b').hasMatch(h) && !h.contains('exkl')) sum = values[k].value;
+        final m = RegExp(r'^moms\s*(25|12|6)\s*%?$').firstMatch(h);
+        if (m == null || values[k].value.isZero) continue;
+        final rate = switch (m.group(1)) { '25' => VatRate.twentyFive, '12' => VatRate.twelve, _ => VatRate.six };
+        final before = k > 0 ? TextPatterns.normalize(heads[k - 1]) : '';
+        final net = before.contains('momspl') || before.contains('underlag') || before.contains('belopp') ? values[k - 1].value : null;
+        vat.add(InvoiceVatLine(rate: rate, vat: values[k].value, net: net, gross: net == null ? null : net + values[k].value));
+      }
+      if (sum == null && vat.isEmpty) continue;
+      return (sum: sum, vat: vat, row: rows[j].text);
     }
     return null;
   }

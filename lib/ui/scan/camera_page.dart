@@ -35,7 +35,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   CameraController? _controller;
 
   /// The flash choice (Av, Auto, På) is kept between scans while the app runs.
-  static FlashMode _flash = FlashMode.off;
+  static FlashMode _flash = FlashMode.auto;
   bool _permissionDenied = false;
   String? _error;
   bool _busy = false;
@@ -119,7 +119,8 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
       }
       final back = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.back,
           orElse: () => cameras.first);
-      final c = CameraController(back, ResolutionPreset.veryHigh,
+      // The highest resolution the phone offers: small print needs the pixels.
+      final c = CameraController(back, ResolutionPreset.max,
           enableAudio: false, imageFormatGroup: ImageFormatGroup.yuv420);
       await c.initialize();
       try {

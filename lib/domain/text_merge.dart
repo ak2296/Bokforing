@@ -7,6 +7,17 @@ import 'text_patterns.dart';
 class TextMerge {
   const TextMerge._();
 
+  /// How much less sure ML Kit may be of a second reading than of the first.
+  static const confidenceSlack = 0.03;
+
+  /// False when ML Kit was clearly less sure of [candidate] than of [first]: a turned
+  /// or enlarged photo can read as garbled text that by chance has fewer doubts (fewer
+  /// rows to check), and must then not replace the first reading.
+  static bool notLessSure(OcrResult candidate, OcrResult first) {
+    final a = candidate.meanConfidence, b = first.meanConfidence;
+    return a == null || b == null || a >= b - confidenceSlack;
+  }
+
   /// For a paper photographed in parts: tries the second readings of each photo one at a
   /// time and keeps one only when the whole paper then reads with fewer [doubts]. Returns
   /// the joined text and what [parse] made of it.
@@ -17,6 +28,7 @@ class TextMerge {
     var best = parse(joined);
     for (var i = 0; i < parts.length && i < others.length; i++) {
       for (final candidate in others[i]) {
+        if (!notLessSure(candidate, parts[i])) continue;
         final trial = [...chosen]..[i] = candidate;
         final text = merge(trial);
         final read = parse(text);

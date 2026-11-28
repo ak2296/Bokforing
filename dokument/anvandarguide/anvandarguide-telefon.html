@@ -396,7 +396,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
         <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag.</td></tr>
         <tr><td><b>Skanna</b></td><td>Den gröna knappen i mitten. Här börjar allt nytt.</td></tr>
         <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och vad som återstår att betala.</td></tr>
-        <tr><td><b>Rapporter</b></td><td>Fem delar överst: <b>Period</b> (Månad och År), <b>Moms</b>, <b>Kontroll</b>, <b>Bokslut</b> och <b>Redovisning</b>. Rapporterna går att få som PDF, Excel eller utskrift.</td></tr>
+        <tr><td><b>Rapporter</b></td><td>Fem delar överst: <b>Kontroll</b>, <b>Period</b> (Månad och År), <b>Moms</b>, <b>Bokslut</b> och <b>Redovisning</b>. Rapporterna går att få som PDF, Excel eller utskrift.</td></tr>
       </table>
       <div class="tip"><b>Svep åt sidan</b> för att byta flik (utom Skanna). Första gången visar appen en rundtur; den kan visas igen under Inställningar → Mer. Knappen Räkningar är gul och blir röd när en faktura har förfallit.</div>
     </div>
@@ -447,7 +447,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
   </div>
   <h2>Justera hörnen</h2>
   <p>Efter varje bild visas den med fyra gula hörn. Dra hörnen till dokumentsets hörn – ett förstoringsglas visar var du sätter dem. Det som ligger utanför ramen, t.ex. dokument under, tas inte med, och dokumentet rätas upp. Tryck <span class="kbd">Klar</span>, eller <span class="kbd">Ta om</span> för en ny bild.</p>
-  <div class="tip"><b>Bästa bilden:</b> lägg dokumentet på en mörk, slät yta i bra ljus och släta ut vikta kvitton. Upp och ner eller på sidan gör inget – appen vrider bilden själv. Smala, långa papper som kvitton och Z-rapporter: ta dem <b>I delar</b>.<br><b>Blixt:</b> knappen uppe till höger växlar mellan <b>Av</b>, <b>Auto</b> (blixt när det behövs) och <b>På</b> (lampan lyser medan du riktar kameran). Blixt kan ge blänk på blankt papper; välj då Av och mer ljus i rummet.</div>
+  <div class="tip"><b>Bästa bilden:</b> lägg dokumentet på en mörk, slät yta i bra ljus och släta ut vikta kvitton. Upp och ner eller på sidan gör inget – appen vrider bilden själv. Smala, långa papper som kvitton och Z-rapporter: ta dem <b>I delar</b>.<br><b>Blixt:</b> knappen uppe till höger växlar mellan <b>Av</b>, <b>Auto</b> (blixt när det behövs, förvalt) och <b>På</b> (lampan lyser medan du riktar kameran). Blixt kan ge blänk på blankt papper; välj då Av och mer ljus i rummet.</div>
   <div class="folio"><span>Skanna</span><span>6</span></div>
 </section>
 
@@ -653,7 +653,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <p>Under <b>Moms</b>, och under <b>Redovisning</b>, finns <b>Momsfil till Skatteverket</b> för en månad, ett kvartal eller ett år. Appen visar rutorna 05, 10–12, 42, 48 och 49 och gör en XML-fil. Du sparar filen, loggar in hos Skatteverket, väljer <i>Lämna momsdeklaration</i> och <i>Deklarera via fil</i>, kontrollerar uppgifterna där och skriver under med e-legitimation. Appen skickar inget. Företagets organisationsnummer måste vara ifyllt.</p>
       <p>Det appen inte kan veta, som EU-handel, import och köp med omvänd skattskyldighet, kan du skriva in själv under <b>Lägg till egna uppgifter</b>, om du har siffrorna. De markeras <b>DINA</b> och kontrolleras inte av appen. De finns inte i SIE-filen, så berätta om dem för din redovisare. Säljer du varor till företag i andra EU-länder behöver du också lämna en periodisk sammanställning hos Skatteverket, och det gör inte appen.</p>
       <h2>Perioder och din redovisare</h2>
-      <p>Moms, Kontroll, Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → Företag → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
+      <p>Kontroll, Moms, Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → Företag → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
       <p>Samma sida har din redovisares namn, e-post och mobilnummer, och din egen e-post. Då öppnar <b>Skicka till …</b> din e-postapp med mottagare, ämne, text och alla filer bifogade. Du trycker själv på skicka. Efteråt erbjuds ett färdigt sms till redovisaren: sms-appen öppnas med texten, och du trycker själv på skicka. Uppgifterna finns bara i din telefon.</p>
       <h2>Ingående balanser</h2>
       <p>Under Inställningar → Företag lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
@@ -676,7 +676,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     </div>
     <div>
       <div class="phone"><div class="screen"><div class="bar"><span>09:41</span><span>●●●</span></div><div class="apphead"><div>Rapporter</div><div class="gear"></div></div><div class="body">
-  <div class="tabs"><div>Period</div><div>Moms</div><div>Kontroll</div><div class="on">Bokslut</div><div>Redovisning</div></div>
+  <div class="tabs"><div>Kontroll</div><div>Period</div><div>Moms</div><div class="on">Bokslut</div><div>Redovisning</div></div>
   <div class="month">‹ &nbsp; November 2026 &nbsp; ›</div>
   <div class="btns"><span>PDF</span><span>Excel</span><span>Skriv ut</span></div>
   <div class="card"><div class="rl"><span>Försäljning exkl. moms</span><b>35 745</b></div><div class="rl"><span>Utgifter exkl. moms</span><b>−61 652</b></div><div class="rl t"><span>Resultat före skatt</span><b>−25 907</b></div></div>

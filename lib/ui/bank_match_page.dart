@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
 import '../data/bank_match_store.dart';
+import '../data/repository.dart';
 import '../domain/bank_match.dart';
 import '../domain/bank_matcher.dart';
 import '../domain/bank_statement.dart';
@@ -12,6 +13,32 @@ import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'theme.dart';
+
+/// Checks one bank file against both the card takings of the Z-reports and the invoices
+/// and receipts paid from the bank or by card, and keeps the yes or no of each. So a file
+/// read from Försäljning also answers Utgifter, and the other way round.
+Future<(List<ZBankLine>, List<(Invoice, bool)>)> checkBankRows(Repository repo, List<BankRow> rows) async {
+  if (rows.isEmpty) return (const <ZBankLine>[], const <(Invoice, bool)>[]);
+  final dates = [for (final r in rows) r.date]..sort();
+  DateTime day(String iso) => SwedishDates.parseIso(iso)!;
+  final first = day(dates.first), last = day(dates.last);
+  // Card takings are paid out a few days later, so look a little before the file starts.
+  final sales = await repo.dailySalesBetween(SwedishDates.iso(first.subtract(const Duration(days: 20))), SwedishDates.iso(last));
+  final lines = ZBankMatcher.matchZ(sales, rows);
+  final all = await repo.invoicesBetween(SwedishDates.iso(first.subtract(const Duration(days: 3))), SwedishDates.iso(last));
+  final paidByBank = [for (final i in all) if (i.id != null && i.paid && i.bankPart > Money.zero) i];
+  final found = {for (final e in BankMatcher.match(rows, const [], paidByBank: paidByBank).explained) e.$2.id};
+  await saveBankMatch(
+    repo,
+    z: {
+      for (final l in lines)
+        for (final d in l.days)
+          if (l.matched) d: true else if (!l.pending) d: false,
+    },
+    invoices: {for (final i in paidByBank) i.id!: found.contains(i.id)},
+  );
+  return (lines, [for (final i in paidByBank) (i, found.contains(i.id))]);
+}
 
 /// "Z-rapporter mot bank" (from Försäljning) and "Utgifter mot bank" (from Utgifter):
 /// reads a bank file the owner picks and checks it against what is registered. The
@@ -44,28 +71,9 @@ class _BankMatchPageState extends State<BankMatchPage> {
     });
     try {
       final rows = BankStatement.parse(await File(path).readAsBytes()).rows;
-      final dates = [for (final r in rows) r.date]..sort();
-      DateTime day(String iso) => SwedishDates.parseIso(iso)!;
-      final first = day(dates.first), last = day(dates.last);
-      if (!widget.invoices) {
-        // Card takings are paid out a few days later, so look a little before the file starts.
-        final sales = await c.repo.dailySalesBetween(SwedishDates.iso(first.subtract(const Duration(days: 20))), SwedishDates.iso(last));
-        final lines = ZBankMatcher.matchZ(sales, rows);
-        await saveBankMatch(c.repo, z: {
-          for (final l in lines)
-            for (final d in l.days)
-              if (l.matched) d: true else if (!l.pending) d: false,
-        });
-        if (!mounted) return;
-        setState(() => _zLines = lines);
-      } else {
-        final all = await c.repo.invoicesBetween(SwedishDates.iso(first.subtract(const Duration(days: 3))), SwedishDates.iso(last));
-        final paidByBank = [for (final i in all) if (i.id != null && i.paid && i.bankPart > Money.zero) i];
-        final found = {for (final e in BankMatcher.match(rows, const [], paidByBank: paidByBank).explained) e.$2.id};
-        await saveBankMatch(c.repo, invoices: {for (final i in paidByBank) i.id!: found.contains(i.id)});
-        if (!mounted) return;
-        setState(() => _invRows = [for (final i in paidByBank) (i, found.contains(i.id))]);
-      }
+      final (lines, invoices) = await checkBankRows(c.repo, rows);
+      if (!mounted) return;
+      setState(() => widget.invoices ? _invRows = invoices : _zLines = lines);
       c.dataChanged();
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);

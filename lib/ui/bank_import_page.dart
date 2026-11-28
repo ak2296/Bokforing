@@ -4,11 +4,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
+import '../data/bank_match_store.dart';
 import '../domain/bank_matcher.dart';
 import '../domain/bank_statement.dart';
 import '../domain/money.dart';
 import '../domain/pay_method.dart';
 import 'app_icons.dart';
+import 'bank_match_page.dart';
 import 'theme.dart';
 
 /// Reads a CSV file from the internet bank and offers to mark the unpaid
@@ -44,6 +46,12 @@ class _BankImportPageState extends State<BankImportPage> {
           if (i.paid && i.bankPart > Money.zero) i,
       ];
       final result = BankMatcher.match(statement.rows, await controller.repo.unpaidInvoices(), paidByBank: paidByBank);
+      // The same file also answers "Mot bank" on Utgifter and "Z mot bank" on Försäljning.
+      try {
+        await checkBankRows(controller.repo, statement.rows);
+      } catch (_) {
+        // Matching the unpaid invoices works without it.
+      }
       if (!mounted) return;
       setState(() {
         _statement = statement;
@@ -83,6 +91,8 @@ class _BankImportPageState extends State<BankImportPage> {
     for (final m in chosen) {
       await controller.repo.setInvoicePaid(m.invoice.id!, paid: true, paidDate: m.row.date, payMethod: PayMethod.bank);
     }
+    // Found in the bank file, so these count as matched on Utgifter.
+    await saveBankMatch(controller.repo, invoices: {for (final m in chosen) m.invoice.id!: true});
     controller.dataChanged();
     navigator.pop();
     messenger.showSnackBar(SnackBar(

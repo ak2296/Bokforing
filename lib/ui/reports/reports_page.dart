@@ -34,7 +34,7 @@ class ReportsPage extends StatefulWidget {
 }
 
 class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStateMixin {
-  // Period (Månad | År), Moms, Kontroll, Bokslut, Redovisning. Jämför är en knapp på startsidan.
+  // Kontroll, Period (Månad | År), Moms, Bokslut, Redovisning. Jämför är en knapp på startsidan.
   late final TabController _tabs = TabController(length: 5, vsync: this)..addListener(_changed);
   YearMonth _ym = YearMonth.now();
   int _year = DateTime.now().year;
@@ -162,9 +162,9 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
               controller: _tabs,
               physics: const NeverScrollableScrollPhysics(),
               children: [
+                _periodTab(ResultMode.kontroll),
                 _periodView(),
                 _periodTab(ResultMode.moms),
-                _periodTab(ResultMode.kontroll),
                 _resBalView(),
                 _accountingView(),
               ],
@@ -184,9 +184,9 @@ class _ReportTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = <(String, Color, int)>[
+      ('Kontroll', AppTheme.warning, 12),
       ('Period', AppTheme.seed, 10),
       ('Moms', AppTheme.compare, 9),
-      ('Kontroll', AppTheme.warning, 12),
       ('Bokslut', AppTheme.pumpkin, 11),
       ('Redovisning', AppTheme.accounting, 16),
     ];

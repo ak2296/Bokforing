@@ -14,6 +14,13 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(22, '29 november 2026', 'Bankfil och Rapporter', [
+    ('Bankfil:', 'en bankfil som du läser in på Försäljning eller Utgifter kontrolleras nu mot både Z-rapporterna och fakturorna. Båda sidorna visar resultatet.'),
+    ('Rapporter:', 'Kontroll är nu första fliken.'),
+    ('Kameran:', 'tar nu bilder i telefonens högsta upplösning, så att liten text blir skarpare. Blixten står på Auto från början.'),
+    ('Läsning:', 'en andra läsning som telefonen är mindre säker på används inte längre. Z-rapporter utskrivna på A4, där beloppet står långt från namnet, paras ihop rätt.'),
+    ('Kvitton:', 'en summa i en tabell, med Summa som sista kolumn, läses nu, och momsen ur kolumnerna.'),
+  ]),
   ReleaseNote(21, '28 november 2026', 'Utskrift i liggande format', [
     ('Skriv ut:', 'förhandsvisningen öppnas nu på liggande A4, så att rapporten fyller hela sidan.'),
   ]),

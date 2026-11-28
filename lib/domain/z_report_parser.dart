@@ -317,7 +317,8 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
 
   ZReportDraft _bestReading(OcrResult ocr) {
     final base = _parseRows(ocr.rows());
-    if (_adds(base, base) && base.unlabelled == 0) return base;
+    final amountsFirst = _amountsComeFirst(ocr.rows());
+    if (!amountsFirst && _adds(base, base) && base.unlabelled == 0) return base;
 
     // On a curved page the amount column can be a line off, so try shifting
     // it. A shift is accepted only if the rows then add up to the total
@@ -327,9 +328,13 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     // amount on the line above its name. That reading comes before the
     // shifts, so it wins a tie: a shift that moves every amount one name
     // down "adds up" just as well.
+    // Both pairings use the same amounts and so add up alike; when the sales section
+    // starts with an amount, the amount-first pairing is tried first and wins the tie.
+    final before = _parseRows(ocr.rows(), amountFirst: true);
     final tries = [
+      if (amountsFirst) before,
       base,
-      _parseRows(ocr.rows(), amountFirst: true),
+      if (!amountsFirst) before,
       for (final s in ocr.rowShifts()) _parseRows(ocr.rows(rightShift: s)),
     ];
     for (final t in tries) {
@@ -356,8 +361,56 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
         );
       }
     }
-    // Nothing adds up: show the rows as read, and the difference to the user.
+    // Nothing adds up. When the sales section starts with an amount and then a name, the
+    // amounts stand on the line before their names (an A4 print read from a photo): pair
+    // them that way, so only the misread rows are wrong and not every row.
+    if (amountsFirst) {
+      final first = before;
+      return ZReportDraft(
+        date: base.date,
+        otherDates: base.otherDates,
+        zNumber: base.zNumber,
+        total: base.total,
+        lines: first.lines,
+        sectionFound: first.sectionFound,
+        notes: [...base.notes, 'Beloppen stod inte på samma rad som namnen och har parats ihop. Kontrollera mot pappret.'],
+        cash: base.cash,
+      );
+    }
+    // Show the rows as read, and the difference to the user.
     return base;
+  }
+
+  /// True when the first line with something on it after the sales heading is an amount
+  /// alone, and the line after it a name: the amounts were read before their names.
+  static bool _amountsComeFirst(List<TextRow> rows) {
+    bool letters(String t) => RegExp(r'[A-Za-zÅÄÖåäö]{2,}').hasMatch(t.replaceAll(RegExp(r'\b(kr|sek)\b', caseSensitive: false), ''));
+    for (var i = 0; i < rows.length; i++) {
+      final n = TextPatterns.normalize(rows[i].text);
+      if (!(_sectionStart.any(n.contains) || _looksLikeSalesHeading(n))) continue;
+      final rest = [
+        for (final r in rows.skip(i + 1))
+          if (letters(r.text) || TextPatterns.amounts(_bareAmount(r.text)).isNotEmpty) r.text,
+      ];
+      return rest.length >= 2 && _amountOnly(_bareAmount(rest[0])) && letters(rest[1]) && TextPatterns.amounts(rest[1]).isEmpty;
+    }
+    return false;
+  }
+
+  /// A line with only an amount, maybe followed by one or two stray letters the phone
+  /// read from the column edge or a "kr": "158,00 KN", "2 987,00 i".
+  static bool _amountOnly(String text) =>
+      RegExp(r'^\s*-?\d[\d\s.,]*\s*[A-Za-zÅÄÖåäö*]{0,2}\s*$').hasMatch(text) && TextPatterns.amounts(text).isNotEmpty;
+
+  /// An amount line whose decimal comma was lost, "151800" for 1 518,00: Z-reports print
+  /// öre on every sales amount, so a bare number of five or more digits ending in 00 next
+  /// to a name is kronor and öre. Other text is returned as it is.
+  static String _bareAmount(String text) {
+    final m = RegExp(r'^\s*(\d{3,5})00\s*$').firstMatch(text);
+    if (m == null) return text;
+    final kr = m.group(1)!.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    final grouped = kr.length > 3 ? '${kr.substring(0, kr.length - 3)} ${kr.substring(kr.length - 3)}' : kr;
+    return '$grouped,00';
   }
 
   static int _doubts(ZReportDraft d) => d.unlabelled + d.lines.where((l) => l.label == ZLine.unnamed).length;
@@ -809,10 +862,13 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
 
     final out = <TextRow>[];
     for (var i = 0; i < rows.length; i++) {
-      final r = rows[i];
-      final next = i + 1 < rows.length ? rows[i + 1] : null;
+      var r = rows[i];
+      var next = i + 1 < rows.length ? rows[i + 1] : null;
+      // "151800" beside a name is 1 518,00 (see _bareAmount).
+      if (next != null && isName(next.text) && _bareAmount(r.text) != r.text) r = TextRow(_bareAmount(r.text), r.box, r.index);
+      if (next != null && isName(r.text) && _bareAmount(next.text) != next.text) next = TextRow(_bareAmount(next.text), next.box, next.index);
       if (amountFirst) {
-        if (next != null && !hasLetters(r.text) && TextPatterns.amounts(r.text).isNotEmpty && isName(next.text)) {
+        if (next != null && (_amountOnly(r.text) || (!hasLetters(r.text) && TextPatterns.amounts(r.text).isNotEmpty)) && isName(next.text)) {
           out.add(TextRow('${next.text}   ${r.text}', next.box, out.length));
           i++;
         } else {
@@ -824,8 +880,7 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
           hasLetters(r.text) &&
           TextPatterns.amounts(r.text).isEmpty &&
           !isHeading(r.text) &&
-          !hasLetters(next.text) &&
-          TextPatterns.amounts(next.text).isNotEmpty) {
+          (_amountOnly(next.text) || (!hasLetters(next.text) && TextPatterns.amounts(next.text).isNotEmpty))) {
         out.add(TextRow('${r.text}   ${next.text}', r.box, out.length));
         i++;
       } else {

@@ -315,6 +315,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     var bestOcr = first;
     var read = best;
     for (final candidate in others.single) {
+      if (!TextMerge.notLessSure(candidate, first)) continue;
       final d = parse(candidate);
       if (doubts(d) < doubts(read)) {
         read = d;

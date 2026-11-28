@@ -28,7 +28,8 @@ Uint8List scaleJpeg(PreprocessScale r) {
 }
 
 Uint8List rotateJpeg(PreprocessRotate r) =>
-    img.encodeJpg(img.copyRotate(img.decodeJpg(r.jpeg)!, angle: r.degrees), quality: 90);
+    // Smooth turning: the default (nearest pixel) makes jagged letters that read badly.
+    img.encodeJpg(img.copyRotate(img.decodeJpg(r.jpeg)!, angle: r.degrees, interpolation: img.Interpolation.cubic), quality: 92);
 
 /// Problems found in a photo. Messages are shown to the user as-is.
 enum QualityIssue { tooDark, tooBright, blurry, skewed, notFound }
@@ -185,7 +186,7 @@ PreprocessResult preprocessDocument(PreprocessRequest req) {
   // (thermal paper such as a Z-report) has its letters on few pixels across, so
   // it may keep a longer side than a page.
   final narrow = math.max(image.width, image.height) / math.max(1, math.min(image.width, image.height)) >= 2.2;
-  final maxSide = narrow ? 4600 : 2800;
+  final maxSide = narrow ? 4600 : 4000;
   if (math.max(image.width, image.height) > maxSide) {
     image = image.width >= image.height
         ? img.copyResize(image, width: maxSide, interpolation: img.Interpolation.average)
