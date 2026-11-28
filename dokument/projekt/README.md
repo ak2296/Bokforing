@@ -19,7 +19,7 @@ Related files outside this folder:
 - `PRODUCT.md` – product purpose, users, positioning and principles.
 - `HANDOFF.md` – the full context handed to a developer, including the owner's decisions.
 - `FUTURE_FUNCTIONS.md` – ideas not built yet, including features that need a company.
-- `dokument/anvandarguide/` – the end-user guide (A5 PDF and A6 booklet).
+- `dokument/anvandarguide/` – the end-user guide (phone PDF and A6 booklet).
 - `graphify-out/` – a generated knowledge graph of the code (local only, not part of the baseline).
 
 ## Document control

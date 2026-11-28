@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 import '../domain/models.dart';
@@ -36,6 +37,8 @@ Future<void> printMonthly(BuildContext context, MonthData m) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await Printing.layoutPdf(
+      // Without it Android opens on portrait paper and the page fills half.
+      format: PdfPageFormat.a4.landscape,
       name: _fileName(m),
       onLayout: (_) => buildMonthlyPdf(m.report, m.profile),
     );
@@ -71,7 +74,8 @@ Future<void> exportTablePdf(BuildContext context, ReportTable t, BusinessProfile
 Future<void> printTable(BuildContext context, ReportTable t, BusinessProfile profile) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await Printing.layoutPdf(name: '${t.fileName}.pdf', onLayout: (_) => t.toPdf(profile));
+    await Printing.layoutPdf(
+        format: PdfPageFormat.a4.landscape, name: '${t.fileName}.pdf', onLayout: (_) => t.toPdf(profile));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('Utskriften kunde inte startas: $e')));
   }

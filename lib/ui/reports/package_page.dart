@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_email_sender/flutter_email_sender.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -604,7 +605,10 @@ class _PrintPickerPageState extends State<PrintPickerPage> {
   Future<void> _print() async {
     setState(() => _busy = true);
     try {
-      await Printing.layoutPdf(name: widget.data.folderName, onLayout: (_) async => Uint8List.fromList(await _pdf()));
+      await Printing.layoutPdf(
+          format: PdfPageFormat.a4.landscape,
+          name: widget.data.folderName,
+          onLayout: (_) async => Uint8List.fromList(await _pdf()));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

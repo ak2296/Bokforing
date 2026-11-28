@@ -19,7 +19,6 @@ EDGE_PATHS = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
 DOCS = [
-    "dokument/anvandarguide/anvandarguide.html",
     "dokument/anvandarguide/anvandarguide-telefon.html",
     "dokument/anvandarguide/anvandarguide-A6-tryckfil.html",
     "dokument/kort/kort.html",

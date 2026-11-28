@@ -45,7 +45,7 @@ Quee turns paper and PDF bookkeeping documents into checked records, monthly and
 
 ## Evidence on Hand
 
-- User guide (source A5, phone PDF, A6 booklet): `dokument/anvandarguide/`; download card: `dokument/kort/`; packaging: `dokument/forpackning/`.
+- User guide (HTML source, phone PDF, A6 booklet): `dokument/anvandarguide/`; download card: `dokument/kort/`; packaging: `dokument/forpackning/`.
 - Releases are published to the download repo `ak2296/quee` as `Quee.apk` after each green build.
 - Absent and not to be invented: customer testimonials, named customers, pricing, benchmarks, usage numbers, accountant endorsements.
 

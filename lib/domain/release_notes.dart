@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(21, '28 november 2026', 'Utskrift i liggande format', [
+    ('Skriv ut:', 'förhandsvisningen öppnas nu på liggande A4, så att rapporten fyller hela sidan.'),
+  ]),
   ReleaseNote(20, '28 november 2026', 'Sidfoten i rapporter', [
     ('Quee-märket:', 'månads-, period-, års-, kassa-, kontroll- och resultatrapporten samt Att känna till har en liten logga och ”med Quee, bokföringsappen” längst ner.'),
     ('Utan märke:', 'momsunderlag, verifikationslista, huvudbok, saldobalans, resultat- och balansräkning och planerna har bara datum längst ner.'),
