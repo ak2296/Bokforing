@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(23, '29 november 2026', 'Färger i Kontroll', [
+    ('Kontroll:', 'grön när allt är klart, gul när en Z-rapport, bankfil eller annat underlag saknas, lila när en faktura ska fyllas i, röd när något inte stämmer, till exempel en Z-rapport som skiljer sig eller en kortinsättning som inte hittades i banken.'),
+  ]),
   ReleaseNote(22, '29 november 2026', 'Bankfil och Rapporter', [
     ('Bankfil:', 'en bankfil som du läser in på Försäljning eller Utgifter kontrolleras nu mot både Z-rapporterna och fakturorna. Båda sidorna visar resultatet.'),
     ('Rapporter:', 'Kontroll är nu första fliken.'),
