@@ -29,7 +29,7 @@ Uint8List scaleJpeg(PreprocessScale r) {
 
 Uint8List rotateJpeg(PreprocessRotate r) =>
     // Smooth turning: the default (nearest pixel) makes jagged letters that read badly.
-    img.encodeJpg(img.copyRotate(img.decodeJpg(r.jpeg)!, angle: r.degrees, interpolation: img.Interpolation.cubic), quality: 92);
+    img.encodeJpg(img.copyRotate(img.decodeJpg(r.jpeg)!, angle: r.degrees, interpolation: img.Interpolation.linear), quality: 92);
 
 /// Problems found in a photo. Messages are shown to the user as-is.
 enum QualityIssue { tooDark, tooBright, blurry, skewed, notFound }

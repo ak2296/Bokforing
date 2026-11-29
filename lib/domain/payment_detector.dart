@@ -143,7 +143,7 @@ class PaymentDetector {
     // So is a card receipt for "Betalning av faktura": the invoice was paid at
     // the counter.
     final cardSlip = RegExp(r'kortnr|\*{4}|godkänd|terminal|kontaktlös|contactless').hasMatch(text);
-    final statedPaid = RegExp(r'kontantnota|betal[dt] med (kort|kontant|swish)').hasMatch(text) ||
+    final statedPaid = RegExp(r'kontantnota|betal(?:[dt]|ning) med (kort|kontant|swish)').hasMatch(text) ||
         (text.contains('betalning av faktura') && cardSlip);
     if (statedPaid) reasons.add('betalt enligt pappret');
 
@@ -152,11 +152,19 @@ class PaymentDetector {
     String? methodReason;
     // Also read without the dots: "VAXEL".
     final change = RegExp(r'v[äa]xel').hasMatch(text);
-    final cashPaid = RegExp(r'kontantnota|betal[dt] med kontant').hasMatch(text) ||
+    // "Betalning med kort" on a kontantnota: paid at the counter, by card. A kontantnota
+    // only says that it was paid there.
+    final saysCard = RegExp(r'betal(?:[dt]|ning) med (kort|swish)').hasMatch(text);
+    final cashPaid = (!saysCard && RegExp(r'kontantnota').hasMatch(text)) ||
+        RegExp(r'betal(?:[dt]|ning) med kontant').hasMatch(text) ||
         norm.any((n) => RegExp(r'^kontant\s+\d[\d\s.,]*(kr|sek)?$').hasMatch(n)) ||
+        // "Mottaget Kontant 4960,00" / "Åter Kontant -6,00", also with the first letters
+        // lost on a creased receipt: "tottaget Kontant", "ter Kontant".
+        norm.any((n) => RegExp(r'(^|\s)(\w*ttaget|å?ter|ater|tillbaka)\s+kontant\b').hasMatch(n)) ||
         (change && (text.contains('mottaget') || text.contains('kontant')));
     final cardPaid = cardSlip ||
-        RegExp(r'betal[dt] med (kort|swish)|kortbetalning|kontokort|bankkort|kortköp|mastercard|maestro').hasMatch(text);
+        saysCard ||
+        RegExp(r'kortbetalning|kontokort|bankkort|kortköp|mastercard|maestro').hasMatch(text);
     // Payment terms "Kontant" on a row of their own (the amount can sit on the
     // line above it) also mean the paper was paid in cash.
     if (cashPaid || (cashTerms && !cardPaid)) {

@@ -14,6 +14,12 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(24, '30 november 2026', 'Säkrare läsning av Z-rapporter och kvitton', [
+    ('Z-rapporten:', 'läses raderna dåligt räknas de fram ur bokföringsunderlaget och används när de stämmer med dagens försäljning. Z-numret blir inte längre årtalet, och kort och kontant kontrolleras mot dagens försäljning.'),
+    ('Snabbare:', 'en rapport tagen i delar läses inte längre om bild för bild. Det tog lång tid och gav inte bättre resultat.'),
+    ('Liggande bild:', 'ett papper fotograferat på bredden vänds nu rätt, inte upp och ner.'),
+    ('Kvitton och fakturor:', 'summa i en tabell läses även när rubrikerna står tätt, "Mottaget Kontant" ger Kontant även på skrynkligt papper, "Betalning med kort" på en kontantnota ger kort, moms som står långt från sin rubrik hittas, och "393.00-kr" läses inte som minus.'),
+  ]),
   ReleaseNote(23, '29 november 2026', 'Färger i Kontroll', [
     ('Kontroll:', 'grön när allt är klart, gul när en Z-rapport, bankfil eller annat underlag saknas, lila när en faktura ska fyllas i, röd när något inte stämmer, till exempel en Z-rapport som skiljer sig eller en kortinsättning som inte hittades i banken.'),
   ]),

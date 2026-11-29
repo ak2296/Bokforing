@@ -123,8 +123,6 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
   String? _error;
   final List<String> _processed = [];
 
-  /// The first reading of each photo, for a second reading of a paper taken in parts.
-  List<OcrResult> _parts = const [];
   final List<QualityReport> _quality = [];
   final List<double> _aspects = [];
   OcrResult? _ocr;
@@ -214,7 +212,6 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       for (final path in _processed) {
         parts.add(await ocr.recognizeFile(path));
       }
-      _parts = parts;
       final merged = TextMerge.merge(parts);
       final visible = merged.text.replaceAll(RegExp(r'\s'), '');
       if (visible.length < 20) {
@@ -278,14 +275,18 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
 
   /// A reading with doubts (a key field missing or uncertain, rows that do
   /// not add up) is read a second time when that can help: a tilted photo is
-  /// turned by the measured tilt, and small print is enlarged. Each photo of a
-  /// paper taken in parts is read again on its own. The reading with fewer
+  /// turned by the measured tilt, and small print is enlarged. Only a paper taken
+  /// in one photo is read again. The reading with fewer
   /// doubts is kept. Slower, so only done when needed; the waiting screen says
   /// so. Used for every type of document; [parse] and [doubts] are those of the
   /// document's type.
   Future<(OcrResult, T)> _readAgain<T>(OcrResult first, T Function(OcrResult) parse, int Function(T) doubts) async {
     final best = parse(first);
-    final parts = _processed.length > 1 && _parts.length == _processed.length ? _parts : [first];
+    // Only a paper taken in one photo is read again. Reading every photo of a paper taken
+    // in parts again took many seconds per photo and did not give better results; a
+    // Z-report's account list now puts its rows right instead.
+    if (_processed.length > 1) return (first, best);
+    final parts = [first];
     if (doubts(best) == 0 || parts.length != _processed.length || !parts.any(_worthReadingAgain) || !mounted) {
       return (first, best);
     }
@@ -311,7 +312,6 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     } finally {
       await ocr.close();
     }
-    if (parts.length > 1) return TextMerge.bestPages(parts, others, parse, doubts);
     var bestOcr = first;
     var read = best;
     for (final candidate in others.single) {

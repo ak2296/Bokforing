@@ -220,6 +220,12 @@ class OcrResult {
   /// A "|" between digits is a misread 1 ("43|1,30").
   static String cleanOcrText(String s) =>
       s
+          // "393.00-kr": a dash before the currency, not a minus sign.
+          .replaceAllMapped(RegExp(r'(\d[,.]\d{2})-(kr|sek)\b', caseSensitive: false), (m) => '${m[1]} ${m[2]}')
+          // "-l 535.08": an l or I for the leading 1 of an amount.
+          .replaceAllMapped(RegExp(r'(^|[\s:-])[lI](?=\s\d{3}[,.]\d{2}(?!\d))'), (m) => '${m[1]}1')
+          // "8 348, ü0": a zero read as ü, u or o after a decimal comma.
+          .replaceAllMapped(RegExp(r'(\d)\s?,\s?[üÜuUoO]0(?![\d])'), (m) => '${m[1]},00')
           // The letter O for zero after a decimal comma: "198, OO".
           .replaceAllMapped(RegExp(r'(\d[,.]\s?)[Oo]{2}\b'), (m) => '${m[1]}00')
           .replaceAllMapped(RegExp(r'(?<=\d)\|(?=[\d,])'), (m) => '1')

@@ -35,6 +35,18 @@ void main() {
     expect(d.vatTotal.value, Money(11978));
   });
 
+  test('the same table as the phone read it: some headings in one cell, a thousands dot', () {
+    final phone = _note.replaceFirst(
+        RegExp(r'Vikt \(KG\).*\n25%   6%\n0,00.*\n'),
+        'Vikt (KG) Volym (L)   Netto   Momspl. belopp Moms 25%   Momspl. belopp   Moms 6%   Antal   Pant   Öresuti.   Summa\n'
+        '25%   6%\n'
+        '0,00 84,00   1.679,30   0,00   0,00   1 996,28   119,78   7,00 316.98   -0,06   2 116,00\n');
+    expect(phone, isNot(_note));
+    final d = const InvoiceParser().parse(OcrResult.fromPlainText(phone));
+    expect(d.total.value, Money.kr(2116));
+    expect(d.vatTotal.value, Money(11978));
+  });
+
   test('a received cash amount alone is not taken as the sum', () {
     final d = const InvoiceParser().parse(OcrResult.fromPlainText(
         _note.replaceAll(RegExp(r'Vikt \(KG\).*\n25%   6%\n0,00.*\n'), '')));

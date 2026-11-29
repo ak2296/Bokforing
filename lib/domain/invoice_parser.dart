@@ -395,6 +395,26 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
         ], null, fromRate.net, null, false, note: fromRate.note);
       }
     }
+    // "Summa momspliktigt  Moms 25%" over "Fakturering  67101 kr  167,75 kr": a printed amount
+    // that is exactly the VAT of the total at one rate, on a paper that speaks of moms.
+    if (!vatTotal.hasValue && total.value != null && norm.any((n) => n.contains('moms'))) {
+      final t = total.value!.abs();
+      final printedAmounts = {
+        for (final r in rows)
+          for (final a in TextPatterns.amounts(r.text))
+            if (a.hasDecimals && a.value > Money.zero && a.value < t) a.value
+      };
+      final hits = [
+        for (final rate in const [VatRate.twentyFive, VatRate.twelve, VatRate.six])
+          if (printedAmounts.contains(VatCalculator.vatFromGross(t, rate))) rate
+      ];
+      if (hits.length == 1) {
+        final v = VatCalculator.vatFromGross(t, hits.single);
+        const note = 'Momsen står på papperet och är exakt momsen i summan. Kontrollera.';
+        vatTotal = Extracted(v, Confidence.medium, note: note);
+        vat = _VatInfo([InvoiceVatLine(rate: hits.single, vat: v, net: t - v, gross: t)], null, t - v, null, false, note: note);
+      }
+    }
     // A giro slip on its own shows no VAT, and that is no fault in the reading.
     final giroSlip = norm.any((n) => RegExp(r'girering\s*av').hasMatch(n));
     // A paper that says it carries no moms turns "Ingen moms" on, like Kreditnota.
@@ -647,18 +667,25 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
       }
       if (j >= rows.length || word.hasMatch(rows[j].text.replaceAll(RegExp(r'\b(kr|sek)\b', caseSensitive: false), ''))) continue;
       final values = TextPatterns.amounts(rows[j].text);
-      if (values.length != heads.length) continue;
+      bool isSum(String h) => RegExp(r'^(summa|att betala|totalt|total)\b').hasMatch(h) && !h.contains('exkl');
+      // Headings that the phone read close together end up in one cell ("Vikt (KG) Volym
+      // (L)"), so with more amounts than headings the table is read from the right, where
+      // the sum stands last.
+      final fromRight = values.length > heads.length && isSum(TextPatterns.normalize(heads.last));
+      if (values.length != heads.length && !fromRight) continue;
+      final offset = values.length - heads.length;
       Money? sum;
       final vat = <InvoiceVatLine>[];
       for (var k = 0; k < heads.length; k++) {
         final h = TextPatterns.normalize(heads[k]);
-        if (RegExp(r'^(summa|att betala|totalt|total)\b').hasMatch(h) && !h.contains('exkl')) sum = values[k].value;
+        final v = values[k + offset].value;
+        if (isSum(h)) sum = v;
         final m = RegExp(r'^moms\s*(25|12|6)\s*%?$').firstMatch(h);
-        if (m == null || values[k].value.isZero) continue;
+        if (m == null || v.isZero) continue;
         final rate = switch (m.group(1)) { '25' => VatRate.twentyFive, '12' => VatRate.twelve, _ => VatRate.six };
         final before = k > 0 ? TextPatterns.normalize(heads[k - 1]) : '';
-        final net = before.contains('momspl') || before.contains('underlag') || before.contains('belopp') ? values[k - 1].value : null;
-        vat.add(InvoiceVatLine(rate: rate, vat: values[k].value, net: net, gross: net == null ? null : net + values[k].value));
+        final net = before.contains('momspl') || before.contains('underlag') || before.contains('belopp') ? values[k - 1 + offset].value : null;
+        vat.add(InvoiceVatLine(rate: rate, vat: v, net: net, gross: net == null ? null : net + v));
       }
       if (sum == null && vat.isEmpty) continue;
       return (sum: sum, vat: vat, row: rows[j].text);
@@ -1378,7 +1405,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
   static const _skipSupplier = [
     'faktura', 'kvitto', 'datum', 'org', 'organisation', 'tel', 'telefon', 'www', 'http', '@', 'kund', 'kundnr',
     'kundnummer', 'sida', 'kopia', 'betald', 'ocr', 'bankgiro', 'plusgiro', 'att betala', 'adress', 'box ',
-    'kontantnota', 'nota',
+    'kontantnota', 'nota', 'orgnr', 'org.nr', 'momsreg', 'vat',
     'inbetalning', 'girering',
   ];
 

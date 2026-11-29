@@ -13,6 +13,7 @@ Project documents for **Quee**, a local-first Swedish bookkeeping assistant for 
 | 05 | [Review and inspection record](05-review-record.md) | Findings from code, UX, security and documentation reviews, with status | Open items listed |
 | 06 | [Risk register](06-risk-register.md) | Project and product risks, owner, mitigation | Baseline |
 | 07 | [Release and deployment notes](07-release-and-deployment.md) | Build pipeline, signing, how a release is made, update rules, change log | Release 2026.11.13i |
+| 08 | [Architecture review](08-architecture-review.md) | Import graph metrics, cycles, layer violations, refactoring roadmap | 2026-11-30 |
 
 Related files outside this folder:
 
