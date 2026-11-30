@@ -10,6 +10,10 @@ on:
 
 jobs:
   build:
+    # Read the code; delete old APK uploads (step "Behåll de fyra senaste byggena").
+    permissions:
+      contents: read
+      actions: write
     # Repo variable RUNNER=self-hosted sends the build to your own machine.
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     steps:
@@ -210,7 +214,21 @@ jobs:
         if: success()
         with:
           name: bokforing-apk
+          # Only the release APK: the repository is private, and its artifact storage is small.
           path: |
             build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-debug.apk
             build/app/outputs/flutter-apk/build.txt
+
+      # Keep only the four newest APK uploads, so the private repository stays inside its
+      # free artifact storage.
+      - name: Behåll de fyra senaste byggena
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ids=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "bokforing-apk" and (.expired | not)) | [.created_at, (.id | tostring)] | join(" ")' | sort -r | tail -n +5 | cut -d' ' -f2)
+          for id in $ids; do
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
+            echo "Raderade gammalt bygge $id"
+          done
