@@ -153,3 +153,5 @@ Each project document was compared with the code and the shipped behaviour.
 | Role | Name | Date | Decision |
 |---|---|---|---|
 | Product owner | | | |
+
+**F-77 (2026-11-30).** A shared PDF read almost empty. Found from the first troubleshooting file: `Printing.raster` gives pages with a transparent background, which ML Kit reads as black, so only text on grey boxes was read. Pages (and PNG files) are now put on white and saved as JPEG before reading (`onWhiteJpeg`, `pdf_on_white_test`). This also keeps the turn-the-page step working, which decodes JPEG only.

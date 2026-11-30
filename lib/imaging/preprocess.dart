@@ -27,6 +27,16 @@ Uint8List scaleJpeg(PreprocessScale r) {
       quality: 92);
 }
 
+/// A PDF page or picture file as a JPEG on white. A PDF page comes out with a
+/// transparent background, which the text reader sees as black: black text on it
+/// could not be read, only text on grey boxes. Null when the file is not a picture.
+Uint8List? onWhiteJpeg(Uint8List bytes) {
+  final image = img.decodeImage(bytes);
+  if (image == null) return null;
+  final white = img.Image(width: image.width, height: image.height)..clear(img.ColorRgb8(255, 255, 255));
+  return img.encodeJpg(img.compositeImage(white, image), quality: 92);
+}
+
 Uint8List rotateJpeg(PreprocessRotate r) =>
     // Smooth turning: the default (nearest pixel) makes jagged letters that read badly.
     img.encodeJpg(img.copyRotate(img.decodeJpg(r.jpeg)!, angle: r.degrees, interpolation: img.Interpolation.linear), quality: 92);

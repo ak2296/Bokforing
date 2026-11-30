@@ -82,15 +82,22 @@ Future<void> readSharedFile(BuildContext context, String source, {required bool 
     if (pdf) {
       // At most four pages: a faktura's totals are on the first pages.
       await for (final page in Printing.raster(await File(source).readAsBytes(), dpi: 200)) {
-        final out = p.join(tmp.path, 'fil_${stamp}_${paths.length}.png');
-        await File(out).writeAsBytes(await page.toPng());
+        final out = p.join(tmp.path, 'fil_${stamp}_${paths.length}.jpg');
+        await File(out).writeAsBytes((await compute(onWhiteJpeg, await page.toPng()))!);
         paths.add(out);
         if (paths.length == 4) break;
       }
     } else {
-      final ext = p.extension(source).isEmpty ? '.jpg' : p.extension(source);
-      final out = p.join(tmp.path, 'fil_$stamp$ext');
-      await File(source).copy(out);
+      final out = p.join(tmp.path, 'fil_$stamp.jpg');
+      final ext = p.extension(source).toLowerCase();
+      if (ext == '.jpg' || ext == '.jpeg' || ext.isEmpty) {
+        await File(source).copy(out);
+      } else {
+        // A PNG can be transparent too (see onWhiteJpeg).
+        final jpeg = await compute(onWhiteJpeg, await File(source).readAsBytes());
+        if (jpeg == null) throw const FormatException('not a picture');
+        await File(out).writeAsBytes(jpeg);
+      }
       paths.add(out);
     }
     if (paths.isEmpty || !context.mounted) return;
