@@ -109,7 +109,9 @@ domain/invoice_parser.dart 1 849 · domain/z_report_parser.dart 1 583 · ui/sett
 
 ## 3. Findings
 
-**Stable kernel, not a problem.** `money`, `dates`, `models`, `vat`, `theme` and `app_icons` have the highest PageRank, but they import little or nothing (money, dates, theme and app_icons import nothing). Many files depending on small, stable, leaf files follows the Stable Dependencies Principle. They should stay small and stable; they need no splitting.
+**Stable kernel, not a problem.** `money`, `dates`, `vat`, `theme` and `app_icons` have the highest PageRank but import nothing or almost nothing. Many files depending on small, stable leaf files follows the Stable Dependencies Principle; they need no splitting.
+
+**`models.dart` is the exception.** It is stable too (3 imports), but it holds 12 types from about seven subjects in 438 lines: record metadata (`RecordSource`, `RecordMeta`), the company (`CompanyForm`, `BusinessProfile`), categories (`Category`), Z-report sales (`SalesItem`, `DailySales`), invoices (`InvoiceVatLine`, `Invoice`), payslips (`Payslip`), online sales (`OnlineSale`), and `RegistrationSummary`, a row of the history and "Senaste registreringar" lists. That last one is a read model for screens (used by dashboard, history, scan tab and repository), not a domain entity. It is not urgent: the file is small and the types are plain data. But it should be split by subject before it grows (item 3.4), and `RegistrationSummary` belongs with the query that builds it.
 
 **God modules.**
 - `data/repository.dart` (972 lines, about 46 public methods) mixes settings, licence and trial, company profile, own names, learning (aliases, Z label rules, hints), scans, daily sales, invoices, online sales and payslips. It is the second strongest bridge.
@@ -134,6 +136,15 @@ domain/invoice_parser.dart 1 849 · domain/z_report_parser.dart 1 583 · ui/sett
 Ranked by impact: A (8 files, the scan and review flow, the core feature), then B, C, D (one symbol each).
 
 **Feature-to-feature links in the UI.** review → scan (10 imports) and scan → review (5) are the cycle above. review → settings (4) and reports → settings (4) mean screens reach into settings internals. All other cross links go to `widgets` (the shared design system), which is fine.
+
+**Feature isolation, measured.** For the two real features, the imports going out of each feature's own files:
+
+| Feature | Files | Inside the feature | To the shared kernel | To other features |
+|---|---|---|---|---|
+| Capture (scan, review, OCR, imaging, AI, the parsers) | 29 | 84 (44 %) | 86 (45 %) | 18 (9 %) |
+| Reporting (report screens, export, ledger, reports, periods, balances) | 25 | 64 (36 %) | 78 (44 %) | 32 (18 %) |
+
+The shared kernel here is money, dates, models, vat, text patterns, pay method, theme, icons, common widgets and the app controller. Capture and Reporting import each other directly only twice: the package page and the reports page open a review page to fix a document. Capture's few outside links go to the activation page (5, the review pages check the licence), shared fields and `record_details` (the cycle above). Reporting's go mostly to its own stores (balances, moms figures, bank flags, accounting settings) and to settings pages it opens. Both features can be read and changed mostly on their own; Reporting's links to settings pages are the ones to replace with a small API (item 2.2).
 
 **Communities (Louvain, 5).**
 
@@ -187,6 +198,6 @@ Ground rules for every step:
 
 ## 5. What not to do
 
-- Do not split `money`, `dates`, `vat`, `theme` or `app_icons`: they are small and stable, and many files depending on them is correct.
+- Do not split `money`, `dates`, `vat`, `theme` or `app_icons`: they are small and stable, and many files depending on them is correct. `models.dart` is split later, by subject, as in 3.4, not now.
 - Do not add a dependency-injection framework or a state-management package: the app's size does not need one, and it would touch every screen.
 - Do not refactor the parsers before the reading fixes are on the phone and checked: those files change most.
