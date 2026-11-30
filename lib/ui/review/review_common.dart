@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import '../app_icons.dart';
 import 'package:flutter/services.dart';
 
+import 'package:file_picker/file_picker.dart';
+
+import '../../app/app_update.dart';
 import '../../domain/dates.dart';
+import '../../export/scan_debug_file.dart';
 import '../scan/scan_context.dart';
 import '../theme.dart';
 import '../widgets/blur_overlay.dart';
@@ -206,6 +210,33 @@ class _Preview extends StatelessWidget {
   final ScanContext scan;
   const _Preview({required this.scan});
 
+  Future<void> _saveDebugFile(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final now = DateTime.now();
+      final bytes = buildScanDebugZip(
+        images: {
+          for (final (i, p) in scan.imagePaths.indexed) 'bild-${i + 1}.jpg': await File(p).readAsBytes(),
+        },
+        ocrText: scan.ocrText,
+        ocrJson: scan.ocrJson,
+        kind: scan.type.name,
+        build: kBuildNumber,
+        created: now,
+      );
+      final stamp = '${SwedishDates.iso(now)}-${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'Spara felsökningsfil',
+        fileName: 'quee-felsokning-${scan.type.name}-$stamp.zip',
+        bytes: bytes,
+      );
+      if (uri == null) return;
+      messenger.showSnackBar(const SnackBar(content: Text('Felsökningsfilen har sparats.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Filen kunde inte sparas: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
@@ -242,19 +273,19 @@ class _Preview extends StatelessWidget {
                     },
                   ),
                 ),
-                if (scan.ocrJson != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(AppIcons.copy),
-                      label: const Text('Kopiera rader med positioner (för felsökning)'),
-                      onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        await Clipboard.setData(ClipboardData(text: scan.ocrJson!));
-                        messenger.showSnackBar(const SnackBar(content: Text('Raderna är kopierade.')));
-                      },
-                    ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(AppIcons.download),
+                    label: const Text('Spara felsökningsfil'),
+                    onPressed: () => _saveDebugFile(context),
                   ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(38, 0, 12, 4),
+                  child: Text('Bild, avläst text och rader med positioner i en fil. Skicka den till oss om appen läser fel.',
+                      style: TextStyle(fontSize: 12)),
+                ),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SelectableText(scan.ocrText, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),

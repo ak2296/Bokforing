@@ -16,6 +16,7 @@ class ReleaseNote {
 const releaseNotes = <ReleaseNote>[
   ReleaseNote(26, '30 november 2026', 'Fält på Z-rapport', [
     ('Inlärning:', 'när du väljer kategori för en rad sparas namnet nu först när det kommer tillbaka på en senare rapport. Feltolkade namn, med siffror, tecken eller många ord, sparas aldrig, så listan under Fält på Z-rapport fylls inte längre med skräp.'),
+    ('Spara felsökningsfil:', 'under Avläst text när du granskar en skanning. Filen innehåller bilden, den avlästa texten och raderna med positioner. Läser appen fel, skicka filen till oss så rättar vi det.'),
     ('Prickar som fallit bort:', 'läser telefonen "Avhamtning" i stället för "Avhämtning" räknas raden ändå rätt, utan att något behöver läras in.'),
     ('Inlärda fält:', 'rader som appen har lärt sig från dina Z-rapporter visas nu där, under Z-rapportens rader. Fält på Z-rapport visar bara de fält du själv har lagt in. Feltolkade namn som redan hade sparats tas bort en gång.'),
   ]),

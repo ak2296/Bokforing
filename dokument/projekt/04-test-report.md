@@ -112,4 +112,4 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 
 **Addendum 2026-11-30 (4).** `flutter analyze` is clean and 525 tests pass locally (new: `z_learning_names_test`, with the learned/own split and the one-time clean-up). **Not yet checked on a phone.**
 
-**Addendum 2026-11-30 (5).** `flutter analyze` is clean and 531 tests pass locally (new: `curved_page_test`, `z_lost_dots_test`). Pairing names and amounts in order down the page was built and measured on a curved-page test: it got exactly as many rows right as the existing rules at every drift, so it was removed. **Not yet checked on a phone.**
+**Addendum 2026-11-30 (5).** `flutter analyze` is clean and 533 tests pass locally (new: `curved_page_test`, `z_lost_dots_test`, `scan_debug_file_test`). Pairing names and amounts in order down the page was built and measured on a curved-page test: it got exactly as many rows right as the existing rules at every drift, so it was removed. **Not yet checked on a phone.**
