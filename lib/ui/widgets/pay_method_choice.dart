@@ -90,12 +90,14 @@ class PayMethodChoice extends StatelessWidget {
                 label: m.label,
                 child: Material(
                   color: m == value ? AppTheme.seed : Colors.transparent,
+                  // The box has 14 px corners and 10 px padding: 14 - 10 = 4 px keeps the
+                  // corners on one centre.
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                     side: BorderSide(color: m == value ? AppTheme.seed : AppTheme.fieldBorder, width: 1.5),
                   ),
                   child: InkWell(
-                    customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     onTap: () => onChanged(m),
                     child: Container(
                       height: 44,
