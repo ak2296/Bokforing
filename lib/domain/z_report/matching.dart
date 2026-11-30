@@ -54,6 +54,23 @@ extension _Matching on ZReportParser {
             : (categoryId: null, suggested: c.id, match: MatchKind.possible, warning: w);
       }
     }
+    // The same name with the dots lost ("avhamtning" for "avhämtning"): a common OCR slip,
+    // counted as that name when only one rule or category fits.
+    String undotted(String s) => s.replaceAll('ä', 'a').replaceAll('å', 'a').replaceAll('ö', 'o');
+    final plain = undotted(n);
+    final dotted = {
+      for (final e in aliases.entries)
+        if (undotted(e.key) == plain && active.any((c) => c.id == e.value)) e.value,
+      for (final c in active)
+        if (undotted(ZReportParser.normalizeLabel(c.name)) == plain) c.id!,
+    };
+    if (dotted.length == 1) {
+      final c = active.firstWhere((c) => c.id == dotted.first);
+      final w = rateWarning(c);
+      return w == null
+          ? (categoryId: c.id, suggested: null, match: MatchKind.remembered, warning: null)
+          : (categoryId: null, suggested: c.id, match: MatchKind.possible, warning: w);
+    }
     // The same name read with look-alike characters ("0l" for "öl"): only
     // suggested, the owner confirms.
     final folded = ZReportParser._fold(n);
