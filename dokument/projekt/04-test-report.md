@@ -107,3 +107,5 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 **Addendum 2026-11-30.** `flutter analyze` is clean and 516 tests pass locally (new: `landscape_turn_test`, `z_account_list_test` with three readings of one thermal Z-report, `receipt_payment_words_test`, `invoice_small_fixes_test`, and a phone-layout case in `summa_header_table_test`; all built from the owner's screenshots with names changed). **Not yet checked on a phone:** the same Z-report and receipts again, and how much faster a scan in parts is.
 
 **Addendum 2026-11-30 (2).** `flutter analyze` is clean and 520 tests pass locally (new: `import_rules_test`; a statement case in `invoice_small_fixes_test`). Refactoring steps 1.1 to 1.3 of the architecture review were made one at a time with the full suite run after each. **Not yet checked on a phone.**
+
+**Addendum 2026-11-30 (3).** Refactoring 2.1, 3.1, 3.2 and 3.4 (Repository, the two parsers and models.dart split into part files): `flutter analyze` is clean and all 520 tests pass after each step; the moved text was compared with the old files. No behaviour was changed. **Not yet checked on a phone.**

@@ -59,7 +59,7 @@ flowchart TB
 | Folder | Contents | Notes |
 |---|---|---|
 | `lib/domain` (27 files) | `money`, `vat`, `dates`, `models`, `validation`, `reports`, `result_report`, `comparison`, `tax_estimate`, `cost_types`, `license`, `classifier`, `document_parser`, `invoice_parser`, `z_report_parser`, `payslip_parser`, `online_parser`, `payment_detector`, `supplier_hints`, `bank_matcher`, `bank_statement`, `slip_code_line`, `text_patterns`, `text_merge`, `ocr_models`, `invoice_filter`, `category_templates` | No Flutter imports. All money rules and report maths live here. |
-| `lib/data` (3) | `database.dart` (schema and upgrades), `repository.dart` (all reads and writes, audit log), `storage.dart` (image files) | Schema version 9 with step-wise `onUpgrade`. |
+| `lib/data` (3) | `database.dart` (schema and upgrades), `repository.dart` (all reads and writes, audit log; one mixin per subject in `repository/`), `storage.dart` (image files) | Schema version 9 with step-wise `onUpgrade`. The two parsers and `models.dart` are also split into part files (`domain/invoice/`, `domain/z_report/`, `domain/models/`) without changing their interfaces. |
 | `lib/app` (5) | `app_controller` (repository, theme mode, tour request, update check, change notifications), `app_update` (read the latest release, download, install), `pin_lock`, `biometric`, `settings_keys` | `AppScope` is an inherited notifier. |
 | `lib/ocr` (1), `lib/imaging` (1) | ML Kit text recognition; preprocessing and quality checks | Device only. |
 | `lib/ai` (2) | Optional Gemini client and result parsing | Off by default, user's own key, asks every time. |
