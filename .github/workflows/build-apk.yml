@@ -219,15 +219,15 @@ jobs:
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/build.txt
 
-      # Keep only the four newest APK uploads, so the private repository stays inside its
+      # Keep only the two newest APK uploads, so the private repository stays inside its
       # free artifact storage.
-      - name: Behåll de fyra senaste byggena
+      - name: Behåll de två senaste byggena
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          ids=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "bokforing-apk" and (.expired | not)) | [.created_at, (.id | tostring)] | join(" ")' | sort -r | tail -n +5 | cut -d' ' -f2)
+          ids=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "bokforing-apk" and (.expired | not)) | [.created_at, (.id | tostring)] | join(" ")' | sort -r | tail -n +3 | cut -d' ' -f2)
           for id in $ids; do
             gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
             echo "Raderade gammalt bygge $id"
