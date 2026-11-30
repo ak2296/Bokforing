@@ -34,7 +34,7 @@ Total rabatt:   77,00KR''');
 bankoirot   INBETALNINGIGIRERING AVI
 OCR
 Betalningsavsändare   Avinr: 31698117
-Robert Khanian   Oss tillhanda senast:
+Erik Andersson   Oss tillhanda senast:
 2026-12-31
 123 45 Malmö   OCR: 5625620595
 Bankgironr   Betalningsmottagare
@@ -126,7 +126,7 @@ Svekraft
 Returadress: Svekraft AB
 Box 126, 246 22 Loddeköpinge
 Fakturadatum:   Förfallodag:   Ankan restaurang & pizzeria
-2026-10-09   2026-10-27   Robert Khanian
+2026-10-09   2026-10-27   Erik Andersson
 Kundnummer.   OCR-nr:   Provvägen 12 A
 612123   20000000000   12345 Malmö
 Fakturanr.   Bankgironr.
@@ -148,7 +148,7 @@ KONTANTNOTA
 Sam   Fakturanummer   813873
 Fakturadatum   2026-10-29
 Grossist
-Leveransadress   Twins Video
+Leveransadress   Exempel Video
 Provvägen 12
 123 45 Malmö
 Summa   2 555,00

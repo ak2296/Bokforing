@@ -1,4 +1,4 @@
-import '../export/sie_export.dart';
+import 'voucher.dart';
 import 'money.dart';
 
 /// One transaction line in an account: which verification, when, the text, and

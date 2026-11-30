@@ -63,6 +63,19 @@ November 2026   2026-11-30   159,00 kr
     expect(sm.dueDate.value, '2026-10-31');
   });
 
+  test("a statement with the owner's name and org number at the top: the owner is not the supplier", () {
+    final d = const InvoiceParser(ownName: 'Exempel restaurang & pizzeria', ownOrgNumber: '556000-0175').parse(OcrResult.fromPlainText('''
+EXempel pub o pizzerta
+Storgatan REGISTRATION NUMBER
+5560000175
+Monthly Financial statement
+PERIOD: 2026-10-01 - 2026-10-31
+GRAND TOTAL FEES: -l 535.08
+'''));
+    expect(d.supplier.value ?? '', isNot(contains('pizzer')));
+    expect(d.ownNameQuestion, isNull);
+  });
+
   test("the customer's org number row is never the supplier", () {
     final d = _read('''
 KONTANTNOTA   1

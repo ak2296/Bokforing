@@ -6,7 +6,7 @@ import 'package:bokforing/domain/text_patterns.dart';
 import 'package:bokforing/domain/vat.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-InvoiceDraft _inv(String text) => const InvoiceParser(ownName: 'TWINS').parse(OcrResult.fromPlainText(text));
+InvoiceDraft _inv(String text) => const InvoiceParser(ownName: 'EXEMPEL').parse(OcrResult.fromPlainText(text));
 
 /// The owner's real papers, as the phone read them.
 const _centrum = '''
@@ -16,7 +16,7 @@ Kundnr 999   Sida   1
 2026-10-22.
 Vänligen ange fakturanummer vid betalning
 CENTRUMGROSSISTEN AB
-TWINS
+EXEMPEL
 PROVVÄGEN 12
 Kvarngatan 2
 123 45 Malmö   123 45 MALMÖ
@@ -55,7 +55,7 @@ Tid: 16:50
 Axfood Snabbgross AB   Kund:   390875L
 Org.nr: 556000-3575   ANKAN RESTAURANG & PIZZ.
 Certifierad: SE-EKO-06   PROVVÄGEN 12
-Lundavägen 150, 123 45 Mal m8   12345 MALMÖ
+Storgatan 150, 123 45 Mal m8   12345 MALMÖ
 Telefon: 040-680 6380
 Säljare: 44039   Kassa: 1
 Artikelnunmer   M Varubenämning   Rörp   Antal   à-pris   Pris   Rabatt
@@ -77,8 +77,8 @@ Vid betalning ange fakturanr/OCR: 114865389
 Bankgiro: 5898-5912
 Leveransadress
 Fakturaadress
-Twins Video& Pizzeria   Twins Video&Pizzeria
-Lundaväaen 71   Provvägen 12
+Exempel Video& Pizzeria   Exempel Video&Pizzeria
+Storgaten 71   Provvägen 12
 123 45 MALMÖ   (Besöksadress)
 123 45 Malmö
 Sverige
@@ -168,7 +168,7 @@ const _eon = '''
 eon   Faktura - Privatkund elnät
 E.ON Kun dsupport Sverige AB
 601 71 Norrköping
-Robert Khanian
+Erik Andersson
 Provvägen 12 A 1   21200
 123 45 Malmö
 Belopp att betala   1936 kr
@@ -184,7 +184,7 @@ bankgirot   INBETALNING/GIRERING AVI
 TInbet avgift (ifylls av banken)
 OCR
 Betala senast 2026 10 28
-Robert Khanian
+Erik Andersson
 Provvägen 12 A l
 123 45 Malmö
 Till bankgiro   Betalningsmottagare

@@ -1,6 +1,9 @@
-import 'pay_method.dart';
 import 'money.dart';
+import 'pay_method.dart';
 import 'vat.dart';
+
+// The company form lives in its own file; exported here so existing imports keep working.
+export 'company_form.dart';
 
 enum RecordSource { ocr, manual, ai }
 
@@ -40,17 +43,6 @@ class RecordMeta {
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
-}
-
-/// The company's legal form. Reports differ, e.g. how equity is shown.
-enum CompanyForm {
-  enskildFirma('Enskild firma'),
-  aktiebolag('Aktiebolag');
-
-  final String label;
-  const CompanyForm(this.label);
-
-  static CompanyForm? parse(String? name) => values.where((f) => f.name == name).firstOrNull;
 }
 
 class BusinessProfile {

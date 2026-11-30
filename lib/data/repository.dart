@@ -165,7 +165,7 @@ class Repository {
 
   Future<void> setFiscalStartMonth(int month) => setSetting(SettingsKeys.fiscalStartMonth, '$month');
 
-  /// Other names the owner's company has on papers ("TWINS").
+  /// Other names the owner's company has on papers ("EXEMPEL").
   Future<List<String>> ownNames() async =>
       (await setting(SettingsKeys.ownNames) ?? '').split('\n').where((n) => n.trim().isNotEmpty).toList();
 

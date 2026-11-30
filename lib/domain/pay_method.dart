@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'models.dart';
+import 'company_form.dart';
 import 'money.dart';
 
 /// How an invoice or receipt was paid. It decides which account the money

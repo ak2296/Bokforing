@@ -1,4 +1,4 @@
-import 'invoice_parser.dart';
+import 'credit_text.dart';
 import 'pay_method.dart';
 import 'text_patterns.dart';
 
@@ -125,7 +125,7 @@ class PaymentDetector {
 
     // A stamp "BETALD"/"BETALT" on its own line, or a credit note: nothing to pay.
     final stamped = norm.any((n) => RegExp(r'^(betald|betalt|paid)\b\W*$').hasMatch(n));
-    final credit = InvoiceParser.isCreditText(norm);
+    final credit = isCreditText(norm);
     // Stamps are often crooked and misread ("BEAD"), and payment terms
     // "Kontant" mean paid on delivery: both are only suggestions.
     final maybeStamp = !stamped && norm.any(isStampRow);

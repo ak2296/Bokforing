@@ -10,7 +10,7 @@ import 'package:bokforing/imaging/preprocess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-InvoiceDraft _inv(String text) => const InvoiceParser(ownName: 'TWINS').parse(OcrResult.fromPlainText(text));
+InvoiceDraft _inv(String text) => const InvoiceParser(ownName: 'EXEMPEL').parse(OcrResult.fromPlainText(text));
 
 /// The owner's real papers, as the phone read them.
 const _willys = '''
@@ -28,14 +28,14 @@ Moms%   Moms   Netto   Brutto
 SPARA KVITTOT
 Kassa: 3701   2026-10-07 20:08''';
 
-const _nassim = '''
+const _anna = '''
 Kvitto
-Nassim
+Anna
 Kvittonr   Kundnr   Datum
 11519   1912   26-10-07   10.04   Sidnr
 Leveransadress   Faktureringsadress
 Ankan pub & pizzeria   Ankan pub & pizzeria
-Lundav. 71   Lunday. 71
+Storg. 71   Storq. 71
 123 45 Malmö   123 45 Malmö
 Ert ordernr   Leveransdatum   2026-10-07
 Er referens   Herr Ali   Säljare   Afsaneh
@@ -51,7 +51,7 @@ overlats   Öresutj
 fakturan til PS Inkasso   elseavgift och
 räntelagen, med referensrantan   706.00
 Påminnels   Att betala SEK
-Nassim AB   556654-4507   IP A
+Anna AB   556654-4507   IP A
 Bankgiro   CERTIFIERAD''';
 
 const _inbev = '''
@@ -64,7 +64,7 @@ Datum:   24.09,2026
 Moms Nr SE559 145624801
 Betalare   ANKAN RESTAURANG AB
 Leveransdatum   23.09.2026   Mottagare
-Moms Nr   : SE65072 7297601   LUNDAVAGEN
+Moms Nr   : SE65072 7297601   STORGATAN
 Betalningsvillkor   : 15 Dagar   12345
 Nettobelop| Rabatt   Nettobelopp   Moms
 Summa exkl moms
@@ -120,13 +120,13 @@ void main() {
     expect(d.date.value, '2026-10-07');
   });
 
-  test('Nassim: date, total from nearby amount, supplier, kvitto', () {
-    final d = _inv(_nassim);
+  test('Anna: date, total from nearby amount, supplier, kvitto', () {
+    final d = _inv(_anna);
     expect(d.date.value, '2026-10-07');
     expect(d.total.value, Money.kr(706));
     expect(d.total.confidence, isNot(Confidence.low));
     expect(d.vatTotal.value, const Money(3995));
-    expect(d.supplier.value, 'Nassim AB');
+    expect(d.supplier.value, 'Anna AB');
     expect(d.invoiceNumber.value, '11519');
     expect(d.payment!.kind, PaymentKind.kvitto);
   });

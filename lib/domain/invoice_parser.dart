@@ -1,3 +1,4 @@
+import 'credit_text.dart' as credit_text;
 import 'document_parser.dart';
 import 'payment_detector.dart';
 import 'models.dart';
@@ -223,21 +224,10 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
   /// What shops and suppliers call a document that gives money and VAT back:
   /// a kreditnota, but also a return invoice or return receipt. Matched as whole
   /// words, so "Rabatter & Krediteringar" or "Returadress" is no return.
-  static const creditWords = [
-    'kreditnota', 'kreditnotan', 'kredit nota', 'kreditfaktura', 'kreditfakturan', 'kredit faktura',
-    'kreditkvitto', 'kredit kvitto', 'kreditering',
-    'returfaktura', 'retur faktura', 'returnota', 'retur nota', 'returkvitto', 'retur kvitto', 'returbevis',
-    'varuretur', 'varu retur', 'återköpskvitto',
-    'rättelsefaktura', 'korrigeringsfaktura', 'avdragsnota', 'gutschrift',
-    'credit note', 'creditnota', 'credit memo', 'credit invoice', 'return invoice', 'return receipt', 'refund receipt',
-  ];
-
-  /// A row that is only the word "retur" (or "kredit") is the title of a return paper.
-  static final _creditTitle = RegExp(r'^(retur|kredit|returnerad|returnerade varor)\W*$');
+  static const creditWords = credit_text.creditWords;
 
   /// True when the normalised rows of a paper say it is a return or credit.
-  static bool isCreditText(Iterable<String> norm) => norm.any((n) =>
-      _creditTitle.hasMatch(n.trim()) || creditWords.any((w) => RegExp('(?<![a-zåäö])$w(?![a-zåäö])').hasMatch(n)));
+  static bool isCreditText(Iterable<String> norm) => credit_text.isCreditText(norm);
 
   /// Rows with these words are never the invoice total.
   static const _neverTotal = [
@@ -1424,6 +1414,10 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
     if (at >= 0 && _otherOrgNear(rows, at)) return (first, null);
     final other = _supplier(rows, norm, {...mine, _squeeze(name)});
     final otherName = other.value;
+    // The owner's own org number printed beside the name ("REGISTRATION NUMBER
+    // 5560000175" under it, as on a card acquirer's statement): it is the owner, never
+    // the supplier, so no question is asked.
+    if (at >= 0 && _ownOrgNear(rows, at)) return (otherName == null ? const Extracted<String>.none() : other, null);
     if (otherName == null) return (first, OwnNameQuestion(name, null, assumeMine: false));
     if (_ownOrgOnPaper(rows)) return (other, null);
     return (other, OwnNameQuestion(name, otherName, assumeMine: true));
@@ -1552,6 +1546,14 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
 
   bool _ownOrgOnPaper(List<TextRow> rows) =>
       _ownOrgDigits.length == 10 && rows.any((r) => r.text.replaceAll(RegExp(r'\D'), '').contains(_ownOrgDigits));
+
+  bool _ownOrgNear(List<TextRow> rows, int at) {
+    if (_ownOrgDigits.length != 10) return false;
+    for (var i = at - 1; i <= at + 2; i++) {
+      if (i >= 0 && i < rows.length && rows[i].text.replaceAll(RegExp(r'\D'), '').contains(_ownOrgDigits)) return true;
+    }
+    return false;
+  }
 
   bool _otherOrgNear(List<TextRow> rows, int at) {
     for (var i = at - 1; i <= at + 1; i++) {

@@ -35,7 +35,7 @@ void main() {
         null,
         items,
         true,
-        issues: const [ReviewIssue('Z-rapport saknas för 2026-10-03', IssueTarget.none), ReviewIssue('Nassim: fyll i datum', IssueTarget.none)],
+        issues: const [ReviewIssue('Z-rapport saknas för 2026-10-03', IssueTarget.none), ReviewIssue('Anna: fyll i datum', IssueTarget.none)],
       );
 
   test('status: ready, open, then accepted by the owner', () {
@@ -79,7 +79,7 @@ void main() {
     final d = withIssues([fine, yellow]);
     final r = packageReadme(d, message: 'Hej!\nFaktura kommer.');
     expect(r, contains('Status: 2 saker att se över'));
-    expect(r, contains('- Nassim: fyll i datum'));
+    expect(r, contains('- Anna: fyll i datum'));
     expect(r, contains('Meddelande från ägaren:\r\nHej!\r\nFaktura kommer.'));
     expect(packageReadme(_data([fine])), isNot(contains('Meddelande')));
   });

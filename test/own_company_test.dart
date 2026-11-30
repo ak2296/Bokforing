@@ -20,19 +20,19 @@ InvoiceDraft _read(
 void main() {
   group('Own company on the paper', () {
     test('a name printed at the own address is no supplier and no question', () {
-      final d = _read('TWINS   CENTRUMGROSSISTEN AB\nPROVVÄGEN 12   Kvarngatan 2\nAtt betala 320,00');
+      final d = _read('EXEMPEL   CENTRUMGROSSISTEN AB\nPROVVÄGEN 12   Kvarngatan 2\nAtt betala 320,00');
       expect(d.supplier.value, 'CENTRUMGROSSISTEN AB');
       expect(d.ownNameQuestion, isNull);
     });
 
     test('the same street with another number is the seller', () {
-      final d = _read('Snabb AB\nLundavägen 150\nAtt betala 100,00');
+      final d = _read('Snabb AB\nStorgatan 150\nAtt betala 100,00');
       expect(d.supplier.value, 'Snabb AB');
       expect(d.ownNameQuestion, isNull);
     });
 
     test('a saved name is never the supplier, and is not asked about', () {
-      final d = _read('TWINS\nGrossist AB\nAtt betala 100,00', saved: const ['TWINS']);
+      final d = _read('EXEMPEL\nGrossist AB\nAtt betala 100,00', saved: const ['EXEMPEL']);
       expect(d.supplier.value, 'Grossist AB');
       expect(d.ownNameQuestion, isNull);
     });
@@ -87,14 +87,14 @@ void main() {
     await repo.setCompanyForm(CompanyForm.enskildFirma);
     await repo.setCompanyForm(CompanyForm.aktiebolag);
     await repo.setFiscalStartMonth(7);
-    await repo.addOwnName(' TWINS ');
-    await repo.addOwnName('twins');
+    await repo.addOwnName(' EXEMPEL ');
+    await repo.addOwnName('exempel');
     await repo.addOwnName('Ankan pub');
     expect(await repo.companyForm(), CompanyForm.aktiebolag);
     expect(await repo.fiscalStartMonth(), 7);
-    expect(await repo.ownNames(), ['TWINS', 'Ankan pub']);
+    expect(await repo.ownNames(), ['EXEMPEL', 'Ankan pub']);
 
-    await repo.removeOwnName('TWINS');
+    await repo.removeOwnName('EXEMPEL');
     expect(await repo.ownNames(), ['Ankan pub']);
     await repo.db.close();
   });

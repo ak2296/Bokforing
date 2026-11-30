@@ -15,7 +15,7 @@ void main() {
   // Text as a turned photo of a thermal Z-report read it on the phone: garbled, with
   // fewer rows, so it could look as if it had fewer doubts.
   final garbled = _read([('TiCe restaurang & pizer1a', 0.52), ('Kuntantu (3) 183,00', 0.48), ('Kart (132) 18 100,00', 0.5)]);
-  final first = _read([('Twice restaurang & pizzeria', 0.91), ('Kontanter (3) 183,00', 0.9), ('Kort (132) 18 106,00', 0.88)]);
+  final first = _read([('Exempel restaurang & pizzeria', 0.91), ('Kontanter (3) 183,00', 0.9), ('Kort (132) 18 106,00', 0.88)]);
   int fewerRowsWin(OcrResult r) => r.lines.length;
 
   test('a second reading ML Kit is less sure of never replaces the first', () {
@@ -25,7 +25,7 @@ void main() {
   });
 
   test('a second reading about as sure can still win', () {
-    final straight = _read([('Twice restaurang & pizzeria', 0.9), ('Kort (132) 18 106,00', 0.9)]);
+    final straight = _read([('Exempel restaurang & pizzeria', 0.9), ('Kort (132) 18 106,00', 0.9)]);
     expect(TextMerge.notLessSure(straight, first), isTrue);
   });
 

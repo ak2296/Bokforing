@@ -14,7 +14,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/report_period.dart';
 import '../domain/reports.dart';
-import '../ui/widgets/common.dart';
+import '../app/month_data.dart';
 import 'cash_report.dart';
 import 'monthly_pdf.dart';
 import 'pdf_footer.dart';

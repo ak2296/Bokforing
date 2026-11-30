@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(25, '30 november 2026', 'Leverantör på kontoutdrag', [
+    ('Leverantör:', 'står ditt eget företag med ditt organisationsnummer överst, som på ett kontoutdrag från kortinlösaren, föreslås det inte längre som leverantör.'),
+  ]),
   ReleaseNote(24, '30 november 2026', 'Säkrare läsning av Z-rapporter och kvitton', [
     ('Z-rapporten:', 'läses raderna dåligt räknas de fram ur bokföringsunderlaget och används när de stämmer med dagens försäljning. Z-numret blir inte längre årtalet, och kort och kontant kontrolleras mot dagens försäljning.'),
     ('Snabbare:', 'en rapport tagen i delar läses inte längre om bild för bild. Det tog lång tid och gav inte bättre resultat.'),

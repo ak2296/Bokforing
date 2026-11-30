@@ -23,7 +23,7 @@ Kundnr   999
 2026-10-30
 Vänligen ange fakturanummer vid betalning
 CENTRUMGROSS ISTEN AB
-TWINS
+EXEMPEL
 PROVVÄGEN 12
 Kvarngatan 2
 123 45 Malmö   123 45 MALMÖ
@@ -109,7 +109,7 @@ Betalt belopp   SEK   2 001,14''';
 
 void main() {
   group('Centrumgrossisten invoice', () {
-    final d = const InvoiceParser(ownName: 'TWINS').parse(_ocr(_centrum));
+    final d = const InvoiceParser(ownName: 'EXEMPEL').parse(_ocr(_centrum));
 
     test('date equal to the due date is still found', () {
       expect(d.date.value, '2026-10-30');

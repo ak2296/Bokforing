@@ -14,7 +14,7 @@ void main() {
 
   Future<Repository> seeded() async {
     final repo = Repository(await AppDatabase.open(factory: databaseFactoryFfi, path: inMemoryDatabasePath));
-    await repo.saveProfile(const BusinessProfile(name: 'Twins Pub och Pizza'));
+    await repo.saveProfile(const BusinessProfile(name: 'Exempel Pub och Pizza'));
     await repo.saveCategories(const [
       Category(name: 'Mat', vat: VatRate.six),
       Category(name: 'Öl', vat: VatRate.twentyFive),
@@ -54,7 +54,7 @@ void main() {
     final invoices = await repo.invoicesBetween('2026-10-01', '2026-10-31');
     expect(invoices.single.supplier, 'Grossisten AB');
     expect((await repo.dailySalesBetween('2026-10-01', '2026-10-31')).single.detailedTotal, Money.kr(1310));
-    expect((await repo.profile()).name, 'Twins Pub och Pizza');
+    expect((await repo.profile()).name, 'Exempel Pub och Pizza');
     expect(Backup.summary(backup), contains('Fakturor: 1'));
     await repo.db.close();
   });

@@ -196,7 +196,20 @@ Ground rules for every step:
 | 3.4 | Split `models.dart` per aggregate (sales, invoice, payslip, profile) with a barrel file that re-exports | 47 importers; one file for all entities | Clear ownership of entities | S–M | Barrel file, bounded context |
 | 3.5 | Add an import rule check to CI (domain must not import ui/data/app/export; export must not import ui) | Keeps the layering from slipping back | Violations caught at build time | S | Architecture fitness function |
 
-## 5. What not to do
+## 5. Progress (2026-11-30)
+
+| Item | Status |
+|---|---|
+| 1.1 | Done in part: `YearMonth` and `MonthData` moved to `app/month_data.dart` (re-exported from `ui/widgets/common.dart`); export no longer imports ui. `loadPackage` still lives in export and imports app; moving it is left for later. |
+| 1.2 | Done: `SieRow` and `SieVoucher` moved to `domain/voucher.dart` (re-exported from `export/sie_export.dart`); domain no longer imports export. |
+| 1.3 | Done: `CompanyForm` in `domain/company_form.dart` (re-exported from models), `isCreditText` and `creditWords` in `domain/credit_text.dart` (InvoiceParser keeps delegating members), `RegistrationTile` in `ui/widgets/registration_tile.dart`. Three cycles gone. |
+| 1.4 | Left on purpose before the final release: breaking the scan and review cycle needs a navigation registry set at start-up, and a missed start path would make "Skanna igen" fail. Dart runs the cycle without problems. |
+| 3.5 | Done: `test/import_rules_test.dart` fails on any import upwards between layers and on Flutter in domain; checked by adding the old ledger import back, which it caught. |
+| 2.x, 3.1–3.4 | Not started. |
+
+Every step: `flutter analyze` clean and all tests passing before and after.
+
+## 6. What not to do
 
 - Do not split `money`, `dates`, `vat`, `theme` or `app_icons`: they are small and stable, and many files depending on them is correct. `models.dart` is split later, by subject, as in 3.4, not now.
 - Do not add a dependency-injection framework or a state-management package: the app's size does not need one, and it would touch every screen.

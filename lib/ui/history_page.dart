@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_icons.dart';
 
 import '../domain/models.dart';
-import 'dashboard_page.dart';
+import 'widgets/registration_tile.dart';
 import 'widgets/common.dart';
 
 /// All registrations, newest first, with type, amount and status.
