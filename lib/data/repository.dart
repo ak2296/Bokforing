@@ -14,6 +14,7 @@ import '../domain/tax_estimate.dart';
 import '../domain/supplier_hints.dart';
 import '../domain/text_patterns.dart';
 import '../domain/vat.dart';
+import '../domain/z_report_parser.dart';
 
 part 'repository/license_store.dart';
 part 'repository/company_store.dart';

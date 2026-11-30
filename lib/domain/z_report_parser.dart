@@ -570,6 +570,30 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
 
   static String normalizeLabel(String s) => TextPatterns.normalize(s);
 
+  /// True when a row name the owner gave a category is worth keeping as a rule for later
+  /// reports. A name the phone misread ("sprit mums ol c9", "vin muns givc") comes out
+  /// different on every scan, so a rule for it never matches again and only fills the
+  /// list; names close to a category are matched without a rule anyway. The app also waits
+  /// for a name to come back on a second report before it keeps it (`zLabelSeenBefore`).
+  static bool worthRemembering(String label, List<Category> categories) {
+    final t = label.trim();
+    if (t.length < 2 || RegExp(r'[^A-Za-zÅÄÖåäöÉéÜü&\-\s]').hasMatch(t)) return false;
+    final words = t.split(RegExp(r'\s+'));
+    if (words.length > 3) return false;
+    String plain(String s) => _fold(s.toLowerCase()).replaceAll(RegExp(r'[^a-z]'), '');
+    final names = [for (final c in categories) plain(c.name)].where((n) => n.isNotEmpty).toList();
+    final whole = plain(t);
+    for (final n in names) {
+      if (whole == n) return false;
+      // One word, one letter off a category ("Totak", "vir"): matched without a rule.
+      if (words.length == 1 && whole.length >= 3) {
+        final longest = whole.length > n.length ? whole.length : n.length;
+        if (((1 - TextPatterns.similarity(whole, n)) * longest).round() <= 1) return false;
+      }
+    }
+    return true;
+  }
+
   // ---------- Account check ----------
 
   /// How the warning of a row taken from the account list begins.

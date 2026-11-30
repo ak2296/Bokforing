@@ -31,7 +31,8 @@ class _ZFieldsPageState extends State<ZFieldsPage> {
   Future<void> _load() async {
     final repo = AppScope.read(context).repo;
     final cats = await repo.categories();
-    final rules = await repo.zLabelRules();
+    // Only the fields the owner set up; learned rows are under Inlärda fält.
+    final rules = await repo.zLabelRules(learned: false);
     if (!mounted) return;
     setState(() {
       _cats = cats;

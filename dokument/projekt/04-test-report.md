@@ -109,3 +109,7 @@ The automated suite is a strong base for the numbers and reading rules. Release 
 **Addendum 2026-11-30 (2).** `flutter analyze` is clean and 520 tests pass locally (new: `import_rules_test`; a statement case in `invoice_small_fixes_test`). Refactoring steps 1.1 to 1.3 of the architecture review were made one at a time with the full suite run after each. **Not yet checked on a phone.**
 
 **Addendum 2026-11-30 (3).** Refactoring 2.1, 3.1, 3.2 and 3.4 (Repository, the two parsers and models.dart split into part files): `flutter analyze` is clean and all 520 tests pass after each step; the moved text was compared with the old files. No behaviour was changed. **Not yet checked on a phone.**
+
+**Addendum 2026-11-30 (4).** `flutter analyze` is clean and 525 tests pass locally (new: `z_learning_names_test`, with the learned/own split and the one-time clean-up). **Not yet checked on a phone.**
+
+**Addendum 2026-11-30 (5).** `flutter analyze` is clean and 529 tests pass locally (new: `curved_page_test`). Pairing names and amounts in order down the page was built and measured on a curved-page test: it got exactly as many rows right as the existing rules at every drift, so it was removed. **Not yet checked on a phone.**

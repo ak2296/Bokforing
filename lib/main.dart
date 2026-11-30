@@ -25,6 +25,12 @@ Future<void> main() async {
   // Photos left behind by a scan that was closed without saving.
   AppStorage.cleanTemp();
   final setupDone = await repo.boolSetting(SettingsKeys.setupDone);
+  // Once: learned Z-report row names that the phone misread are removed.
+  try {
+    await repo.clearMisreadZLabelsOnce();
+  } catch (_) {
+    // A clean-up only; the app starts without it.
+  }
   final reminders = Reminders();
   await reminders.init();
   reminders.reschedule(repo);

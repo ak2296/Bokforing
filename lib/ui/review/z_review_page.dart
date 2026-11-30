@@ -271,11 +271,13 @@ class _ZReviewPageState extends State<ZReviewPage> {
     try {
       for (final r in _rows) {
         final c = _cat(r.categoryId);
-        if (r.fromReport && r.userAssigned && r.remember && r.label != ZLine.unnamed) {
+        if (r.fromReport && r.userAssigned && r.remember && r.label != ZLine.unnamed &&
+            ZReportParser.worthRemembering(r.label, _categories ?? const []) &&
+            await controller.repo.zLabelSeenBefore(r.label)) {
           if (c == null) {
-            await controller.repo.setZLabelRule(r.label, null);
+            await controller.repo.learnZLabelRule(r.label, null);
           } else if (Repository.normalizeLabel(r.label) != Repository.normalizeLabel(c.name)) {
-            await controller.repo.setZLabelRule(r.label, c.id);
+            await controller.repo.learnZLabelRule(r.label, c.id);
           }
         }
       }
