@@ -424,6 +424,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               isDense: true,
+                              isExpanded: true,
                               style: Theme.of(context).textTheme.bodyLarge,
                               value: r.label,
                               // Picking a name also counts the row as that category.
