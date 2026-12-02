@@ -404,6 +404,9 @@ class _ZReviewPageState extends State<ZReviewPage> {
   Widget _rowCard(_Row r, List<Category> cats) {
     final suggested = _cat(r.suggestedId);
     final assigned = _cat(r.categoryId);
+    // A saved row is named by its category; a read row keeps its own name.
+    final shown = r.fromReport ? r.label : (assigned?.name ?? r.label);
+    final names = {if (r.fromReport || shown == r.read) r.read, for (final c in cats) c.name, shown};
     final needsConfirm = r.categoryId == null && suggested != null && !r.userAssigned;
     // A line that is not counted can always be assigned, without "Redigera".
     final unassigned = r.categoryId == null && !r.userAssigned && r.match != MatchKind.ignored;
@@ -418,7 +421,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
             Row(
               children: [
                 Expanded(
-                  child: r.fromReport
+                  child: r.fromReport || widget.existing != null
                       ? Align(
                           alignment: Alignment.centerLeft,
                           child: DropdownButtonHideUnderline(
@@ -426,10 +429,10 @@ class _ZReviewPageState extends State<ZReviewPage> {
                               isDense: true,
                               isExpanded: true,
                               style: Theme.of(context).textTheme.bodyLarge,
-                              value: r.label,
+                              value: shown,
                               // Picking a name also counts the row as that category.
                               items: [
-                                for (final n in {r.read, for (final c in cats) c.name})
+                                for (final n in names)
                                   DropdownMenuItem(
                                     value: n,
                                     child: Text(n == r.read && !cats.any((c) => c.name == n) ? '$n (avläst)' : n,
@@ -439,7 +442,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
                                   ),
                               ],
                               selectedItemBuilder: (_) => [
-                                for (final n in {r.read, for (final c in cats) c.name})
+                                for (final n in names)
                                   Align(alignment: Alignment.centerLeft, child: Text(n, overflow: TextOverflow.ellipsis)),
                               ],
                               onChanged: (v) => setState(() {
@@ -452,7 +455,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
                             ),
                           ),
                         )
-                      : Text(assigned?.name ?? r.label, style: Theme.of(context).textTheme.bodyLarge),
+                      : Text(shown, style: Theme.of(context).textTheme.bodyLarge),
                 ),
                 if (_editing)
                   SizedBox(

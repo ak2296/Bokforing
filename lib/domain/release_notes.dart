@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(29, '3 december 2026', 'Välj namn när du redigerar', [
+    ('Redigera:', 'namnen på raderna går nu att välja ur listan även när du redigerar en sparad Z-rapport, inte bara direkt efter skanningen.'),
+  ]),
   ReleaseNote(28, '2 december 2026', 'Förfallodatum från betalningsvillkor', [
     ('Förfallodatum:', 'står inget förfallodatum på fakturan men betalningsvillkor gör det, till exempel "30 dagar netto" eller "Betalas inom 10 dagar", räknas förfallodatumet fram från fakturadatumet. Det märks gult så att du kontrollerar det. Dagar för anmärkningar och reklamationer räknas inte.'),
   ]),
