@@ -1,4 +1,5 @@
 import 'credit_text.dart' as credit_text;
+import 'dates.dart';
 import 'document_parser.dart';
 import 'payment_detector.dart';
 import 'models.dart';
@@ -763,6 +764,26 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
       final later = {for (final u in unlabelled) u.$2}.where((d) => base == null || d.compareTo(base) > 0).toList()..sort();
       if (later.isNotEmpty) {
         due = Extracted(later.last, Confidence.medium, note: 'Förfallodatumet stod inte vid sin rubrik. Kontrollera.');
+      }
+    }
+    // No due date printed, but payment terms are ("Betalningsvillkor 30 dagar netto",
+    // "Betalas inom 10 dagar"): the invoice date plus the days, marked for checking.
+    // Days for a complaint ("anmärkningar … 8 dagar efter fakturadatum") are not terms.
+    final base = SwedishDates.parseIso(inv.value ?? '');
+    if (!due.hasValue && base != null) {
+      final terms = [
+        RegExp(r'\b(\d{1,3})\s*(?:dagar|dgr|d)\.?\s*netto\b'),
+        RegExp(r'\bnetto\s*(\d{1,3})\s*(?:dagar|dgr|d)\b'),
+        RegExp(r'betalningsvillkor\D{0,12}(\d{1,3})\s*(?:dagar|dgr|d)\b'),
+        RegExp(r'\bbetala[sr]?\s+(?:inom|senast inom)\s+(\d{1,3})\s*(?:dagar|dgr)\b'),
+      ];
+      for (final n in norm) {
+        if (RegExp(r'anmärk|anmark|reklam|dröjsmål|drojsmal|ränta|ranta').hasMatch(n)) continue;
+        final days = [for (final t in terms) int.tryParse(t.firstMatch(n)?[1] ?? '')].nonNulls.where((d) => d > 0 && d <= 120).firstOrNull;
+        if (days == null) continue;
+        due = Extracted(SwedishDates.iso(base.add(Duration(days: days))), Confidence.medium,
+            source: n, note: 'Beräknat: fakturadatum plus $days dagar enligt betalningsvillkoren. Kontrollera.');
+        break;
       }
     }
     return (invoice: inv, due: due, payment: pick('payment'), options: options);

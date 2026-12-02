@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(28, '2 december 2026', 'Förfallodatum från betalningsvillkor', [
+    ('Förfallodatum:', 'står inget förfallodatum på fakturan men betalningsvillkor gör det, till exempel "30 dagar netto" eller "Betalas inom 10 dagar", räknas förfallodatumet fram från fakturadatumet. Det märks gult så att du kontrollerar det. Dagar för anmärkningar och reklamationer räknas inte.'),
+  ]),
   ReleaseNote(27, '2 december 2026', 'Namn på Z-rapportens rader', [
     ('Förskjutna rader:', 'tappar en rad i bokföringsunderlaget sitt belopp hamnade raderna under på fel kategori, till exempel Dryckas belopp på Mat. Momsraderna visar nu vilket belopp som hör till vilken kategori, så beloppen hamnar rätt.'),
     ('Välj namnet:', 'har en rad på Z-rapporten fått fel namn trycker du på namnet och väljer en av dina kategorier. Raden räknas då som den kategorin. Det avlästa namnet finns kvar först i listan, och ett namn du väljer lärs aldrig in som regel.'),
