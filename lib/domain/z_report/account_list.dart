@@ -80,8 +80,24 @@ extension _AccountList on ZReportParser {
       final e = (key: number.substring(4), name: kind == '17' ? ZReportParser._vatAccountName(name) : name, value: amounts.last.value.abs());
       (kind == '15' ? sales : vats).add(e);
     }
+    // A sales row read beside the amount of the row above ("150002 Mat 107,16" where 107,16
+    // is Drycka's, because Drycka's own row lost its amount): the amount belongs to the moms
+    // row it fits at a rate. Moved there when its own moms row does not fit, exactly one
+    // other does, and no other sales row already fits that one.
+    bool fitsRate(Money net, Money vat) =>
+        const [VatRate.twentyFive, VatRate.twelve, VatRate.six].any((r) => (VatCalculator.vatFromNet(net, r).ore - vat.ore).abs() <= 5);
+    bool fitsOwn(({String key, String name, Money value}) s) => vats.any((v) => v.key == s.key && fitsRate(s.value, v.value));
+    for (var j = 0; j < sales.length; j++) {
+      final s = sales[j];
+      if (fitsOwn(s)) continue;
+      final other = vats.where((v) => v.key != s.key && fitsRate(s.value, v.value)).toList();
+      if (other.length != 1) continue;
+      final v = other.single;
+      if (sales.any((x) => x.key == v.key && fitsOwn(x))) continue;
+      sales[j] = (key: v.key, name: v.name, value: s.value);
+    }
     final usedVat = <int>{};
-    final out = <({String name, String vatName, Money? net, Money? vat, VatRate? rate})>[];
+    final out =<({String name, String vatName, Money? net, Money? vat, VatRate? rate})>[];
     for (final sl in sales) {
       var i = [for (var k = 0; k < vats.length; k++) if (!usedVat.contains(k) && vats[k].key == sl.key) k].firstOrNull;
       if (i == null) {

@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(27, '2 december 2026', 'Namn på Z-rapportens rader', [
+    ('Förskjutna rader:', 'tappar en rad i bokföringsunderlaget sitt belopp hamnade raderna under på fel kategori, till exempel Dryckas belopp på Mat. Momsraderna visar nu vilket belopp som hör till vilken kategori, så beloppen hamnar rätt.'),
+    ('Välj namnet:', 'har en rad på Z-rapporten fått fel namn trycker du på namnet och väljer en av dina kategorier. Raden räknas då som den kategorin. Det avlästa namnet finns kvar först i listan, och ett namn du väljer lärs aldrig in som regel.'),
+  ]),
   ReleaseNote(26, '30 november 2026', 'Fält på Z-rapport', [
     ('Inlärning:', 'när du väljer kategori för en rad sparas namnet nu först när det kommer tillbaka på en senare rapport. Feltolkade namn, med siffror, tecken eller många ord, sparas aldrig, så listan under Fält på Z-rapport fylls inte längre med skräp.'),
     ('PDF-filer läses hela:', 'en delad PDF eller PNG läses nu på vit bakgrund. Tidigare lästes bara text i grå rutor, så nästan alla fält blev tomma.'),

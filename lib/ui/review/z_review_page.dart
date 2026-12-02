@@ -23,7 +23,11 @@ import '../widgets/blur_overlay.dart';
 /// One editable row: a line from the report (or a category for manual entry)
 /// and the category it counts towards. A null category means "not counted".
 class _Row {
-  final String label;
+  /// The name shown and saved; the owner may pick one of their categories in place
+  /// of what was read.
+  String label;
+  /// The name as read from the report. Only this is ever learned as a rule.
+  final String read;
   final bool fromReport;
   final TextEditingController amount;
   int? categoryId;
@@ -41,7 +45,8 @@ class _Row {
     this.suggestedId,
     this.match = MatchKind.none,
     this.warning,
-  }) : amount = TextEditingController(text: amount);
+  })  : read = label,
+        amount = TextEditingController(text: amount);
 }
 
 /// "Kontrollera uppgifterna" for a Z-report: business date, category rows,
@@ -271,7 +276,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
     try {
       for (final r in _rows) {
         final c = _cat(r.categoryId);
-        if (r.fromReport && r.userAssigned && r.remember && r.label != ZLine.unnamed &&
+        if (r.fromReport && r.userAssigned && r.remember && r.label == r.read && r.label != ZLine.unnamed &&
             ZReportParser.worthRemembering(r.label, _categories ?? const []) &&
             await controller.repo.zLabelSeenBefore(r.label)) {
           if (c == null) {
@@ -413,8 +418,40 @@ class _ZReviewPageState extends State<ZReviewPage> {
             Row(
               children: [
                 Expanded(
-                  child: Text(r.fromReport ? r.label : (assigned?.name ?? r.label),
-                      style: Theme.of(context).textTheme.bodyLarge),
+                  child: r.fromReport
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              isDense: true,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                              value: r.label,
+                              // Picking a name also counts the row as that category.
+                              items: [
+                                for (final n in {r.read, for (final c in cats) c.name})
+                                  DropdownMenuItem(
+                                    value: n,
+                                    child: Text(n == r.read && !cats.any((c) => c.name == n) ? '$n (avläst)' : n,
+                                        style: n == r.read && !cats.any((c) => c.name == n)
+                                            ? const TextStyle(fontStyle: FontStyle.italic)
+                                            : null),
+                                  ),
+                              ],
+                              selectedItemBuilder: (_) => [
+                                for (final n in {r.read, for (final c in cats) c.name})
+                                  Align(alignment: Alignment.centerLeft, child: Text(n, overflow: TextOverflow.ellipsis)),
+                              ],
+                              onChanged: (v) => setState(() {
+                                r.label = v!;
+                                final c = cats.where((c) => c.name == v).firstOrNull;
+                                if (c != null) r.categoryId = c.id;
+                                r.userAssigned = true;
+                                _edited = true;
+                              }),
+                            ),
+                          ),
+                        )
+                      : Text(assigned?.name ?? r.label, style: Theme.of(context).textTheme.bodyLarge),
                 ),
                 if (_editing)
                   SizedBox(
@@ -498,7 +535,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
                 ),
               ),
             ],
-            if (r.fromReport && r.userAssigned && r.label != ZLine.unnamed &&
+            if (r.fromReport && r.userAssigned && r.label == r.read && r.label != ZLine.unnamed &&
                 (assigned == null || Repository.normalizeLabel(r.label) != Repository.normalizeLabel(assigned.name)))
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,

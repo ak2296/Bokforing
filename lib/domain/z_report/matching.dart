@@ -117,6 +117,11 @@ extension _Matching on ZReportParser {
       var score = TextPatterns.similarity(n, cn);
       final words = n.split(' ');
       if (words.contains(cn) || cn.split(' ').every(words.contains)) score = score < 0.75 ? 0.75 : score;
+      // "Mat avhaLnL" is Mat avhämtning, not Mat: each word of a longer name is there, whole
+      // or with its first three letters.
+      final parts = cn.split(' ');
+      bool begins(String w, String p) => w.length >= 3 && p.length >= 4 && undotted(p).startsWith(undotted(w).substring(0, 3));
+      if (parts.length >= 2 && parts.every((p) => words.any((w) => w == p || begins(w, p)))) score = score < 0.8 ? 0.8 : score;
       if (score > bestScore) {
         bestScore = score;
         best = c;
@@ -137,7 +142,7 @@ extension _Matching on ZReportParser {
         if (n.length >= 4 && e.key.length > n.length && e.key.startsWith(n)) e.value,
     };
     var ids = byPrefix;
-    if (ids.isEmpty && n.length >= 6) {
+    if (ids.isEmpty && n.length >= 5) {
       var bestDist = 3;
       final near = <int>{};
       for (final e in names.entries) {
