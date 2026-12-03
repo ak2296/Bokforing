@@ -1,11 +1,38 @@
 part of '../z_report_parser.dart';
 
 extension _Rows on ZReportParser {
+  /// The day a report ends when it started the evening before, right after the last
+  /// closing ("Från 2026-12-02 22:09, Till 2026-12-03 22:06"): that day's sales. Null for a
+  /// report started in the day, also one that ends after midnight, and for one that ends
+  /// in the same night. The words "Från" and "Till" are often not read, so the two first
+  /// times after the title are taken. The spaces and lost dashes of a misread date are
+  /// accepted.
+  String? _evening(List<TextRow> rows, int titleRow, bool Function(String) plausible) {
+    if (titleRow < 0) return null;
+    final re = RegExp(r'(?<!\d)(20\d\d)\s?[-./ ]\s?(\d\d)\s?[-./ ]\s?(\d\d)\s+(\d\d)\s?[:.]\s?\(?(\d\d)');
+    final stamps = <(DateTime, String)>[];
+    for (final r in rows.skip(titleRow).take(6)) {
+      // "Utskriven" and "Tid" are when it was printed.
+      if (RegExp(r'utskri|skriven|printed|\btid\b', caseSensitive: false).hasMatch(r.text)) continue;
+      for (final m in re.allMatches(r.text)) {
+        final iso = '${m[1]}-${m[2]}-${m[3]}';
+        final day = SwedishDates.parseIso(iso);
+        final h = int.parse(m[4]!), min = int.parse(m[5]!);
+        if (day != null && plausible(iso) && h < 24 && min < 60) stamps.add((DateTime.utc(day.year, day.month, day.day, h, min), iso));
+      }
+    }
+    if (stamps.length < 2) return null;
+    final (start, _) = stamps[0];
+    final (end, iso) = stamps[1];
+    final hours = end.difference(start).inHours;
+    return start.hour >= 17 && hours >= 14 && hours <= 30 ? iso : null;
+  }
+
   ZReportDraft _parseRows(List<TextRow> ocrRows, {bool amountFirst = false}) {
     final rows = [
       for (final r in ZReportParser._pairLabelsWithAmounts(ocrRows, amountFirst: amountFirst)) TextRow(ZReportParser._stripFooter(r.text), r.box, r.index)
     ];
-    final norm = [for (final r in rows) TextPatterns.normalize(r.text)];
+    final norm = [for (final r in rows) TextPatterns.normalize(r.text).replaceAll(RegExp(r'\bz\s*[-–]\s*rapport'), 'z-rapport')];
     final notes = <String>[];
 
     // Category section.
@@ -311,6 +338,9 @@ extension _Rows on ZReportParser {
     if (agreed != null) {
       date = Extracted(agreed, Confidence.medium,
           note: 'Första datumet lästes som $first, men rapportens andra datum är $agreed. Kontrollera.');
+    } else if (_evening(rows, titleRow, plausible) case final String till) {
+      date = Extracted(till, Confidence.medium,
+          note: 'Rapporten började kvällen innan, efter förra stängningen, och slutade den här dagen. Kontrollera.');
     } else if (from != null) {
       date = Extracted(from, Confidence.high, source: fromSrc, note: 'Från-datum i rapportens period');
     } else if (periodStart != null) {

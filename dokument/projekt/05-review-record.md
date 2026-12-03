@@ -155,3 +155,5 @@ Each project document was compared with the code and the shipped behaviour.
 | Product owner | | | |
 
 **F-77 (2026-11-30).** A shared PDF read almost empty. Found from the first troubleshooting file: `Printing.raster` gives pages with a transparent background, which ML Kit reads as black, so only text on grey boxes was read. Pages (and PNG files) are now put on white and saved as JPEG before reading (`onWhiteJpeg`, `pdf_on_white_test`). This also keeps the turn-the-page step working, which decodes JPEG only.
+
+**F-78 (2026-12-03).** Four badly printed Z-reports from the troubleshooting files. Found: wrong day when a report starts in the evening, a return counted as sales, "Z -RAPPORT" taken for an invoice, a missing total, and misread names. Fixed as FR-103 to FR-107. A guess never moves money to another VAT rate unless the account list proves that rate.

@@ -217,6 +217,8 @@ class _Preview extends StatelessWidget {
       final bytes = buildScanDebugZip(
         images: {
           for (final (i, p) in scan.imagePaths.indexed) 'bild-${i + 1}.jpg': await File(p).readAsBytes(),
+          for (final (i, p) in scan.originalPaths.indexed)
+            if (await File(p).exists()) 'original-${i + 1}.jpg': await File(p).readAsBytes(),
         },
         ocrText: scan.ocrText,
         ocrJson: scan.ocrJson,

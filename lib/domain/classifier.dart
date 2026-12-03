@@ -134,8 +134,11 @@ class DocumentClassifier {
     'net pay': 3,
   };
 
+  /// "Z -RAPPORT": the title with spaces around the dash.
+  static final _spacedTitle = RegExp(r'\bz\s*[-–]\s*rapport');
+
   Classification classify(String text) {
-    final t = TextPatterns.normalize(text);
+    final t = TextPatterns.normalize(text).replaceAll(_spacedTitle, 'z-rapport');
     if (t.length < 15) {
       return const Classification(DocumentType.unknown, 0, 0, 0, ['För lite text']);
     }
@@ -170,7 +173,12 @@ class DocumentClassifier {
     // Share of evidence, damped when there is little evidence overall.
     final share = winner / total;
     final strength = (winner / 10).clamp(0.0, 1.0);
-    final confidence = share * (0.6 + 0.4 * strength);
+    var confidence = share * (0.6 + 0.4 * strength);
+    // Words that stand on any kind of paper ("exkl", "org.nr", "växel") never settle
+    // that it is an invoice: the user chooses.
+    if (type == DocumentType.invoice && confidence >= Classification.threshold && !_invoice.entries.any((e) => e.value >= 2 && t.contains(e.key))) {
+      confidence = Classification.threshold - 0.1;
+    }
     return Classification(type, confidence, inv, z, signals);
   }
 }

@@ -14,6 +14,7 @@ part 'z_report/rows.dart';
 part 'z_report/matching.dart';
 part 'z_report/account_check.dart';
 part 'z_report/z_number.dart';
+part 'z_report/name_set.dart';
 
 enum MatchKind { exact, remembered, possible, ignored, none }
 
@@ -310,7 +311,10 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
   /// The VAT table after the sales: its heading ("per momsgrupp", also misread as
   /// "momsyrupp") or a row with a VAT rate followed by an amount ("12.00 %  784.82").
   static bool _isVatTable(String n) =>
-      RegExp(r'per\s*moms').hasMatch(n) || RegExp(r'(?<![\d.,])(?:6|12|25)[.,]00(?![\d])\s*%?\s+-?\d').hasMatch(n);
+      RegExp(r'per\s*moms').hasMatch(n) ||
+      // "per If0mSgiupp", "b,00 %   84,73", "Mom   i,00   84,73"
+      RegExp(r'\bper\s+\S{0,4}ms\S*g\S*p').hasMatch(n) ||
+      RegExp(r'^\W*(?:m[ou]m?\w{0,2}\s+)?\w{1,2}[.,]00\s*%\s+-?\d|^\W*m[ou]m\w{0,2}\s+\w{1,2}[.,]00\s+-?\d').hasMatch(n) || RegExp(r'(?<![\d.,])(?:6|12|25)[.,]00(?![\d])\s*%?\s+-?\d').hasMatch(n);
 
   /// The web address and page number at the foot of a printed report.
   static bool _isFooter(String n) => _notSales.any(n.contains) || RegExp(r'\d\s*/\s*\d\s*$').hasMatch(n);
@@ -324,7 +328,8 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
   @override
   ZReportDraft parse(OcrResult ocr) {
     final rows = ocr.rows();
-    return _fromAccounts(_withoutExtras(_bestReading(ocr)), rows);
+    final read = _withoutExtras(_bestReading(ocr));
+    return _byCategories(_fromAccounts(read, rows), rows, read.lines);
   }
 
   // ---------- Account list ----------
@@ -348,7 +353,7 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     if (fixed == null && card == null && cash == null) {
       final picks = <(Money, Money)>{};
       for (final r in rows) {
-        final m = RegExp(r'^\s*([A-Za-zÅÄÖåäö]{3,})\s*[({]\s*[\dOo]+\s*[)}]').firstMatch(r.text);
+        final m = RegExp(r'^\s*([A-Za-zÅÄÖåäö]{3,})!?\s*[({]\s*[\dOo]+\s*[)}]?(?=\s)').firstMatch(r.text);
         if (m == null) continue;
         final amounts = TextPatterns.amounts(r.text.substring(m.end)).where((a) => a.hasDecimals).toList();
         if (amounts.isEmpty) continue;
@@ -365,6 +370,12 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
             card: Extracted(k, Confidence.medium, note: 'Läst ur Betalmetoder, kontant är resten av dagens försäljning. Kontrollera.'),
             cash: Extracted(c, Confidence.medium, note: 'Dagens försäljning minus kort. Kontrollera.'));
       }
+    }
+    // One read and the other not at all: the rest of the day.
+    if (fixed == null && card == null && cash != null && cash < t) {
+      fixed = ZCash(card: Extracted(t - cash, Confidence.medium, note: 'Räknat: dagens summa minus kontant'), cash: d.cash.cash, difference: d.cash.difference);
+    } else if (fixed == null && cash == null && card != null && card < t) {
+      fixed = ZCash(card: d.cash.card, cash: Extracted(t - card, Confidence.medium, note: 'Räknat: dagens summa minus kort'), difference: d.cash.difference);
     }
     if (fixed == null) return d;
     return ZReportDraft(

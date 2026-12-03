@@ -130,6 +130,10 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
   String? _error;
   final List<String> _processed = [];
 
+  /// The camera's own photos, kept until the scan is saved or dropped.
+  final List<String> _originals = [];
+  bool _handedOver = false;
+
   final List<QualityReport> _quality = [];
   final List<double> _aspects = [];
   OcrResult? _ocr;
@@ -151,8 +155,20 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     });
   }
 
+  @override
+  void dispose() {
+    // Left without a review: the camera's photos go. The review deletes them otherwise.
+    if (!_handedOver) {
+      for (final path in _originals) {
+        File(path).delete().ignore();
+      }
+    }
+    super.dispose();
+  }
+
   ScanContext _context(DocumentType type) => ScanContext(
         imagePaths: List.of(_processed),
+        originalPaths: List.of(_originals),
         ocrText: _ocr?.rows().map((r) => r.text).join('\n') ?? '',
         type: type,
         classification: _classification,
@@ -185,11 +201,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         _processed.add(out);
         _quality.add(result.quality);
         if (result.quality.paperAspect != null) _aspects.add(result.quality.paperAspect!);
-        try {
-          await File(path).delete();
-        } on FileSystemException {
-          // Camera temp file; ignore.
-        }
+        _originals.add(path);
       }
       if (_quality.any((q) => !q.acceptable)) {
         if (!mounted) return;
@@ -390,6 +402,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     _ocr = ocr;
     final ctx = ScanContext(
       imagePaths: List.of(_processed),
+      originalPaths: List.of(_originals),
       ocrText: ocr.rows().map((r) => r.text).join('\n'),
       ocrJson: widget.photoPaths.length == 1 ? ocr.toJsonString() : null,
       type: type,
@@ -405,11 +418,12 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
                 ? InvoiceReviewPage(draft: invoiceDraft, scan: ctx)
                 : ZReviewPage(draft: zDraft!, scan: ctx);
     // The review page handles saving and leaving.
+    _handedOver = true;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => page));
   }
 
   Future<void> _rescan() async {
-    for (final path in _processed) {
+    for (final path in [..._processed, ..._originals]) {
       try {
         await File(path).delete();
       } on FileSystemException {

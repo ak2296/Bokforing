@@ -13,6 +13,10 @@ import '../../imaging/preprocess.dart';
 /// the database until the user confirms.
 class ScanContext {
   final List<String> imagePaths;
+
+  /// The photos as the camera took them, before they were cleaned for reading. Only for
+  /// the troubleshooting file; deleted with the scan.
+  final List<String> originalPaths;
   final String ocrText;
   final String? ocrJson;
   final DocumentType type;
@@ -20,6 +24,7 @@ class ScanContext {
 
   const ScanContext({
     required this.imagePaths,
+    this.originalPaths = const [],
     required this.ocrText,
     this.ocrJson,
     required this.type,
@@ -60,7 +65,7 @@ class ScanContext {
 
   /// Deletes the temporary processed images.
   Future<void> discardImages() async {
-    for (final path in imagePaths) {
+    for (final path in [...imagePaths, ...originalPaths]) {
       try {
         final f = File(path);
         if (await f.exists()) await f.delete();

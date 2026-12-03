@@ -28,12 +28,17 @@ extension _AccountList on ZReportParser {
     final total = d.total.value;
     final good = total != null && ZReportParser._adds(d, d) && d.lines.isNotEmpty;
     var out = d;
-    if (!good) {
+    final paid = _paidTargets(d, rows);
+    // Sales receipts before returns add up too, but what was paid, after returns, is the
+    // day, when the account list makes it up too and the return is printed.
+    final returned = good ? _afterReturns(rows, paid, total, {...printed.keys}) : null;
+    if (!good || returned != null) {
       // A total printed at least twice (Periodens försäljning, Varor, Försäljningskvitton).
       final targets = <Money>[
+        ...(returned == null ? paid : [returned]).where((p) => total == null || d.total.confidence != Confidence.high || returned != null),
         ?total,
         for (final e in (printed.entries.where((e) => e.value >= 2).toList()..sort((a, b) => b.key.compareTo(a.key))))
-          if (Money(e.key) != total) Money(e.key),
+          if (Money(e.key) != total && returned == null) Money(e.key),
       ];
       final entries = _accountEntries(rows);
       if (entries.length >= 2) {
@@ -44,11 +49,11 @@ extension _AccountList on ZReportParser {
             date: d.date,
             otherDates: d.otherDates,
             zNumber: d.zNumber,
-            total: total == t ? d.total : Extracted(t, Confidence.medium, note: 'Summan av raderna i bokföringsunderlaget, som också står på rapporten.'),
+            total: total == t ? d.total : Extracted(t, Confidence.medium, note: 'Summan av raderna i bokföringsunderlaget, som också är kort plus kontant eller står på rapporten.'),
             lines: [for (var i = 0; i < entries.length; i++) _accountLine(entries[i], amounts[i], d.lines)],
             sectionFound: true,
             notes: [
-              ...d.notes.where((n) => !n.startsWith('Ingen avdelning')),
+              ...d.notes.where((n) => !n.startsWith('Ingen avdelning') && !n.startsWith('Dagsförsäljningen hittades inte')),
               'Raderna är räknade från bokföringsunderlaget (netto och moms per kategori) och stämmer med dagens försäljning. Kontrollera mot pappret.',
             ],
             cash: d.cash,
@@ -58,22 +63,121 @@ extension _AccountList on ZReportParser {
         }
       }
     }
+    // No account list: a return row ("Returkvitton (1) -278,00") that is the difference
+    // between the receipts and what was paid gives the day. The rows are before returns,
+    // and the paper does not say which row the return belongs to.
+    final t = out.total.value;
+    if (t != null && identical(out, d)) {
+      final returns = {
+        for (final r in rows)
+          // Also "Relurkvilton", "Retkvillon".
+          if (TextPatterns.similarity(ZReportParser._fold(r.text.toLowerCase()).split(RegExp('[^a-z]')).first, 'returkvitton') >= 0.6)
+            for (final a in TextPatterns.amounts(r.text))
+              if (a.hasDecimals) a.value.abs()
+      };
+      final p = paid.where((p) => p < t && returns.contains(t - p)).toList();
+      if (p.length == 1) {
+        out = ZReportDraft(
+          date: out.date,
+          otherDates: out.otherDates,
+          zNumber: out.zNumber,
+          total: Extracted(p.single, Confidence.medium, note: 'Dagens försäljning efter returen ${(t - p.single).format()}. Kontrollera.'),
+          lines: out.lines,
+          sectionFound: out.sectionFound,
+          notes: [...out.notes, 'Rapporten har en retur på ${(t - p.single).format()}. Dra av den på den rad den gäller.'],
+          cash: out.cash,
+          unlabelled: out.unlabelled,
+        );
+      }
+    }
+    if (!out.total.hasValue && paid.isNotEmpty && printed.containsKey(paid.first.ore)) {
+      out = ZReportDraft(
+        date: out.date,
+        otherDates: out.otherDates,
+        zNumber: out.zNumber,
+        total: Extracted(paid.first, Confidence.medium, note: 'Kort plus kontant, som också står på rapporten. Kontrollera.'),
+        lines: out.lines,
+        sectionFound: out.sectionFound,
+        notes: out.notes.where((n) => !n.startsWith('Dagsförsäljningen hittades inte')).toList(),
+        cash: out.cash,
+        unlabelled: out.unlabelled,
+      );
+    }
     return ZReportParser._cashAgainstTotal(out, printed, rows);
+  }
+
+  /// What card and cash make together, from the misread rows of Betalmetoder ("Korl (52)
+  /// 4 558.00") and the settlement accounts 129998/129999, and the misread row "Periodens
+  /// försäljning". Only tried as totals: the account list must make them up.
+  List<Money> _paidTargets(ZReportDraft d, List<TextRow> rows) {
+    double like(String word, String target) => TextPatterns.similarity(ZReportParser._fold(word.toLowerCase()).replaceAll(RegExp('[^a-z]'), ''), target);
+    final cards = <Money>{?d.cash.card.value}, cash = <Money>{?d.cash.cash.value};
+    final out = <Money>[];
+    for (final r in rows) {
+      // "6   345,00": wide spaces inside the amount.
+      final text = r.text.replaceAllMapped(RegExp(r'(?<![\d,.])(\d{1,3})\s+(\d{3}[,.]\d\d)(?!\d)'), (m) => '${m[1]} ${m[2]}');
+      final amounts = TextPatterns.amounts(text).where((a) => a.hasDecimals && a.value > Money.zero).toList();
+      if (amounts.isEmpty) continue;
+      final value = amounts.last.value;
+      final name = text.substring(0, amounts.last.start).trim();
+      final letters = ZReportParser._fold(name.toLowerCase()).replaceAll(RegExp('[^a-z]'), '');
+      // "7 C67.00" is not 67,00.
+      final cut = RegExp(r'\d\s*[^\d\s,.]$').hasMatch(name);
+      if (!cut && like(name, 'periodensforsaljning') >= 0.6 && letters.length <= 23) out.add(value);
+      final method = RegExp(r'^\s*([^\s(\d]{3,})\s*[({]').firstMatch(name)?[1];
+      final account = RegExp(r'^\W{0,2}12999\d\.?\s').hasMatch(name) ? name.split(RegExp(r'\s+')) : null;
+      final word = method ?? (account != null && account.length >= 3 ? account.skip(2).join() : null);
+      if (word == null) continue;
+      final k = like(word, 'kort'), c = math.max(like(word, 'kontanter'), like(word, 'kontant'));
+      if (math.max(k, c) < 0.5 || (k - c).abs() < 0.1) continue;
+      (k > c ? cards : cash).add(value);
+    }
+    for (final k in cards) {
+      for (final c in cash) {
+        out.add(k + c);
+      }
+    }
+    // A sum found twice (Betalmetoder and the period's sales) comes first.
+    final count = <Money, int>{};
+    for (final m in out) {
+      count[m] = (count[m] ?? 0) + 1;
+    }
+    return count.keys.toList()..sort((a, b) => count[b]!.compareTo(count[a]!));
+  }
+
+  /// What was paid when it is below [total] by an amount the paper prints (the return) and
+  /// the account list, which is after returns, makes it up. Null otherwise.
+  Money? _afterReturns(List<TextRow> rows, List<Money> paid, Money total, Set<int> printed) {
+    final entries = _accountEntries(rows);
+    if (entries.length < 2) return null;
+    final fits = [
+      for (final p in paid)
+        if (total - p >= Money.ignoredDifference && printed.contains((total - p).ore) && _solveAccounts(entries, p, printed) != null) p
+    ];
+    return fits.length == 1 ? fits.single : null;
   }
 
   /// The account rows as (name, net, moms): sales accounts 15xxxx paired with moms accounts
   /// 17xxxx by their last two digits, or by name when the digits were misread.
   List<({String name, String vatName, Money? net, Money? vat, VatRate? rate})> _accountEntries(List<TextRow> rows) {
-    const digit = {'O': '0', 'o': '0', 'C': '0', 'c': '0', 'D': '0', 'e': '0', 'E': '0', 'I': '1', 'l': '1', 'J': '1', '|': '1'};
+    const digit = {'O': '0', 'o': '0', 'C': '0', 'c': '0', 'G': '0', 'D': '0', 'e': '0', 'E': '0', 'I': '1', 'l': '1', 'J': '1', '|': '1'};
     final sales = <({String key, String name, Money value})>[];
     final vats = <({String key, String name, Money value})>[];
-    for (final r in rows) {
-      final m = RegExp(r'^\W{0,2}([0-9IlJ|][0-9OoCcDeEIlJ|]{5})\.?\s+(.*)$').firstMatch(r.text.trim());
+    for (var i = 0; i < rows.length; i++) {
+      final r = rows[i];
+      final m = RegExp(r'^\W{0,2}([0-9IlJ|][0-9OoCcDGeEIlJ|]{5})\.?\s+(.*)$').firstMatch(r.text.trim());
       if (m == null) continue;
       final number = m[1]!.split('').map((c) => digit[c] ?? c).join();
-      final kind = number.substring(0, 2);
+      var rest = m[2]!;
+      // "160004 Fösäljning": a 5 read as a 6.
+      final kind = number.startsWith('16') && ZReportParser._accountName(rest) != rest.trim() ? '15' : number.substring(0, 2);
       if (kind != '15' && kind != '17') continue;
-      final rest = m[2]!;
+      // The amount on the line below its account.
+      if (!TextPatterns.amounts(rest).any((a) => a.hasDecimals) && i + 1 < rows.length &&
+          // Also "J02,40", with a misread first figure: the moms row then gives the amount.
+          ZReportParser._amountOnly(rows[i + 1].text.replaceFirst(RegExp(r'^\s*-?\s*[A-Za-z](?=\d)'), ''))) {
+        rest = '$rest   ${rows[i + 1].text}';
+      }
       final amounts = TextPatterns.amounts(rest).where((a) => a.hasDecimals).toList();
       if (amounts.isEmpty) continue;
       final name = ZReportParser._accountName(rest.substring(0, amounts.last.start).replaceFirst(RegExp(r'[!|]\s*$'), ''));

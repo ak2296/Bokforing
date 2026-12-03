@@ -95,6 +95,7 @@ Future<bool> runAiAnalysis(BuildContext context, ScanContext scan) async {
   Widget page;
   final aiScan = ScanContext(
     imagePaths: scan.imagePaths,
+    originalPaths: scan.originalPaths,
     ocrText: scan.ocrText,
     ocrJson: scan.ocrJson,
     type: r.type,

@@ -14,6 +14,14 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(30, '3 december 2026', 'Z-rapport på svagt tryck', [
+    ('Otydliga namn:', 'namn som "Mul" eller "Ioak" jämförs nu med alla dina kategorier på en gång, och varje kategori används bara en gång. Stämmer momsen per momssats, eller är bara liknande bokstäver förväxlade, fylls det i. Det fungerar även på rapporter utan bokföringsunderlag. Annars föreslås det i gult. Kontrollera mot pappret.'),
+    ('Rätt dag:', 'börjar rapporten på kvällen, efter förra stängningen, och slutar nästa kväll föreslås dagen den slutade. Den är gul så att du kontrollerar den.'),
+    ('Returer:', 'har något lämnats tillbaka räknas dagen efter returen, när kort och kontant visar det. Saknas bokföringsunderlag får du veta beloppet och drar av det på rätt rad.'),
+    ('Dagens summa:', 'går den inte att läsa tas den från kort plus kontant när raderna stämmer med den.'),
+    ('Rätt typ av papper:', '"Z -RAPPORT" med mellanslag blir inte längre en faktura. Är appen osäker får du välja.'),
+    ('Felsökningsfilen:', 'innehåller nu även kamerans egen bild.'),
+  ]),
   ReleaseNote(29, '3 december 2026', 'Välj namn när du redigerar', [
     ('Redigera:', 'namnen på raderna går nu att välja ur listan även när du redigerar en sparad Z-rapport, inte bara direkt efter skanningen.'),
   ]),

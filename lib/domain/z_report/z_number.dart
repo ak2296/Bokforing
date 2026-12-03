@@ -10,7 +10,7 @@ extension _ZNumber on ZReportParser {
       // "Z-RAPPORT 2026-11 -17 11:16": a date, not the report number.
       if (m != null && RegExp(r'^\s*[-./]\s*\d{1,2}\s*[-./]').hasMatch(rows[i].text.substring(m.end))) continue;
       // "Z-RAPPORT 2026-1í-28": a year with a misread date after it.
-      if (m != null && RegExp(r'^(19|20)\d\d$').hasMatch(m.group(1)!) && RegExp(r'^\s*[-./]').hasMatch(rows[i].text.substring(m.end))) continue;
+      if (m != null && RegExp(r'^(19|20)\d\d$').hasMatch(m.group(1)!) && RegExp(r'^\s*[-./\s]\s*\d').hasMatch(rows[i].text.substring(m.end))) continue;
       if (m != null) return Extracted(m.group(1)!, Confidence.medium, source: rows[i].text);
     }
     // "Rapport 21-207" on a row of its own.

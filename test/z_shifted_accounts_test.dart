@@ -62,7 +62,9 @@ void main() {
     // The rows that were shifted now sit on the right category.
     expect(d.lines.where((l) => l.categoryId == 2).single.amount, const Money(114300));
     expect(d.lines.where((l) => l.categoryId == 3).single.amount, const Money(341000));
-    // Names read badly are only suggested, each to its right category.
-    expect({for (final l in d.lines) if (l.categoryId == null) l.suggestedCategoryId}, {1, 6, 7});
+    // Names read badly fit one category each, and the moms on the paper proves the rate.
+    for (final id in [1, 6, 7]) {
+      expect(d.lines.singleWhere((l) => l.categoryId == id).warning, contains('Kontrollera'));
+    }
   });
 }
