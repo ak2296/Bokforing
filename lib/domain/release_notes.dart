@@ -14,6 +14,12 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(31, '4 december 2026', 'Z-rapport på A4 och dina egna namn', [
+    ('Utskrift på A4:', 'en Z-rapport utskriven från kassans webbsida har två spalter. De läses nu var för sig, så kort och kontant byter inte plats och raderna per varugrupp kommer med.'),
+    ('Dina regler:', 'ett otydligt namn jämförs nu även med namnen under Fält på Z-rapport. Läses "Drycka" som "Drychu" och räknar du Drycka som Konfektyr, hamnar raden där.'),
+    ('Siffror som lästs som bokstäver:', 'ett G, O eller C mitt i ett belopp eller en tid läses som 0, och en tid utan kolon läses ändå, så dagen blir rätt.'),
+    ('Dagens summa:', 'ett belopp utan moms tas inte längre för dagens summa.'),
+  ]),
   ReleaseNote(30, '3 december 2026', 'Z-rapport på svagt tryck', [
     ('Otydliga namn:', 'namn som "Mul" eller "Ioak" jämförs nu med alla dina kategorier på en gång, och varje kategori används bara en gång. Stämmer momsen per momssats, eller är bara liknande bokstäver förväxlade, fylls det i. Det fungerar även på rapporter utan bokföringsunderlag. Annars föreslås det i gult. Kontrollera mot pappret.'),
     ('Rätt dag:', 'börjar rapporten på kvällen, efter förra stängningen, och slutar nästa kväll föreslås dagen den slutade. Den är gul så att du kontrollerar den.'),

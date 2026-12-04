@@ -327,9 +327,54 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
 
   @override
   ZReportDraft parse(OcrResult ocr) {
-    final rows = ocr.rows();
+    ocr = _oneColumn(ocr);
+    final rows = [for (final r in ocr.rows()) TextRow(_letterDigits(r.text), r.box, r.index)];
     final read = _withoutExtras(_bestReading(ocr));
     return _byCategories(_fromAccounts(read, rows), rows, read.lines);
+  }
+
+  /// A report printed on A4 from the till's web page has two columns: sales and
+  /// payments at the left, the account list at the right. Read side by side, the rows
+  /// of the two mix ("Kort" beside the cash account's amount). The right column is moved
+  /// under the left one, so each is read by itself. A thermal slip has only amounts at
+  /// the right, so it never counts as two columns.
+  static OcrResult _oneColumn(OcrResult ocr) {
+    final lines = [for (final l in ocr.lines) if (!ocr.isMarginText(l)) l];
+    if (lines.length < 30) return ocr;
+    final left = lines.map((l) => l.box.left).reduce(math.min), right = lines.map((l) => l.box.right).reduce(math.max);
+    final width = right - left;
+    // The widest band in the middle of the page that (almost) no line crosses.
+    final step = width / 200;
+    double? gapStart, bestStart, bestEnd;
+    for (var x = left + width * 0.3; x <= left + width * 0.7; x += step) {
+      final crossing = lines.where((l) => l.box.left <= x && x <= l.box.right).length;
+      if (crossing <= 2) {
+        gapStart ??= x;
+        if (bestStart == null || x - gapStart > bestEnd! - bestStart) (bestStart, bestEnd) = (gapStart, x);
+      } else {
+        gapStart = null;
+      }
+    }
+    if (bestStart == null || bestEnd! - bestStart < width * 0.06) return ocr;
+    final middle = (bestStart + bestEnd) / 2;
+    bool atRight(OcrLine l) => l.box.left > middle;
+    final word = RegExp('[A-Za-zÅÄÖåäö]{4,}');
+    final named = lines.where((l) => word.hasMatch(l.text));
+    if (named.where(atRight).length < 8 || named.where((l) => !atRight(l)).length < 8) return ocr;
+    final leftLines = lines.where((l) => !atRight(l));
+    final dy = leftLines.map((l) => l.box.bottom).reduce(math.max) + 50 - lines.where(atRight).map((l) => l.box.top).reduce(math.min);
+    final dx = left - lines.where(atRight).map((l) => l.box.left).reduce(math.min);
+    OcrBox move(OcrBox b) => OcrBox(b.left + dx, b.top + dy, b.right + dx, b.bottom + dy);
+    OcrLine moved(OcrLine l) => !atRight(l)
+        ? l
+        : OcrLine(l.text, move(l.box),
+            words: [for (final w in l.words) OcrElement(w.text, move(w.box), confidence: w.confidence)], confidence: l.confidence, angle: l.angle);
+    return OcrResult(
+      text: ocr.text,
+      blocks: [for (final b in ocr.blocks) OcrBlock(b.text, b.box, [for (final l in b.lines) moved(l)])],
+      imageWidth: ocr.imageWidth,
+      imageHeight: ocr.imageHeight + dy.ceil(),
+    );
   }
 
   // ---------- Account list ----------
@@ -390,6 +435,14 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
       unlabelled: d.unlabelled,
     );
   }
+
+  /// "7 G67.00", "1 C64,28", "155.c0", "3 402, ú0": a letter read for a 0 among the figures
+  /// of an amount, and a space after its decimal comma.
+  static String _letterDigits(String s) => s
+      .replaceAllMapped(RegExp(r'(?<=\d ?)[GÜUOoC](?=\d)'), (_) => '0')
+      .replaceAllMapped(RegExp(r'(?<=\d[.,] ?)[GÜUuOoCcúÚ](?=\d(?![\d.,]))'), (_) => '0')
+      .replaceAllMapped(RegExp(r'(?<=\d[.,] ?\d)[GÜUuOoCcúÚ](?![\wåäöÅÄÖ])'), (_) => '0')
+      .replaceAllMapped(RegExp(r'(?<=\d[.,]) (?=\d\d(?![\d.,]))'), (_) => '');
 
   static String _vatAccountName(String text) {
     final words = text.trim().split(RegExp(r'\s+'));

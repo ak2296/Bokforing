@@ -1,8 +1,9 @@
 part of '../z_report_parser.dart';
 
 extension _NameSet on ZReportParser {
-  /// Names read badly ("Mul", "Ioak") are compared with the owner's categories together:
-  /// each category is used once, and the choice that fits all the names best is taken. A
+  /// Names read badly ("Mul", "Ioak") are compared together with the names the owner's
+  /// categories and rules ("Fält på Z-rapport") know: each known name is used once, so two
+  /// paper names may count as one category through two rules. The choice that fits all the names best is taken. A
   /// name counts by itself when one of these shows it, in this order, and else it is
   /// suggested and the owner confirms:
   /// 1. the moms table (per rate, on almost every report) fits the choice to the öre;
@@ -11,11 +12,23 @@ extension _NameSet on ZReportParser {
   /// A rate the account list proves for a row always rules out other rates.
   ZReportDraft _byCategories(ZReportDraft d, List<TextRow> rows, List<ZLine> read) {
     final taken = {for (final l in d.lines) ?l.categoryId};
-    final free = categories.where((c) => c.active && c.id != null && !taken.contains(c.id)).toList();
+    // The names a paper row can have: a free category's own name, and each rule's name
+    // that no row on this report already has.
+    final have = {for (final l in d.lines) if (l.categoryId != null) ZReportParser.normalizeLabel(l.label)};
+    final slots = <({String name, Category cat})>[
+      for (final c in categories)
+        if (c.active && c.id != null && !taken.contains(c.id)) (name: c.name, cat: c),
+      for (final e in aliases.entries)
+        for (final c in categories)
+          if (c.active && c.id == e.value && !have.contains(ZReportParser.normalizeLabel(e.key)) &&
+              ZReportParser.normalizeLabel(e.key) != ZReportParser.normalizeLabel(c.name))
+            (name: e.key, cat: c),
+    ];
+    final free = [for (final s in slots) s.cat];
     bool open(ZLine l) =>
         l.categoryId == null && l.match != MatchKind.ignored && l.amount > Money.zero && (l.warning == null || !l.warning!.startsWith('Rapporten visar'));
     final todo = [for (var i = 0; i < d.lines.length; i++) if (open(d.lines[i])) i];
-    if (todo.isEmpty || free.isEmpty || todo.length > 10 || free.length > 14) return d;
+    if (todo.isEmpty || free.isEmpty || todo.length > 10 || free.length > 24) return d;
 
     final entries = _accountEntries(rows);
     const all = [VatRate.twentyFive, VatRate.twelve, VatRate.six];
@@ -40,13 +53,14 @@ extension _NameSet on ZReportParser {
       if (l.printedRate != null) rates[i] ??= l.printedRate!;
     }
 
-    double score(int i, Category c) {
+    double score(int i, ({String name, Category cat}) slot) {
+      final c = slot.cat;
       if (rates[i] != null && rates[i] != c.vat) return -1;
       var best = 0.0;
       for (final n in names[i]!) {
         // Two letters fit too much, unless the moms says which rate.
         if (rates[i] == null && _letters(n).length < 3) continue;
-        final s = 0.5 * TextPatterns.similarity(_letters(n), _letters(c.name)) + 0.5 * TextPatterns.similarity(_shape(n), _shape(c.name));
+        final s = 0.5 * TextPatterns.similarity(_letters(n), _letters(slot.name)) + 0.5 * TextPatterns.similarity(_shape(n), _shape(slot.name));
         if (s > best) best = s;
       }
       return best;
@@ -54,7 +68,7 @@ extension _NameSet on ZReportParser {
 
     // Every choice, best first by the sum of scores: for the best total with [ban] (a row
     // and its category) not allowed.
-    final table = [for (final i in todo) [for (final c in free) score(i, c)]];
+    final table = [for (final i in todo) [for (final s in slots) score(i, s)]];
     ({double sum, List<int> pick}) solve([(int, int)? ban]) {
       final memo = <(int, int), ({double sum, List<int> pick})>{};
       ({double sum, List<int> pick}) go(int k, int used) {
@@ -105,8 +119,8 @@ extension _NameSet on ZReportParser {
       final tableProves = fromTable && table[k][c] >= 0.5 && gap >= 0.2;
       // 2. "Tubuk": the same letters as Tobak, and as no other category.
       final shape = [for (final n in names[i]!) _shape(n)];
-      final sameShape = categories.where((x) => x.active && shape.contains(_shape(x.name))).toList();
-      final nameProves = _shape(cat.name).length >= 3 && sameShape.length == 1 && sameShape.single.id == cat.id;
+      final sameShape = {for (final s in slots) if (shape.contains(_shape(s.name))) s.cat.id};
+      final nameProves = _shape(slots[c].name).length >= 3 && sameShape.length == 1 && sameShape.single == cat.id;
       // 3. The account list.
       final listProves = rates[i] != null && entries.isNotEmpty && table[k][c] >= 0.6 && gap >= 0.2;
       final sure = adds && (tableProves || nameProves || listProves);
@@ -121,7 +135,9 @@ extension _NameSet on ZReportParser {
             ? l.warning
             : sure
             ? 'Namnet lästes otydligt. Av dina kategorier passar ${cat.name} bäst${tableProves || listProves ? ', och momsen på rapporten stämmer' : ''}. Kontrollera.'
-            : 'Liknar "${cat.name}". Kontrollera mot pappret.',
+            : slots[c].name == cat.name
+                ? 'Liknar "${cat.name}". Kontrollera mot pappret.'
+                : 'Liknar "${slots[c].name}", som räknas som ${cat.name}. Kontrollera mot pappret.',
       );
     }
     // One row and one category left over: that one is suggested.

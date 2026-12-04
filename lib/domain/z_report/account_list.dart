@@ -34,11 +34,19 @@ extension _AccountList on ZReportParser {
     final returned = good ? _afterReturns(rows, paid, total, {...printed.keys}) : null;
     if (!good || returned != null) {
       // A total printed at least twice (Periodens försäljning, Varor, Försäljningskvitton).
+      // Never the sales without moms ("Periodens försäljning exkl moms", the moms table's
+      // net sum), even when misread ("txAl Moms").
+      final withoutMoms = {
+        for (final r in rows)
+          if ((RegExp(r'm[ou]ms', caseSensitive: false).hasMatch(r.text) && !RegExp('inkl', caseSensitive: false).hasMatch(r.text)) ||
+              RegExp(r'^\W*ne[lt1i]{1,2}[oe0u]', caseSensitive: false).hasMatch(r.text))
+            for (final a in TextPatterns.amounts(r.text)) a.value
+      };
       final targets = <Money>[
         ...(returned == null ? paid : [returned]).where((p) => total == null || d.total.confidence != Confidence.high || returned != null),
         ?total,
         for (final e in (printed.entries.where((e) => e.value >= 2).toList()..sort((a, b) => b.key.compareTo(a.key))))
-          if (Money(e.key) != total && returned == null) Money(e.key),
+          if (Money(e.key) != total && returned == null && !withoutMoms.contains(Money(e.key))) Money(e.key),
       ];
       final entries = _accountEntries(rows);
       if (entries.length >= 2) {

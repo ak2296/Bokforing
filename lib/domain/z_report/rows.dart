@@ -9,7 +9,7 @@ extension _Rows on ZReportParser {
   /// accepted.
   String? _evening(List<TextRow> rows, int titleRow, bool Function(String) plausible) {
     if (titleRow < 0) return null;
-    final re = RegExp(r'(?<!\d)(20\d\d)\s?[-./ ]\s?(\d\d)\s?[-./ ]\s?(\d\d)\s+(\d\d)\s?[:.]\s?\(?(\d\d)');
+    final re = RegExp(r'(?<!\d)(20\d\d)\s?[-./ ]\s?(\d\d)\s?[-./ ]\s?(\d\d)\s+(\d\d)\s?[:.]?\s?\(?([\dOoCcG]\d)');
     final stamps = <(DateTime, String)>[];
     for (final r in rows.skip(titleRow).take(6)) {
       // "Utskriven" and "Tid" are when it was printed.
@@ -17,7 +17,7 @@ extension _Rows on ZReportParser {
       for (final m in re.allMatches(r.text)) {
         final iso = '${m[1]}-${m[2]}-${m[3]}';
         final day = SwedishDates.parseIso(iso);
-        final h = int.parse(m[4]!), min = int.parse(m[5]!);
+        final h = int.parse(m[4]!), min = int.parse(m[5]!.replaceAll(RegExp('[OoCcG]'), '0'));
         if (day != null && plausible(iso) && h < 24 && min < 60) stamps.add((DateTime.utc(day.year, day.month, day.day, h, min), iso));
       }
     }
@@ -30,7 +30,7 @@ extension _Rows on ZReportParser {
 
   ZReportDraft _parseRows(List<TextRow> ocrRows, {bool amountFirst = false}) {
     final rows = [
-      for (final r in ZReportParser._pairLabelsWithAmounts(ocrRows, amountFirst: amountFirst)) TextRow(ZReportParser._stripFooter(r.text), r.box, r.index)
+      for (final r in ZReportParser._pairLabelsWithAmounts(ocrRows, amountFirst: amountFirst)) TextRow(ZReportParser._letterDigits(ZReportParser._stripFooter(r.text)), r.box, r.index)
     ];
     final norm = [for (final r in rows) TextPatterns.normalize(r.text).replaceAll(RegExp(r'\bz\s*[-–]\s*rapport'), 'z-rapport')];
     final notes = <String>[];

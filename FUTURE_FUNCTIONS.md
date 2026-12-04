@@ -28,6 +28,12 @@ Built in the app only, with no running costs and no company needed.
 - **Open points.** Check the current official form and the band pairing; check that takeaway food really carries 6 % on the owner's Z-reports; decide whether to keep a PDF or Excel copy. No code written yet.
 - **Sources.** FoHMFS 2014:5 (folkhalsomyndigheten.se, `fohmfs-2014-5.pdf`) and Folkhälsomyndigheten's *Anvisning Restaurangrapport* (2020, published on municipal sites such as umea.se).
 
+### 17. Z-reports from the till's API
+- A user whose till service has an API enters their own key once (Settings); the app fetches the day's Z-report and opens the normal review. Nothing is saved until the user confirms.
+- One connection per till service. Onslip is the first to look at; whether its API gives Z-reports, and on what terms, is not checked.
+- The key can be stored encrypted on the phone if the service gives each user a key. A service that gives one secret to the developer needs a server of our own.
+- Sharing the till's PDF to Quee works today and stays as the way for all other tills.
+
 ## Open points on finished functions
 
 Built and in the app; these parts are still missing or untested on a phone.
