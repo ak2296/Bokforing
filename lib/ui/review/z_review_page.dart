@@ -19,6 +19,7 @@ import 'ai_assist.dart';
 import '../settings/activation_page.dart';
 import 'review_common.dart';
 import '../widgets/blur_overlay.dart';
+import '../harvest.dart'; // HARVEST
 
 /// One editable row: a line from the report (or a category for manual entry)
 /// and the category it counts towards. A null category means "not counted".
@@ -300,8 +301,9 @@ class _ZReviewPageState extends State<ZReviewPage> {
               meta: day.meta.copyWith(scanId: scanId),
             ));
       controller.dataChanged();
+      final extra = await harvestSavedLine(controller, day.businessDate); // HARVEST
       if (!mounted) return;
-      showSaved(context, date: day.businessDate);
+      showSaved(context, date: day.businessDate, extra: extra); // HARVEST: extra
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

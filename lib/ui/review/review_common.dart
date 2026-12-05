@@ -54,14 +54,14 @@ void showBlocked(BuildContext context, String message, GlobalKey field) {
 
 /// Says which month the document was filed under, since that is where it
 /// shows up in Försäljning, Utgifter and Rapporter (not always this month).
-void showSaved(BuildContext context, {required String date}) {
+void showSaved(BuildContext context, {required String date, String extra = ''}) {
   final messenger = ScaffoldMessenger.of(context);
   Navigator.of(context).popUntil((r) => r.isFirst);
   final d = SwedishDates.parseIso(date);
   final month = d == null ? '' : ' under ${SwedishDates.months[d.month - 1]} ${d.year}';
   messenger.showSnackBar(SnackBar(
     duration: const Duration(seconds: 6),
-    content: Text('Registreringen har sparats$month.'),
+    content: Text('Registreringen har sparats$month.$extra'), // HARVEST: extra
   ));
 }
 

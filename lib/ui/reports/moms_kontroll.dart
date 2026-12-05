@@ -12,6 +12,7 @@ import '../../export/redovisar_package.dart';
 import '../../export/table_export.dart';
 import '../app_icons.dart';
 import '../export_actions.dart';
+import '../harvest.dart'; // HARVEST
 import '../theme.dart';
 import '../unpaid_page.dart';
 import '../widgets/common.dart';
@@ -82,6 +83,7 @@ class _MomsTabState extends State<MomsTab> {
           chips: [('Utgående moms', kr(out)), ('Ingående moms', kr(r.input))],
         ),
         const SizedBox(height: 12),
+        HarvestReadyMeter(months: period.months, from: period.from, to: period.to), // HARVEST
         Card(
           margin: EdgeInsets.zero,
           child: Padding(

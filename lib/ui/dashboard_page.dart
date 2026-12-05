@@ -78,7 +78,9 @@ class DashboardPage extends StatelessWidget {
               ),
             const _UpdateCard(),
             _RakningarPill(unpaid),
+            HarvestBillsCleared(unpaid.length), // HARVEST
             _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
+            HarvestYearReview(lastYear), // HARVEST
             const SizedBox(height: 8),
             _TrendPanel(months: months, weekdays: extras.weekdayAverages),
             Text('Beräknad moms. Ersätter inte momsdeklarationen.', style: t.bodySmall),
@@ -118,6 +120,7 @@ class DashboardPage extends StatelessWidget {
                 ),
               ),
             ),
+            HarvestYearReview(lastYear, folded: true), // HARVEST
             const SizedBox(height: 18),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text('Senaste registreringar', style: t.titleMedium),
@@ -294,7 +297,7 @@ class _RakningarPill extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Räkningar', style: t.labelLarge?.copyWith(color: text, fontWeight: FontWeight.w600)),
+                  Text('Att betala', style: t.labelLarge?.copyWith(color: text, fontWeight: FontWeight.w600)), // HARVEST: was 'Räkningar'
                   const SizedBox(width: 8),
                   Container(
                     constraints: const BoxConstraints(minWidth: 24, minHeight: 24),

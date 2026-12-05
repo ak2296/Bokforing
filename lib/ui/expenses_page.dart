@@ -11,6 +11,7 @@ import '../domain/money.dart';
 import 'app_icons.dart';
 import 'bank_match_page.dart';
 import 'bank_import_page.dart';
+import 'harvest.dart'; // HARVEST
 import 'incomplete_page.dart';
 import 'record_details.dart';
 import 'theme.dart';
@@ -394,8 +395,9 @@ class _UnpaidTileState extends State<_UnpaidTile> {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(children: [
-            IconTile(none ? AppIcons.checkCircle : AppIcons.payments,
-                background: color.withValues(alpha: 0.12), color: color),
+            none
+                ? const HarvestPaidTile() // HARVEST: was IconTile(AppIcons.checkCircle, ...)
+                : IconTile(AppIcons.payments, background: color.withValues(alpha: 0.12), color: color),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

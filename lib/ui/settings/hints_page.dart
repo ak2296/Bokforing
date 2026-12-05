@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_controller.dart';
 import '../app_icons.dart';
+import '../harvest.dart'; // HARVEST
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -35,6 +36,7 @@ class HintsPage extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                HarvestLearned(hints.length + rows.length), // HARVEST
                 if (hints.isNotEmpty)
                   Text('Appen läser fältet efter de här orden på leverantörens dokument först. Ett värde som hittas så '
                       'markeras "Kontrollera".', style: t.bodySmall),

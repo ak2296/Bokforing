@@ -14,9 +14,15 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
-  ReleaseNote(33, '5 december 2026', 'En pumpa som växer', [
+  ReleaseNote(33, '5 december 2026', 'En pumpa som växer, och mer', [
     ('Översikt:', 'uppe till höger i det gröna kortet växer en pumpa under månaden. Den börjar som ett frö och blir större och mer orange för varje dag med Z-rapport. Stängda dagar räknas inte. Tryck på pumpan för att se hur många dagar som är klara.'),
     ('Månaden klar:', 'har varje öppen dag förra månaden en Z-rapport får du veta det en gång, med månadens försäljning.'),
+    ('Dagar i rad:', 'under pumpan står hur många öppna dagar i rad som har Z-rapport. Stängda dagar bryter inte raden.'),
+    ('Efter sparad Z-rapport:', 'meddelandet säger hur många av månadens öppna dagar som är klara.'),
+    ('Klar för Skatteverket:', 'under Rapporter → Moms visar en mätare vad som är klart inför momsen: perioden slut, Z-rapport för alla öppna dagar, rapporter som stämmer och ifyllda fakturor.'),
+    ('Räkningar:', 'knappen heter nu Att betala. När den sista är betald står det kort Inga räkningar väntar, och under Utgifter visar kortet Inga obetalda fakturor en mogen pumpa.'),
+    ('Året i korthet:', 'i januari visar Översikt förra året: bästa månad, starkaste veckodag, antal dokument och hur många timmar du minst har sparat. Stänger du kortet ligger det en vecka till under Jämför år, och fälls ut när du trycker.'),
+    ('Inlärda fält:', 'överst står hur mycket Quee har lärt sig av dina rättningar.'),
   ]),
   ReleaseNote(32, '5 december 2026', 'Ny ikon, ny skanna-knapp och moms i Översikt', [
     ('Skanna:', 'knappen längst ner på Skanna-sidan har fått en ny form, med en orange ikon och ett ljus som långsamt går runt kanten. Har du stängt av animationer i telefonen står ljuset still.'),
