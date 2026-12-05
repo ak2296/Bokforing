@@ -14,6 +14,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/reports.dart';
 import 'app_icons.dart';
+import 'harvest.dart'; // HARVEST
 import 'history_page.dart';
 import 'incomplete_page.dart';
 import 'record_details.dart';
@@ -344,7 +345,8 @@ class _MonthHero extends StatelessWidget {
             colors: dark ? const [Color(0xFF2A8F6D), Color(0xFF1B6650)] : const [Color(0xFF0B6B4E), Color(0xFF084D38)],
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Stack(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Resultat före skatt, $title', style: t.bodySmall?.copyWith(color: soft)),
           const SizedBox(height: 4),
           FittedBox(
@@ -378,6 +380,8 @@ class _MonthHero extends StatelessWidget {
               Text('$documents dokument${vat.isNegative ? ' · tillbaka' : ''}', style: t.bodySmall?.copyWith(color: soft)),
             ]),
           ),
+          ]),
+          const Positioned(top: 0, right: 0, child: HarvestPumpkin()), // HARVEST
         ]),
       ),
     );

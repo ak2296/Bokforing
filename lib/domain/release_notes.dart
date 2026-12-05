@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(33, '5 december 2026', 'En pumpa som växer', [
+    ('Översikt:', 'uppe till höger i det gröna kortet växer en pumpa under månaden. Den börjar som ett frö och blir större och mer orange för varje dag med Z-rapport. Stängda dagar räknas inte. Tryck på pumpan för att se hur många dagar som är klara.'),
+    ('Månaden klar:', 'har varje öppen dag förra månaden en Z-rapport får du veta det en gång, med månadens försäljning.'),
+  ]),
   ReleaseNote(32, '5 december 2026', 'Ny ikon, ny skanna-knapp och moms i Översikt', [
     ('Skanna:', 'knappen längst ner på Skanna-sidan har fått en ny form, med en orange ikon och ett ljus som långsamt går runt kanten. Har du stängt av animationer i telefonen står ljuset still.'),
     ('Ny ikon:', 'appikonen har fått renare former och en mörkare orange ring, och Q:ets svans är nu en pumpaskaft. Quee betyder pumpa.'),
