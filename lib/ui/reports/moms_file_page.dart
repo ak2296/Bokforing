@@ -16,6 +16,7 @@ import '../../domain/money.dart';
 import '../../domain/report_period.dart';
 import '../../export/moms_xml.dart';
 import '../app_icons.dart';
+import '../harvest.dart'; // HARVEST
 import '../settings/settings_page.dart';
 import '../theme.dart';
 import 'report_hero.dart';
@@ -95,7 +96,8 @@ class _MomsFilePageState extends State<MomsFilePage> {
   Future<void> _save(VatReturn r) => _run(() async {
         final saved = await FilePicker.saveFile(dialogTitle: 'Spara momsfil', fileName: r.fileName, bytes: r.toBytes());
         if (saved != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Momsfilen har sparats. Lämna in den hos Skatteverket.')));
+          // HARVEST: was a SnackBar 'Momsfilen har sparats. Lämna in den hos Skatteverket.'
+          showHarvestDone(context, HarvestDone.coins, title: 'Momsfilen är sparad', text: 'Lämna in den hos Skatteverket, under Deklarera via fil.');
         }
       });
 
@@ -103,7 +105,11 @@ class _MomsFilePageState extends State<MomsFilePage> {
         final dir = await getTemporaryDirectory();
         final file = File(p.join(dir.path, r.fileName));
         await file.writeAsBytes(r.toBytes(), flush: true);
-        await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'application/xml')], subject: 'Momsfil ${widget.period.title}'));
+        final shared = await SharePlus.instance
+            .share(ShareParams(files: [XFile(file.path, mimeType: 'application/xml')], subject: 'Momsfil ${widget.period.title}'));
+        if (shared.status == ShareResultStatus.success && mounted) {
+          showHarvestDone(context, HarvestDone.coins, title: 'Momsfilen är delad', text: 'Lämna in den hos Skatteverket, under Deklarera via fil.'); // HARVEST
+        }
       });
 
   @override

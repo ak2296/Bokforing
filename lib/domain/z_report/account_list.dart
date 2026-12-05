@@ -26,7 +26,8 @@ extension _AccountList on ZReportParser {
       }
     }
     final total = d.total.value;
-    final good = total != null && ZReportParser._adds(d, d) && d.lines.isNotEmpty;
+    // Rows without a name add up too, but the account list can name them.
+    final good = total != null && ZReportParser._adds(d, d) && d.lines.isNotEmpty && ZReportParser._doubts(d) < 2;
     var out = d;
     final paid = _paidTargets(d, rows);
     // Sales receipts before returns add up too, but what was paid, after returns, is the
@@ -48,8 +49,10 @@ extension _AccountList on ZReportParser {
         for (final e in (printed.entries.where((e) => e.value >= 2).toList()..sort((a, b) => b.key.compareTo(a.key))))
           if (Money(e.key) != total && returned == null && !withoutMoms.contains(Money(e.key))) Money(e.key),
       ];
-      final entries = _accountEntries(rows);
-      if (entries.length >= 2) {
+      // Moms rows whose sales row was lost come in only when the rows alone do not solve.
+      search:
+      for (final entries in [_accountEntries(rows), _accountEntries(rows, orphans: true)]) {
+        if (entries.length < 2) continue;
         for (final t in targets) {
           final amounts = _solveAccounts(entries, t, {for (final k in printed.keys) k});
           if (amounts == null) continue;
@@ -67,7 +70,7 @@ extension _AccountList on ZReportParser {
             cash: d.cash,
             unlabelled: 0,
           );
-          break;
+          break search;
         }
       }
     }
@@ -167,18 +170,33 @@ extension _AccountList on ZReportParser {
 
   /// The account rows as (name, net, moms): sales accounts 15xxxx paired with moms accounts
   /// 17xxxx by their last two digits, or by name when the digits were misread.
-  List<({String name, String vatName, Money? net, Money? vat, VatRate? rate})> _accountEntries(List<TextRow> rows) {
+  List<({String name, String vatName, Money? net, Money? vat, VatRate? rate})> _accountEntries(List<TextRow> rows, {bool orphans = false}) {
     const digit = {'O': '0', 'o': '0', 'C': '0', 'c': '0', 'G': '0', 'D': '0', 'e': '0', 'E': '0', 'I': '1', 'l': '1', 'J': '1', '|': '1'};
     final sales = <({String key, String name, Money value})>[];
     final vats = <({String key, String name, Money value})>[];
     for (var i = 0; i < rows.length; i++) {
       final r = rows[i];
       final m = RegExp(r'^\W{0,2}([0-9IlJ|][0-9OoCcDGeEIlJ|]{5})\.?\s+(.*)$').firstMatch(r.text.trim());
-      if (m == null) continue;
-      final number = m[1]!.split('').map((c) => digit[c] ?? c).join();
-      var rest = m[2]!;
-      // "160004 Fösäljning": a 5 read as a 6.
-      final kind = number.startsWith('16') && ZReportParser._accountName(rest) != rest.trim() ? '15' : number.substring(0, 2);
+      String number, rest, kind;
+      if (m != null) {
+        number = m[1]!.split('').map((c) => digit[c] ?? c).join();
+        rest = m[2]!;
+        // "160004 Fösäljning": a 5 read as a 6.
+        kind = number.startsWith('16') && ZReportParser._accountName(rest) != rest.trim() ? '15' : number.substring(0, 2);
+      } else {
+        // The left edge cut off in the photo: "b0005 Forsljning bpr11", "u08 Mu:s Totuk".
+        // The word after the number says sales or moms; the last two figures pair them.
+        final cut = RegExp(r'^\W{0,2}([0-9A-Za-z]{3,5})\s+(.*)$').firstMatch(r.text.trim());
+        if (cut == null || !RegExp(r'\d').hasMatch(cut[1]!)) continue;
+        rest = cut[2]!.replaceFirst(RegExp(r'(?<=\s)[il|](?=\s\d{3}[,.]\d\d)'), '1');
+        final first = ZReportParser._fold(rest.split(RegExp(r'\s+')).first.toLowerCase()).replaceAll(RegExp('[^a-z]'), '');
+        final isVat = first.length >= 3 && TextPatterns.similarity(first, 'moms') >= 0.5;
+        final words = rest.trim().split(RegExp(r'\s+')).length;
+        if (!isVat && ZReportParser._accountName(rest).split(' ').length >= words) continue;
+        final tail = cut[1]!.substring(cut[1]!.length - 2).split('').map((c) => digit[c] ?? c).join();
+        number = '0000${RegExp(r'^\d\d$').hasMatch(tail) ? tail : 'x$i'}';
+        kind = isVat ? '17' : '15';
+      }
       if (kind != '15' && kind != '17') continue;
       // The amount on the line below its account.
       if (!TextPatterns.amounts(rest).any((a) => a.hasDecimals) && i + 1 < rows.length &&
@@ -224,6 +242,14 @@ extension _AccountList on ZReportParser {
       final m = _accountMatch(sl.name, vatName);
       final rate = m.categoryId == null ? null : categories.firstWhere((c) => c.id == m.categoryId).vat;
       out.add((name: sl.name, vatName: vatName, net: sl.value, vat: i == null ? null : vats[i].value, rate: rate));
+    }
+    if (orphans) {
+      for (var k = 0; k < vats.length; k++) {
+        if (usedVat.contains(k)) continue;
+        final m = _accountMatch(vats[k].name, '');
+        final rate = m.categoryId == null ? null : categories.firstWhere((c) => c.id == m.categoryId).vat;
+        out.add((name: vats[k].name, vatName: vats[k].name, net: null, vat: vats[k].value, rate: rate));
+      }
     }
     return out;
   }
@@ -323,7 +349,27 @@ extension _AccountList on ZReportParser {
   /// the sales section with the same amount.
   ZLine _accountLine(({String name, String vatName, Money? net, Money? vat, VatRate? rate}) e, Money amount, List<ZLine> read) {
     const warning = 'Beloppet kommer från bokföringsunderlaget. Kontrollera mot pappret.';
-    final m = _accountMatch(e.name, e.vatName);
+    var m = _accountMatch(e.name, e.vatName);
+    if (m.categoryId == null) {
+      // "Totuk", "sp1l": among the categories at the moms the figures give, the one the
+      // name is clearly closest to.
+      final vat = e.vat;
+      final rates = {
+        ?e.rate,
+        if (vat != null)
+          for (final r in const [VatRate.twentyFive, VatRate.twelve, VatRate.six])
+            if ((vat.ore + vat.ore * 10000 / r.basisPoints - amount.ore).abs() <= 200) r,
+      };
+      String letters(String s) => ZReportParser._fold(s.toLowerCase().replaceAll('1', 'i')).replaceAll(RegExp('[^a-z]'), '');
+      final scored = [
+        for (final c in categories)
+          if (c.active && c.id != null && rates.contains(c.vat))
+            (c, [e.name, e.vatName].map((n) => TextPatterns.similarity(letters(n), letters(c.name))).reduce(math.max)),
+      ]..sort((a, b) => b.$2.compareTo(a.$2));
+      if (rates.length == 1 && scored.isNotEmpty && scored.first.$2 >= 0.5 && (scored.length == 1 || scored.first.$2 - scored[1].$2 >= 0.15)) {
+        m = (categoryId: scored.first.$1.id, suggested: null, match: MatchKind.possible, warning: null);
+      }
+    }
     // The account's own name first: a sales section read a line off pairs names wrongly.
     final same = read.where((l) => l.amount == amount && l.categoryId != null).firstOrNull;
     if (m.categoryId == null && same != null) {

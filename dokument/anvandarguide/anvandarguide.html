@@ -324,17 +324,17 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
     <div>
       <p class="lead">Längst ner finns fem flikar. Kugghjulet uppe till höger öppnar Inställningar.</p>
       <table class="t">
-        <tr><td><b>Översikt</b></td><td>Månadens resultat med beräknad moms längst ner i det gröna kortet (ett minus betyder att du får tillbaka), ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Räkningar och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange.</td></tr>
-        <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag.</td></tr>
+        <tr><td><b>Översikt</b></td><td>Månadens resultat med beräknad moms längst ner i det gröna kortet (ett minus betyder att du får tillbaka), ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Att betala och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange. I januari visar ett kort förra året i korthet.</td></tr>
+        <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag. Prickarna uppe till höger i det gröna kortet är månadens dagar: orange prick har Z-rapport, ring saknar, streck är stängd.</td></tr>
         <tr><td><b>Skanna</b></td><td>Den gröna knappen i mitten. Här börjar allt nytt.</td></tr>
-        <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och vad som återstår att betala.</td></tr>
+        <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och kortet <b>Att betala</b> under det gröna kortet.</td></tr>
         <tr><td><b>Rapporter</b></td><td>Fem delar överst: <b>Kontroll</b>, <b>Period</b> (Månad och År), <b>Moms</b>, <b>Bokslut</b> och <b>Redovisning</b>. Rapporterna går att få som PDF, Excel eller utskrift.</td></tr>
       </table>
-      <div class="tip"><b>Svep åt sidan</b> för att byta flik (utom Skanna). Första gången visar appen en rundtur; den kan visas igen under Inställningar → Mer. Knappen Räkningar är gul och blir röd när en faktura har förfallit.</div>
+      <div class="tip"><b>Svep åt sidan</b> för att byta flik (utom Skanna). Första gången visar appen en rundtur; den kan visas igen under Inställningar → Mer. Knappen Att betala är gul och blir röd när en faktura har förfallit.</div>
     </div>
     <div class="shot">
       <div class="phone small"><div class="screen"><div class="bar"><span>09:41</span><span>●●●</span></div><div class="apphead"><div>DIN RESTAURANG<small>November 2026</small></div><div class="hr"><span class="cl">&#9679;</span><span class="cl">&#9729;</span><div class="gear"></div></div></div><div class="body">
-  <div class="rkrow"><span class="rk">Räkningar <b>3</b></span></div>
+  <div class="rkrow"><span class="rk">Att betala <b>3</b></span></div>
   <div class="hero"><div>Resultat före skatt</div><div class="big2">−32 867 kr</div><div class="mu2">Exkl. moms</div>
     <div class="stats"><div>Försäljning<b>42 460</b></div><div>Utgifter<b>75 327</b></div></div>
     <div style="margin-top:1.6mm;background:rgba(255,255,255,.12);border-radius:2mm;padding:1.2mm 1.8mm"><div style="display:flex;justify-content:space-between;align-items:baseline;color:#fff"><span>Moms (beräknad)</span><b>2 492 kr</b></div><div class="mu2">38 dokument</div></div></div>
@@ -345,7 +345,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
       <span class="num" style="left:20mm;top:84mm">3</span>
     </div>
   </div>
-  <p style="font-size:8.4pt;color:var(--muted)"><span class="num">1</span>Månadens resultat &nbsp; <span class="num">2</span>Räkningar &nbsp; <span class="num">3</span>Skanna</p>
+  <p style="font-size:8.4pt;color:var(--muted)"><span class="num">1</span>Månadens resultat &nbsp; <span class="num">2</span>Att betala &nbsp; <span class="num">3</span>Skanna</p>
   <div class="folio"><span>Appens flikar</span><span>5</span></div>
 </section>
 
@@ -565,7 +565,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
     <div>
       <table class="t">
         <tr><td style="width:17mm"><b>Period</b></td><td>Överst väljer du <b>Månad</b> eller <b>År</b>. Månad har en rad per dag, sedan Resultat och moms. Under stora rutan står en rad med <b>Kontant kvar</b>, <b>Bank / kort netto</b> och <b>Z mot bank</b>, och kortet <b>Kassa denna månad</b> visar kontant och kort in och ut. Det är netto, inte saldo. År visar varje månad och diagram; tryck på en månad för att öppna den. Grön och blå.</td></tr>
-        <tr><td><b>Moms</b></td><td>Moms att betala för perioden, per sats, knappen <b>Momsfil till Skatteverket</b>, <b>Egna uppgifter</b> och Momsunderlag. Violett flik.</td></tr>
+        <tr><td><b>Moms</b></td><td>Moms att betala för perioden, per sats, knappen <b>Momsfil till Skatteverket</b>, <b>Egna uppgifter</b> och Momsunderlag. Mätaren <b>Klar för Skatteverket</b> visar vad som saknas innan du lämnar momsen. Violett flik.</td></tr>
         <tr><td><b>Kontroll</b></td><td>Allt du bör se över före du lämnar något till redovisaren, i en lista: Z-rapporter som saknas eller skiljer sig, fakturor att fylla i, förfallna fakturor och Z-rapporter mot bank. Grön: klart. Gul: något saknas, till exempel en Z-rapport eller bankfil. Lila: fyll i. Röd: något stämmer inte. Tryck på en rad för att öppna den. Bärnstensfärgad flik.</td></tr>
         <tr><td><b>Bokslut</b></td><td>Två delar, som du väljer överst: <b>Resultat</b> (orange) med diagram från intäkter till resultat, sedan intäkter, kostnader per typ och resultat, utan moms, och en lila ruta med fakturor att rätta. <b>Balans</b> (grågrön) visar balansräkningen som utkast: tillgångar till vänster i summan, eget kapital och skulder därunder, och en etikett som säger att den balanserar. Balans kräver att du lagt in ingående balanser.</td></tr>
         <tr><td><b>Redovisning</b></td><td>Allt för din redovisare på ett ställe, i den ordning du använder det: den stora knappen <b>Redovisarpaket</b>, <b>SIE-fil</b> och förhandsvisning, <b>Bokföringsrapporter</b> (Månadsrapport eller Årsrapport, Momsunderlag, Verifikationslista, Huvudbok, Saldobalans och Resultaträkning (BAS)) och <b>Balansunderlag</b> (Balansräkning, Avskrivningsplan och Lånplan) med länk till Ingående balanser. Petrolfärgad flik.</td></tr>
@@ -591,7 +591,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
       <p>Under Inställningar → Företag lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
       <p><b>Tillgångar</b> (det företaget äger):</p>
       <ul>
-        <li><b>Bankkonto:</b> pengarna på företagets bankkonto den dagen.</li>
+        <li><b>Bankkonto:</b> pengarna på företagets bankkonto den dagen. Tryck <span class="kbd">Hämta från bankfil</span> och välj bankens CSV-fil, så fylls saldot i. Filen sparas inte.</li>
         <li><b>Kassa:</b> kontanter i kassan eller kassaskåpet.</li>
         <li><b>Inventarier och utrustning:</b> saker du köpt för att använda i flera år, till exempel ugn, kaffemaskin, möbler eller dator.</li>
         <li><b>Varulager:</b> varor eller råvaror du har kvar för att sälja eller använda, värderade den dagen.</li>
@@ -704,7 +704,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
   </ol>
   <h2>Varje vecka</h2>
   <ul>
-    <li>Titta på knappen <b>Räkningar</b> på Översikt (siffran är antal obetalda; gul, röd när en faktura har förfallit) och betala före förfallodagen.</li>
+    <li>Titta på knappen <b>Att betala</b> på Översikt (siffran är antal obetalda; gul, röd när en faktura har förfallit) och betala före förfallodagen.</li>
     <li>Betalat? Tryck <span class="kbd">Matcha betalningar från bankfil</span> på Utgifter, så markeras fakturorna som betalda. <b>Z mot bank</b> på Försäljning visar om kortpengarna har kommit in.</li>
   </ul>
   <h2>Varje månad</h2>

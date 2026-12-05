@@ -83,7 +83,7 @@ class _MomsTabState extends State<MomsTab> {
           chips: [('Utgående moms', kr(out)), ('Ingående moms', kr(r.input))],
         ),
         const SizedBox(height: 12),
-        HarvestReadyMeter(months: period.months, from: period.from, to: period.to), // HARVEST
+        HarvestReadyMeter(months: period.months, from: period.from, to: period.to, title: period.title), // HARVEST
         Card(
           margin: EdgeInsets.zero,
           child: Padding(

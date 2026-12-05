@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_controller.dart';
 import '../../data/balances_store.dart';
 import '../../domain/balances.dart';
+import '../../domain/bank_statement.dart';
 import '../../domain/dates.dart';
 import '../../domain/money.dart';
 import '../app_icons.dart';
@@ -225,6 +229,7 @@ class _EntrySheetState extends State<_EntrySheet> {
   late final _months = TextEditingController(text: widget.entry?.monthsLeft?.toString() ?? '');
   late final _rate = TextEditingController(text: widget.entry?.ratePercent?.toString().replaceAll('.', ',') ?? '');
   String? _error;
+  String? _fileNote;
 
   @override
   void dispose() {
@@ -232,6 +237,36 @@ class _EntrySheetState extends State<_EntrySheet> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// The bank's balance on the balance date, from the Saldo column of the bank's CSV
+  /// file. The file is read and forgotten; the owner checks the figure and saves.
+  Future<void> _fromFile() async {
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+    final path = picked.firstOrNull?.path;
+    if (path == null || !mounted) return;
+    String note;
+    try {
+      final b = BankStatement.parse(await File(path).readAsBytes()).balanceOn(widget.date);
+      if (b == null) {
+        note = 'Filen har inget saldo. Skriv beloppet själv.';
+      } else {
+        _amount.text = (b.amount.ore / 100).toStringAsFixed(2).replaceAll('.', ',');
+        final late = DateTime.parse(b.day).difference(DateTime.parse(widget.date)).inDays > 7;
+        note = late
+            ? 'Saldo den ${SwedishDates.mediumDay(b.day)}, då filen börjar. Ta en fil från ${SwedishDates.mediumDay(widget.date)} för rätt belopp.'
+            : 'Saldo den ${SwedishDates.mediumDay(b.day)} enligt bankfilen. Kontrollera och spara.';
+      }
+    } on FormatException catch (e) {
+      note = e.message;
+    } catch (_) {
+      note = 'Filen gick inte att läsa.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _fileNote = note;
+      _error = null;
+    });
   }
 
   void _save() {
@@ -276,6 +311,11 @@ class _EntrySheetState extends State<_EntrySheet> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: 'Belopp den ${widget.date} (kr)', errorText: _error),
           ),
+          if (_kind == BalanceKind.bank) ...[
+            const SizedBox(height: 4),
+            TextButton.icon(onPressed: _fromFile, icon: const Icon(AppIcons.file, size: 18), label: const Text('Hämta från bankfil')),
+            if (_fileNote != null) Text(_fileNote!, style: Theme.of(context).textTheme.bodySmall),
+          ],
           if (_kind == BalanceKind.asset) ...[
             const SizedBox(height: 10),
             TextField(

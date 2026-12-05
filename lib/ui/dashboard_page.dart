@@ -79,6 +79,7 @@ class DashboardPage extends StatelessWidget {
             const _UpdateCard(),
             _RakningarPill(unpaid),
             HarvestBillsCleared(unpaid.length), // HARVEST
+            const HarvestMonthDone(), // HARVEST
             _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
             HarvestYearReview(lastYear), // HARVEST
             const SizedBox(height: 8),
@@ -348,8 +349,7 @@ class _MonthHero extends StatelessWidget {
             colors: dark ? const [Color(0xFF2A8F6D), Color(0xFF1B6650)] : const [Color(0xFF0B6B4E), Color(0xFF084D38)],
           ),
         ),
-        child: Stack(children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Resultat före skatt, $title', style: t.bodySmall?.copyWith(color: soft)),
           const SizedBox(height: 4),
           FittedBox(
@@ -383,8 +383,6 @@ class _MonthHero extends StatelessWidget {
               Text('$documents dokument${vat.isNegative ? ' · tillbaka' : ''}', style: t.bodySmall?.copyWith(color: soft)),
             ]),
           ),
-          ]),
-          const Positioned(top: 0, right: 0, child: HarvestPumpkin()), // HARVEST
         ]),
       ),
     );
@@ -456,7 +454,7 @@ class _TrendPanelState extends State<_TrendPanel> {
     return _Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(_weekdays ? 'Snitt försäljning per veckodag (kr), senaste 12 veckorna' : 'Försäljning och utgifter', style: t.bodySmall)),
+          Expanded(child: Text(_weekdays ? 'Snitt försäljning per veckodag (kr), senaste 12 veckorna' : 'Försäljning & utgifter', style: t.bodySmall)),
           SegmentedButton<bool>(
             showSelectedIcon: false,
             style: const ButtonStyle(visualDensity: VisualDensity.compact),

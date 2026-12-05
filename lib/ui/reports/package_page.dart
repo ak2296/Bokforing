@@ -16,6 +16,7 @@ import '../../data/accounting_settings.dart';
 import '../../domain/report_period.dart';
 import '../../export/redovisar_package.dart';
 import '../app_icons.dart';
+import '../harvest.dart'; // HARVEST
 import '../record_details.dart';
 import '../review/invoice_review_page.dart';
 import '../settings/accounting_page.dart';
@@ -159,7 +160,9 @@ class _PackagePageState extends State<PackagePage> {
         final bytes = await zipPackage(d, readme: packageReadme(d, message: _message(d)));
         final saved = await FilePicker.saveFile(dialogTitle: 'Spara redovisarpaket', fileName: '${d.folderName}.zip', bytes: bytes);
         if (saved != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Paketet har sparats som en ZIP-fil med en mapp i.')));
+          // HARVEST: was a SnackBar 'Paketet har sparats som en ZIP-fil med en mapp i.'
+          await showHarvestDone(context, HarvestDone.parcel,
+              title: 'Paketet är sparat', text: 'En ZIP-fil med en mapp i. Skicka den till din redovisare.');
         }
       });
 
@@ -187,7 +190,10 @@ class _PackagePageState extends State<PackagePage> {
         final subject = 'Underlag ${d.period.title}, $company';
         final body = _message(d);
         if (!_acc.hasAccountantEmail) {
-          await SharePlus.instance.share(ShareParams(files: [for (final f in paths) XFile(f)], subject: subject, text: body));
+          final shared = await SharePlus.instance.share(ShareParams(files: [for (final f in paths) XFile(f)], subject: subject, text: body));
+          if (shared.status == ShareResultStatus.success && mounted) {
+            await showHarvestDone(context, HarvestDone.parcel, title: 'Paketet är skickat', text: 'Underlaget för ${d.period.title} är på väg till din redovisare.'); // HARVEST
+          }
           return;
         }
         try {
@@ -200,6 +206,9 @@ class _PackagePageState extends State<PackagePage> {
         } catch (_) {
           // No mail app: the share menu still lists the apps that can send the files.
           await SharePlus.instance.share(ShareParams(files: [for (final f in paths) XFile(f)], subject: subject, text: body));
+        }
+        if (mounted) {
+          await showHarvestDone(context, HarvestDone.parcel, title: 'Paketet ligger i mejlet', text: 'Skicka mejlet till din redovisare om du inte redan har gjort det.'); // HARVEST
         }
         if (mounted && _acc.hasAccountantPhone) await _askSms(d);
       });

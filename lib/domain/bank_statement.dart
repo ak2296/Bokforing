@@ -111,6 +111,20 @@ class BankStatement {
     return BankStatement(rows, warnings);
   }
 
+  /// What the account held when [isoDate] began, from the Saldo column: the saldo after
+  /// the last row before that day, or, when the file starts on or after it, the saldo
+  /// before the file's first row. [day] is the day the figure is valid on, later than
+  /// [isoDate] when the file starts late. Null when the file has no saldo.
+  ({String day, Money amount})? balanceOn(String isoDate) {
+    if (rows.isEmpty || rows.any((r) => r.balance == null)) return null;
+    final oldestFirst = rows.first.date.compareTo(rows.last.date) <= 0;
+    final chrono = oldestFirst ? rows : rows.reversed.toList();
+    final before = chrono.where((r) => r.date.compareTo(isoDate) < 0).lastOrNull;
+    if (before != null) return (day: isoDate, amount: before.balance!);
+    final first = chrono.first;
+    return (day: first.date, amount: first.balance! - first.amount);
+  }
+
   static String _fold(String s) => s.replaceAll('å', 'a').replaceAll('ä', 'a').replaceAll('ö', 'o');
 
   /// UTF-8 when the bytes are valid UTF-8, otherwise Windows-1252, which

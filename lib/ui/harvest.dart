@@ -7,36 +7,28 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/reports.dart';
 import 'app_icons.dart';
+import 'incomplete_page.dart';
 import 'theme.dart';
 import 'widgets/blur_overlay.dart';
 
 // HARVEST: the small reward layer. Everything lives in this file. Other files use
 // it only on lines marked "HARVEST":
-//   dashboard_page.dart    the pumpkin in the month hero, the "no bills waiting" note,
+//   dashboard_page.dart    the month-done check, the "no bills waiting" note,
 //                          the year in review (and
 //                          its fold-out under Jämför år), and the bills pill label
-//   expenses_page.dart     the pumpkin icon when there is nothing left to pay
+//   sales_page.dart        the day dots in the hero corner (via SummaryHero.corner)
+//   unpaid_page.dart       the badge when there is nothing left to pay
 //   moms_kontroll.dart     the "Klar för Skatteverket" meter on the Moms tab
+//   moms_file_page.dart    the coins dialog after the moms file is saved or shared
+//   result_view.dart       the folder dialog after the SIE file is saved or shared
+//   package_page.dart      the parcel dialog after the Redovisarpaket is saved or sent
 //   z_review_page.dart     the month's progress in the message after saving
 //   review_common.dart     the extra text parameter of showSaved
 //   hints_page.dart        the "learned" line at the top of Inlärda fält
 // To remove it all: undo those lines, delete this file and test/harvest_test.dart.
 
-/// How far the month has come: days with a Z-report against the open days of
-/// the whole month (closed weekdays and dates left out).
+/// The reckoning behind the reward layer.
 class HarvestProgress {
-  final int booked;
-  final int open;
-  const HarvestProgress(this.booked, this.open);
-
-  double get share => open == 0 ? 0 : (booked / open).clamp(0, 1).toDouble();
-
-  static HarvestProgress of(int year, int month, Set<String> scanned, ClosedDays closed) {
-    final c = ZCoverage.of(
-        year: year, month: month, today: DateTime(year, month + 1, 0), scannedDates: scanned, closed: closed);
-    return HarvestProgress(c.scanned, c.days);
-  }
-
   /// True when every open day of a month that has passed has a Z-report.
   static bool monthDone(int year, int month, Set<String> scanned, ClosedDays closed, DateTime today) {
     if (DateTime(year, month + 1).isAfter(today)) return false;
@@ -90,100 +82,180 @@ Future<String> harvestSavedLine(AppController c, String date) async {
   try {
     final key = SwedishDates.monthKey(d.year, d.month);
     final days = await c.repo.dailySalesBetween('$key-01', '$key-31');
-    final p = HarvestProgress.of(d.year, d.month, {for (final s in days) s.businessDate}, await c.repo.closedDays());
-    return p.open == 0 ? '' : ' ${p.booked} av ${p.open} öppna dagar klara.';
+    // Up to today in the current month, the whole month for one that has passed.
+    final p = ZCoverage.of(
+        year: d.year, month: d.month, today: DateTime.now(), scannedDates: {for (final s in days) s.businessDate}, closed: await c.repo.closedDays());
+    return p.days == 0 ? '' : ' ${p.scanned} av ${p.days} öppna dagar hittills har Z-rapport.';
   } on Object {
     return '';
   }
 }
 
-/// A pumpkin in the corner of the month hero: a seed at the start of the
-/// month, a small pale pumpkin that grows and takes colour as days are booked.
-/// Under it, the run of days in a row once it is two or more.
-class HarvestPumpkin extends StatefulWidget {
-  const HarvestPumpkin({super.key});
+/// Nothing on screen: on the overview it checks once whether last month is
+/// complete, and if so says it once (see [showHarvestMonthDone]).
+class HarvestMonthDone extends StatefulWidget {
+  const HarvestMonthDone({super.key});
 
   @override
-  State<HarvestPumpkin> createState() => _HarvestPumpkinState();
+  State<HarvestMonthDone> createState() => _HarvestMonthDoneState();
 }
 
-class _HarvestPumpkinState extends State<HarvestPumpkin> {
+class _HarvestMonthDoneState extends State<HarvestMonthDone> {
   static const _shownKey = 'harvest_month_done_shown';
-  Future<(HarvestProgress, int)>? _future;
-  int? _revision;
-  bool _asked = false;
 
-  Future<(HarvestProgress, int)> _load(AppController c) async {
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final c = AppScope.read(context);
     final now = DateTime.now();
     final prev = DateTime(now.year, now.month - 1);
+    final key = SwedishDates.monthKey(prev.year, prev.month);
+    if (await c.repo.setting(_shownKey) == key) return;
     final closed = await c.repo.closedDays();
-    final days = await c.repo.dailySalesBetween(
-        SwedishDates.iso(DateTime(now.year, now.month, now.day - 62)), '${SwedishDates.monthKey(now.year, now.month)}-31');
+    final days = await c.repo.dailySalesBetween('$key-01', '$key-31');
     final scanned = {for (final d in days) d.businessDate};
-    if (!_asked) {
-      _asked = true;
-      final key = SwedishDates.monthKey(prev.year, prev.month);
-      if (HarvestProgress.monthDone(prev.year, prev.month, scanned, closed, now) &&
-          await c.repo.setting(_shownKey) != key) {
-        await c.repo.setSetting(_shownKey, key);
-        var total = Money.zero;
-        for (final d in days) {
-          if (d.businessDate.startsWith(key)) total += d.detailedTotal;
-        }
-        final count = scanned.where((s) => s.startsWith(key)).length;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) showHarvestMonthDone(context, SwedishDates.monthTitle(prev.year, prev.month), count, total);
-        });
-      }
-    }
-    return (HarvestProgress.of(now.year, now.month, scanned, closed), HarvestProgress.streak(scanned, closed, now));
+    if (!HarvestProgress.monthDone(prev.year, prev.month, scanned, closed, now)) return;
+    await c.repo.setSetting(_shownKey, key);
+    final total = Money.sum(days.map((d) => d.detailedTotal));
+    if (mounted) showHarvestMonthDone(context, SwedishDates.monthTitle(prev.year, prev.month), scanned.length, total);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = AppScope.of(context);
-    if (_future == null || _revision != c.revision) {
-      _revision = c.revision;
-      _future = _load(c);
-    }
-    return FutureBuilder<(HarvestProgress, int)>(
-      future: _future,
-      builder: (context, snap) {
-        final data = snap.data;
-        if (data == null) return const SizedBox(width: 44, height: 44);
-        return HarvestPumpkinView(progress: data.$1, streak: data.$2);
-      },
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-class HarvestPumpkinView extends StatelessWidget {
-  final HarvestProgress progress;
-  final int streak;
-  const HarvestPumpkinView({super.key, required this.progress, required this.streak});
+/// The month's days as dots in the corner of the Försäljning hero: four rows
+/// of seven and a fifth for the rest. Filled pumpkin when the day has a
+/// Z-report, a ring when an open day before today has none, faint for days to
+/// come, a short dash for closed days. A tap says how far the month has come.
+class HarvestDays extends StatelessWidget {
+  final int year;
+  final int month;
+  final Set<String> scanned;
+  final ClosedDays closed;
+  final DateTime? today;
+  const HarvestDays({super.key, required this.year, required this.month, required this.scanned, required this.closed, this.today});
 
   @override
   Widget build(BuildContext context) {
-    final p = progress;
-    final text = '${p.booked} av ${p.open} öppna dagar bokförda${streak >= 2 ? ', $streak dagar i rad' : ''}';
-    return Tooltip(
-      message: text,
-      triggerMode: TooltipTriggerMode.tap,
-      child: Semantics(
-        label: 'Månadens skörd: $text',
-        excludeSemantics: true,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: 44, height: 44, child: CustomPaint(painter: HarvestPumpkinPainter(p.share))),
-          if (streak >= 2)
-            Text('$streak i rad',
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: Colors.white.withValues(alpha: 0.78), fontSize: 10.5)),
-        ]),
+    final now = today ?? DateTime.now();
+    final day0 = DateTime(now.year, now.month, now.day);
+    final last = DateTime(year, month + 1, 0).day;
+    final states = <HarvestDay>[
+      for (var d = 1; d <= last; d++)
+        () {
+          final date = DateTime(year, month, d);
+          if (scanned.contains(SwedishDates.iso(date))) return HarvestDay.booked;
+          if (closed.isClosed(date)) return HarvestDay.closed;
+          if (date.isAfter(day0)) return HarvestDay.future;
+          return date == day0 ? HarvestDay.today : HarvestDay.missing;
+        }(),
+    ];
+    final c = ZCoverage.of(year: year, month: month, today: now, scannedDates: scanned, closed: closed);
+    final current = year == now.year && month == now.month;
+    final streak = current ? HarvestProgress.streak(scanned, closed, now) : 0;
+    final text = [
+      '${c.scanned} av ${c.days} öppna dagar${current ? ' hittills' : ''} har Z-rapport',
+      if (streak >= 2) '$streak dagar i rad',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: text,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showHarvestNote(context, text),
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: CustomPaint(size: const Size(7 * 9 + 6 * 3.5, 5 * 9 + 4 * 3.5), painter: HarvestDaysPainter(states)),
+        ),
       ),
     );
   }
+}
+
+enum HarvestDay { booked, missing, today, future, closed }
+
+class HarvestDaysPainter extends CustomPainter {
+  final List<HarvestDay> days;
+  const HarvestDaysPainter(this.days);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const d = 9.0, gap = 3.5, r = d / 2;
+    final white = Colors.white;
+    for (final (i, s) in days.indexed) {
+      final c = Offset((i % 7) * (d + gap) + r, (i ~/ 7) * (d + gap) + r);
+      final p = Paint()..isAntiAlias = true;
+      switch (s) {
+        case HarvestDay.booked:
+          canvas.drawCircle(c, r, p..color = AppTheme.pumpkinLight);
+        case HarvestDay.missing:
+          canvas.drawCircle(c, r - 0.8, p
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = white.withValues(alpha: 0.6));
+        case HarvestDay.today:
+          canvas.drawCircle(c, r - 0.8, p
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = white);
+        case HarvestDay.future:
+          canvas.drawCircle(c, r, p..color = white.withValues(alpha: 0.16));
+        case HarvestDay.closed:
+          canvas.drawLine(c.translate(-r + 1.5, 0), c.translate(r - 1.5, 0), p
+            ..strokeWidth = 1.6
+            ..strokeCap = StrokeCap.round
+            ..color = white.withValues(alpha: 0.35));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(HarvestDaysPainter old) => old.days.length != days.length || !Iterable.generate(days.length).every((i) => old.days[i] == days[i]);
+}
+
+/// A small dark note at the top middle of the screen for three seconds.
+void showHarvestNote(BuildContext context, String text) {
+  final overlay = Overlay.of(context);
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (context) => Positioned(
+      top: MediaQuery.paddingOf(context).top + 12,
+      left: 24,
+      right: 24,
+      child: IgnorePointer(child: Center(child: HarvestNote(text))),
+    ),
+  );
+  overlay.insert(entry);
+  Future.delayed(const Duration(seconds: 3), () {
+    if (entry.mounted) entry.remove();
+  });
+}
+
+class HarvestNote extends StatelessWidget {
+  final String text;
+  const HarvestNote(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 180),
+        builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, -8 * (1 - v)), child: child)),
+        child: Material(
+          color: const Color(0xF0222B27),
+          elevation: 6,
+          shape: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+            child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+          ),
+        ),
+      );
 }
 
 /// Shown once, when every open day of last month has a Z-report.
@@ -216,7 +288,8 @@ class HarvestReadyMeter extends StatelessWidget {
   final List<(int, int)> months;
   final String from;
   final String to;
-  const HarvestReadyMeter({super.key, required this.months, required this.from, required this.to});
+  final String title;
+  const HarvestReadyMeter({super.key, required this.months, required this.from, required this.to, required this.title});
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<(String, bool)>>(
@@ -226,18 +299,31 @@ class HarvestReadyMeter extends StatelessWidget {
             months: months,
             to: to,
             sales: await c.repo.dailySalesBetween(from, to),
-            invoices: await c.repo.invoicesForReports(from, to),
+            // Only invoices: payslips have no moms and would never count as filled in.
+            invoices: await c.repo.invoicesBetween(from, to),
             closed: await c.repo.closedDays(),
             today: DateTime.now(),
           );
         }(),
-        builder: (context, snap) => snap.data == null ? const SizedBox.shrink() : HarvestReadyView(snap.data!),
+        builder: (context, snap) =>
+            snap.data == null ? const SizedBox.shrink() : HarvestReadyView(snap.data!, from: from, to: to, title: title),
       );
 }
 
 class HarvestReadyView extends StatelessWidget {
   final List<(String, bool)> checks;
-  const HarvestReadyView(this.checks, {super.key});
+  final String from;
+  final String to;
+  final String title;
+  const HarvestReadyView(this.checks, {super.key, this.from = '', this.to = '', this.title = ''});
+
+  /// What to do about a check that does not hold yet.
+  String _hint(String label) => switch (label) {
+        'Perioden är slut' => 'Perioden slutar $to.',
+        'Z-rapport för alla öppna dagar' => 'Skanna dagarna som saknas, eller markera dem som stängda. Se fliken Kontroll.',
+        'Z-rapporterna stämmer med raderna' => 'Öppna rapporten under fliken Kontroll och rätta raderna.',
+        _ => 'Tryck för att fylla i det som saknas.',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -267,9 +353,14 @@ class HarvestReadyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (final (label, ok) in checks)
-              Padding(
+              InkWell(
+                onTap: ok || label != 'Fakturorna är ifyllda'
+                    ? null
+                    : () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => IncompletePage(from: from, to: to, period: title))),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(children: [
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ok
                       ? Icon(AppIcons.checkCircle, size: 18, color: AppTheme.seed)
                       : Container(
@@ -281,8 +372,15 @@ class HarvestReadyView extends StatelessWidget {
                                   shape: BoxShape.circle, border: Border.all(color: AppTheme.fieldBorder, width: 1.5))),
                         ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(label, style: t.bodySmall?.copyWith(color: ok ? AppTheme.muted : AppTheme.ink))),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(label, style: t.bodySmall?.copyWith(color: ok ? AppTheme.muted : AppTheme.ink)),
+                      if (!ok) Text(_hint(label), style: t.bodySmall?.copyWith(color: AppTheme.muted, fontSize: 11.5)),
+                    ]),
+                  ),
+                  if (!ok && label == 'Fakturorna är ifyllda') Icon(AppIcons.chevronRight, size: 16, color: AppTheme.muted),
                 ]),
+              ),
               ),
           ]),
         ),
@@ -357,19 +455,27 @@ class HarvestBillsClearedView extends StatelessWidget {
       );
 }
 
-/// The icon of the Utgifter card when nothing is left to pay: a ripe pumpkin
-/// on the same tile as the other icons.
-class HarvestPaidTile extends StatelessWidget {
-  const HarvestPaidTile({super.key});
+/// The bills page when nothing is left to pay: an earned badge, a medal with a
+/// ripe pumpkin, in the middle of the page.
+class HarvestPaidBadge extends StatelessWidget {
+  const HarvestPaidBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 34,
-        height: 34,
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(color: AppTheme.seed.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
-        child: const CustomPaint(painter: HarvestPumpkinPainter(1)),
-      );
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 0, 32, 64),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(width: 140, height: 170, child: CustomPaint(painter: HarvestMedalPainter())),
+          const SizedBox(height: 18),
+          Text('Allt är betalt', style: t.titleLarge?.copyWith(color: AppTheme.ink)),
+          const SizedBox(height: 4),
+          Text('Inga obetalda fakturor.', style: t.bodyMedium?.copyWith(color: AppTheme.muted)),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Last year in short: a card on the overview in January until closed. Once
@@ -620,4 +726,269 @@ class HarvestPumpkinPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(HarvestPumpkinPainter old) => old.share != share;
+}
+
+/// What a file is on its way to, and the small animation that goes with it.
+enum HarvestDone {
+  /// The moms file for Skatteverket: coins drop into a money box.
+  coins,
+
+  /// The SIE file for the accountant: a sheet slides into a folder that closes.
+  folder,
+
+  /// The Redovisarpaket: papers drop into a parcel whose flaps fold shut.
+  parcel,
+}
+
+/// After a file for Skatteverket or the accountant is saved or shared: a small
+/// dialog with an animation that fits the file. It stands still when the phone
+/// asks for less motion.
+Future<void> showHarvestDone(BuildContext context, HarvestDone kind, {required String title, required String text}) =>
+    showBlurDialog<void>(context: context, builder: (context) => HarvestDoneDialog(kind: kind, title: title, text: text));
+
+class HarvestDoneDialog extends StatelessWidget {
+  final HarvestDone kind;
+  final String title;
+  final String text;
+
+  /// Where the animation starts; 1 shows it finished (previews, less motion).
+  final double start;
+  const HarvestDoneDialog({super.key, required this.kind, required this.title, required this.text, this.start = 0});
+
+  CustomPainter _painter(double t) => switch (kind) {
+        HarvestDone.coins => HarvestCoinsPainter(t),
+        HarvestDone.folder => HarvestFolderPainter(t),
+        HarvestDone.parcel => HarvestParcelPainter(t),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final still = MediaQuery.disableAnimationsOf(context) || start >= 1;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 48),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              width: 120,
+              height: 104,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: still ? 1 : start, end: 1),
+                duration: const Duration(milliseconds: 2200),
+                builder: (context, v, _) => CustomPaint(painter: _painter(v)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(title, style: t.titleMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(text, style: t.bodyMedium?.copyWith(color: AppTheme.muted), textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Stäng')),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+const _gold = Color(0xFFF2A93B);
+const _goldDeep = Color(0xFFC77A12);
+const _paper = Color(0xFFF3F5F1);
+
+/// Three coins fall one after the other through the slot of a green money box.
+class HarvestCoinsPainter extends CustomPainter {
+  final double t;
+  const HarvestCoinsPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.12, h * 0.46, w * 0.76, h * 0.5), const Radius.circular(14));
+    final slotY = box.top;
+    // Coins first: the box is drawn over them, so they disappear into it.
+    for (var i = 0; i < 3; i++) {
+      final s = ((t - i * 0.22) / 0.4).clamp(0.0, 1.0);
+      if (s <= 0 || s >= 1) continue;
+      final c = Offset(w / 2, -12 + (slotY + 14) * Curves.easeIn.transform(s));
+      final flip = (1 - (s * 3 % 1 - 0.5).abs() * 2).clamp(0.0, 1.0) * 0.65 + 0.35;
+      final rect = Rect.fromCenter(center: c, width: 26 * flip, height: 26);
+      canvas.drawOval(rect, Paint()..color = _goldDeep);
+      canvas.drawOval(rect.deflate(3), Paint()..color = _gold);
+    }
+    canvas.drawRRect(box, Paint()..color = AppTheme.seed);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(w / 2, slotY + 9), width: w * 0.3, height: 5), const Radius.circular(3)),
+        Paint()..color = Colors.black.withValues(alpha: 0.35));
+  }
+
+  @override
+  bool shouldRepaint(HarvestCoinsPainter old) => old.t != t;
+}
+
+/// A sheet slides into an open green folder, then the front closes over it.
+class HarvestFolderPainter extends CustomPainter {
+  final double t;
+  const HarvestFolderPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final left = w * 0.1, right = w * 0.9, bottom = h * 0.96, top = h * 0.36;
+    final back = Color.lerp(AppTheme.seed, Colors.black, 0.25)!;
+    // Back of the folder with its tab.
+    final b = Path()
+      ..moveTo(left, bottom)
+      ..lineTo(left, top - 8)
+      ..lineTo(left + w * 0.28, top - 8)
+      ..lineTo(left + w * 0.34, top)
+      ..lineTo(right, top)
+      ..lineTo(right, bottom)
+      ..close();
+    canvas.drawPath(b, Paint()..color = back);
+    // The sheet, sliding down between back and front.
+    final s = Curves.easeOut.transform((t / 0.55).clamp(0.0, 1.0));
+    final sheetTop = -h * 0.1 + (top - 4 + h * 0.1) * s;
+    final sheet = Rect.fromLTWH(w * 0.24, sheetTop, w * 0.52, h * 0.5);
+    canvas.drawRRect(RRect.fromRectAndRadius(sheet, const Radius.circular(3)), Paint()..color = _paper);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(sheet, const Radius.circular(3)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = AppTheme.fieldBorder);
+    final line = Paint()
+      ..color = AppTheme.hairline
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final y = sheet.top + 12 + i * 9;
+      canvas.drawLine(Offset(sheet.left + 8, y), Offset(sheet.right - (i == 2 ? 22 : 8), y), line);
+    }
+    // The front: open it leans out and stands lower, closing it rises flat.
+    final c = Curves.easeInOut.transform(((t - 0.55) / 0.3).clamp(0.0, 1.0));
+    final frontTop = bottom - (bottom - top - 6) * (0.45 + 0.55 * c);
+    final lean = w * 0.08 * (1 - c);
+    final f = Path()
+      ..moveTo(left, bottom)
+      ..lineTo(left - lean, frontTop)
+      ..lineTo(right + lean, frontTop)
+      ..lineTo(right, bottom)
+      ..close();
+    canvas.drawPath(f, Paint()..color = AppTheme.seed);
+  }
+
+  @override
+  bool shouldRepaint(HarvestFolderPainter old) => old.t != t;
+}
+
+/// Papers drop into an open parcel, the two flaps fold shut and a band of tape
+/// goes over them.
+class HarvestParcelPainter extends CustomPainter {
+  final double t;
+  const HarvestParcelPainter(this.t);
+
+  static const _kraft = Color(0xFFE2B47F);
+  static const _kraftDeep = Color(0xFFC08A52);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final box = Rect.fromLTWH(w * 0.16, h * 0.5, w * 0.68, h * 0.46);
+    // Papers, drawn before the box so they sink into it.
+    for (var i = 0; i < 2; i++) {
+      final s = Curves.easeIn.transform(((t - i * 0.18) / 0.36).clamp(0.0, 1.0));
+      if (s >= 1) continue;
+      final y = -h * 0.2 + (box.top + h * 0.06) * s;
+      final r = Rect.fromLTWH(w * (0.3 + i * 0.08), y, w * 0.34, h * 0.36);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(2)), Paint()..color = _paper);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(2)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = AppTheme.fieldBorder);
+    }
+    canvas.drawRect(box, Paint()..color = _kraft);
+    // Flaps: open they stand up and out from the rim, closed they lie flat on top.
+    final c = Curves.easeInOut.transform(((t - 0.58) / 0.28).clamp(0.0, 1.0));
+    final rise = box.height * 0.42 * (1 - c);
+    final half = box.width / 2;
+    for (final side in [-1.0, 1.0]) {
+      final hinge = side < 0 ? box.left : box.right;
+      final tip = hinge - side * half * c - side * (-half * 0.25) * (1 - c);
+      final flap = Path()
+        ..moveTo(hinge, box.top)
+        ..lineTo(tip, box.top - rise)
+        ..lineTo(tip, box.top - rise + 7)
+        ..lineTo(hinge, box.top + 7)
+        ..close();
+      canvas.drawPath(flap, Paint()..color = _kraftDeep);
+    }
+    if (c >= 1) {
+      canvas.drawRect(Rect.fromLTWH(w / 2 - 7, box.top, 14, box.height * 0.45), Paint()..color = AppTheme.seed);
+    }
+  }
+
+  @override
+  bool shouldRepaint(HarvestParcelPainter old) => old.t != t;
+}
+
+/// A medal: ribbon tails, a notched gold rim, a green face with a ripe pumpkin.
+class HarvestMedalPainter extends CustomPainter {
+  const HarvestMedalPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final r = w / 2;
+    final c = Offset(r, r);
+    final fill = Paint()..isAntiAlias = true;
+    // Ribbon tails behind the medal, each cut with a notch.
+    for (final side in [-1.0, 1.0]) {
+      final x = r + side * r * 0.32;
+      final tail = Path()
+        ..moveTo(x - r * 0.2, r * 1.2)
+        ..lineTo(x + r * 0.2, r * 1.2)
+        ..lineTo(x + r * 0.2 + side * r * 0.1, size.height)
+        ..lineTo(x + side * r * 0.05, size.height - r * 0.16)
+        ..lineTo(x - r * 0.2 + side * r * 0.1, size.height)
+        ..close();
+      canvas.drawPath(tail, fill..color = side < 0 ? AppTheme.seed : Color.lerp(AppTheme.seed, Colors.black, 0.25)!);
+    }
+    // Notched rim: 24 short teeth.
+    final rim = Path();
+    const teeth = 24;
+    for (var i = 0; i <= teeth * 2; i++) {
+      final a = i * 3.141592653589793 / teeth - 3.141592653589793 / 2;
+      final rr = i.isEven ? r : r * 0.92;
+      final p = c + Offset(rr * _cos(a), rr * _sin(a));
+      i == 0 ? rim.moveTo(p.dx, p.dy) : rim.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(rim..close(), fill..color = _gold);
+    canvas.drawCircle(c, r * 0.8, fill..color = _goldDeep);
+    canvas.drawCircle(c, r * 0.74, fill..color = AppTheme.seed);
+    canvas.drawCircle(
+        c,
+        r * 0.66,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = Colors.white.withValues(alpha: 0.35));
+    canvas.save();
+    canvas.translate(c.dx - r * 0.42, c.dy - r * 0.44);
+    const HarvestPumpkinPainter(1).paint(canvas, Size(r * 0.84, r * 0.84));
+    canvas.restore();
+  }
+
+  static double _cos(double a) => Offset.fromDirection(a).dx;
+  static double _sin(double a) => Offset.fromDirection(a).dy;
+
+  @override
+  bool shouldRepaint(HarvestMedalPainter old) => false;
 }

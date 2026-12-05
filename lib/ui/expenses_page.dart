@@ -11,7 +11,6 @@ import '../domain/money.dart';
 import 'app_icons.dart';
 import 'bank_match_page.dart';
 import 'bank_import_page.dart';
-import 'harvest.dart'; // HARVEST
 import 'incomplete_page.dart';
 import 'record_details.dart';
 import 'theme.dart';
@@ -146,8 +145,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 onNext: () => setState(() => _ym = _ym.next),
               ),
               const SizedBox(height: 12),
-              _UnpaidTile(unpaid),
-              const SizedBox(height: 10),
               SummaryHero(
                 label: 'Utgifter',
                 total: r.totalExpenses,
@@ -165,6 +162,8 @@ class _ExpensesPageState extends State<ExpensesPage> {
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: true)))),
                 ],
               ),
+              const SizedBox(height: 10),
+              _UnpaidTile(unpaid),
               if (parts.isNotEmpty) ...[
                 const SectionTitle('Per kostnadstyp', trailing: 'exkl. moms'),
                 ShareBar(parts: parts, colors: costPalette),
@@ -385,31 +384,26 @@ class _UnpaidTileState extends State<_UnpaidTile> {
     final none = info.level == UnpaidLevel.none;
     final colors = unpaidColors(info.level);
     final color = none ? AppTheme.seed : (info.level == UnpaidLevel.normal ? AppTheme.muted : colors.text);
-    return Card(
-      margin: EdgeInsets.zero,
+    final ink = none || info.level == UnpaidLevel.normal ? AppTheme.ink : colors.text;
+    final label = none
+        ? 'Inga obetalda fakturor'
+        : 'Att betala: ${info.count} ${info.count == 1 ? 'faktura' : 'fakturor'}${info.overdue > 0 ? ' · förfallit: ${info.overdue}' : ''}';
+    // The same size as the Z-report notice on Försäljning.
+    return Material(
       color: colors.fill,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: colors.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: colors.border)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage())),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Row(children: [
-            none
-                ? const HarvestPaidTile() // HARVEST: was IconTile(AppIcons.checkCircle, ...)
-                : IconTile(AppIcons.payments, background: color.withValues(alpha: 0.12), color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(none ? 'Inga obetalda fakturor' : 'Att betala: ${info.count} ${info.count == 1 ? 'faktura' : 'fakturor'}',
-                    style: t.titleSmall?.copyWith(color: info.level == UnpaidLevel.normal ? null : (none ? null : colors.text))),
-                Text(none ? 'Allt är betalt' : (info.overdue > 0 ? 'Förfallit: ${info.overdue}' : 'Tryck för att se och betala'),
-                    style: t.bodySmall),
-              ]),
-            ),
+            Icon(none ? AppIcons.checkCircle : AppIcons.payments, size: 18, color: color),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, style: TextStyle(color: ink, fontSize: 13))),
             if (!none)
               Text(info.total.format(compact: true),
-                  style: t.titleSmall?.merge(moneyStyle).copyWith(color: info.level == UnpaidLevel.normal ? null : colors.text)),
+                  style: t.bodyMedium?.merge(moneyStyle).copyWith(color: ink, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(width: 4),
             Icon(AppIcons.chevronRight, size: 18, color: AppTheme.muted),
           ]),

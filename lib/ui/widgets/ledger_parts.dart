@@ -32,7 +32,11 @@ class SummaryHero extends StatelessWidget {
     required this.color,
     required this.icon,
     this.extraStats = const [],
+    this.corner,
   });
+
+  /// Something small in the top right corner (the month's days on Försäljning).
+  final Widget? corner;
 
   Widget _statsRow(TextTheme t, List<HeroStat> items) {
     const onColor = Colors.white;
@@ -77,7 +81,8 @@ class SummaryHero extends StatelessWidget {
           colors: [color, Color.lerp(color, Colors.black, 0.28)!],
         ),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Stack(children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
             width: 30,
@@ -107,6 +112,8 @@ class SummaryHero extends StatelessWidget {
             _statsRow(t, extraStats),
           ],
         ],
+      ]),
+        if (corner != null) Positioned(top: 0, right: 0, child: corner!),
       ]),
     );
   }

@@ -14,6 +14,16 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(34, '6 december 2026', 'Prickar för Z-rapporter, och mer', [
+    ('Försäljning:', 'pumpan i Översikt är borta. I stället visar prickar uppe till höger i det gröna kortet på Försäljning månadens dagar. En orange prick har Z-rapport, en ring saknar den och ett streck är en stängd dag. Tryck på prickarna för att se hur långt månaden har kommit.'),
+    ('Allt är betalt:', 'när inga fakturor väntar visar sidan Att betala en medalj mitt på sidan.'),
+    ('Sparat och skickat:', 'när du sparar momsfilen, SIE-filen eller paketet till redovisaren visas en kort bild: mynt i en låda, ett papper i en pärm eller papper i en kartong.'),
+    ('Klar för Skatteverket:', 'lönebesked räknas inte längre som fakturor som saknar uppgifter. Saknas något visar mätaren vad du ska göra, och fakturaraden öppnar listan.'),
+    ('Utgifter:', 'kortet Att betala ligger nu under det gröna kortet, lika litet som Z-kortet på Försäljning.'),
+    ('Z-rapport:', 'namnlistan när du rättar en rad visar dina fält på Z-rapporten, inte kategorierna. Ett foto där vänsterkanten är avskuren läses nu ur bokföringsunderlaget, och kort och kontant läses även när namnen är otydliga.'),
+    ('Ingående balanser:', 'för Bank kan du trycka Hämta från bankfil och välja bankens CSV-fil. Saldot den dag balansen gäller fylls i. Börjar filen senare står det vilken dag beloppet gäller. Filen sparas inte.'),
+    ('Skanna:', 'knappen säger nu faktura, kvitto eller Z-rapport. Översiktens diagram heter Försäljning & utgifter, och meddelandet om dagar räknar bara dagar fram till i dag.'),
+  ]),
   ReleaseNote(33, '5 december 2026', 'En pumpa som växer, och mer', [
     ('Översikt:', 'uppe till höger i det gröna kortet växer en pumpa under månaden. Den börjar som ett frö och blir större och mer orange för varje dag med Z-rapport. Stängda dagar räknas inte. Tryck på pumpan för att se hur många dagar som är klara.'),
     ('Månaden klar:', 'har varje öppen dag förra månaden en Z-rapport får du veta det en gång, med månadens försäljning.'),

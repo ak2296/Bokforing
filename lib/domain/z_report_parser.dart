@@ -100,6 +100,8 @@ class ZCash {
       if (!isCard && !isCash) continue;
       final text = rows[i].text.replaceAllMapped(
           RegExp(r'(?<=\d[ .,]?)[UuOo](?=[\dUuOo]*[ .,]?\d)'), (_) => '0');
+      // "13 00,00": a figure lost in the thousands, so the amount cannot be told.
+      if (RegExp(r'\d\s\d{1,2}[.,]\d\d(?!\d)').hasMatch(text)) continue;
       final amounts = TextPatterns.amounts(text).where((a) => a.hasDecimals).toList();
       if (amounts.isEmpty) continue;
       final value = amounts.last.value.abs();
@@ -393,27 +395,32 @@ class ZReportParser implements DocumentParser<ZReportDraft> {
     } else if (card != null && onPaper(t - card) && card < t) {
       fixed = ZCash(card: d.cash.card, cash: Extracted(t - card, Confidence.medium, note: 'Dagens försäljning minus kort. Kontrollera.'), difference: d.cash.difference);
     }
-    // Neither read: rows like "Kurrt (54)  8 348,00" in Betalmetoder (a name and a count)
-    // that look like Kort or Kontanter. Used only when every such row agrees.
+    // Neither read: rows like "Kurrt (54)  8 348,00" or "Kunl anter (8)  1 583,00" in
+    // Betalmetoder (a name and a count) that look like Kort or Kontanter. Used only when
+    // every such row agrees.
     if (fixed == null && card == null && cash == null) {
-      final picks = <(Money, Money)>{};
+      final picks = <(Money, Money, bool)>{};
       for (final r in rows) {
-        final m = RegExp(r'^\s*([A-Za-zÅÄÖåäö]{3,})!?\s*[({]\s*[\dOo]+\s*[)}]?(?=\s)').firstMatch(r.text);
+        final m = RegExp(r'^\s*([A-Za-zÅÄÖåäö]{3,}|[A-Za-zÅÄÖåäö]{2,} [A-Za-zÅÄÖåäö]{2,})!?\s*[({]\s*[\dOo]+\s*[)}]?(?=\s)').firstMatch(r.text);
         if (m == null) continue;
         final amounts = TextPatterns.amounts(r.text.substring(m.end)).where((a) => a.hasDecimals).toList();
         if (amounts.isEmpty) continue;
         final x = amounts.last.value;
         if (x <= Money.zero || x >= t) continue;
-        final word = _fold(m[1]!.toLowerCase());
+        final word = _fold(m[1]!.toLowerCase()).replaceAll(' ', '');
         final k = TextPatterns.similarity(word, 'kort'), c = math.max(TextPatterns.similarity(word, 'kontanter'), TextPatterns.similarity(word, 'kontant'));
         if (math.max(k, c) < 0.6 || (k - c).abs() < 0.15) continue;
-        picks.add(k > c ? (x, t - x) : (t - x, x));
+        picks.add(k > c ? (x, t - x, true) : (t - x, x, false));
       }
       if (picks.length == 1) {
-        final (k, c) = picks.single;
-        fixed = ZCash(
-            card: Extracted(k, Confidence.medium, note: 'Läst ur Betalmetoder, kontant är resten av dagens försäljning. Kontrollera.'),
-            cash: Extracted(c, Confidence.medium, note: 'Dagens försäljning minus kort. Kontrollera.'));
+        final (k, c, cardRead) = picks.single;
+        fixed = cardRead
+            ? ZCash(
+                card: Extracted(k, Confidence.medium, note: 'Läst ur Betalmetoder, kontant är resten av dagens försäljning. Kontrollera.'),
+                cash: Extracted(c, Confidence.medium, note: 'Dagens försäljning minus kort. Kontrollera.'))
+            : ZCash(
+                card: Extracted(k, Confidence.medium, note: 'Dagens försäljning minus kontant. Kontrollera.'),
+                cash: Extracted(c, Confidence.medium, note: 'Läst ur Betalmetoder, kort är resten av dagens försäljning. Kontrollera.'));
       }
     }
     // One read and the other not at all: the rest of the day.

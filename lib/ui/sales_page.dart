@@ -8,6 +8,7 @@ import '../domain/dates.dart';
 import '../domain/money.dart';
 import 'app_icons.dart';
 import 'bank_match_page.dart';
+import 'harvest.dart'; // HARVEST
 import 'record_details.dart';
 import 'scan/scan_flow.dart';
 import 'theme.dart';
@@ -107,6 +108,7 @@ class _SalesPageState extends State<SalesPage> {
                   HeroStat('Z mot bank', flags.zText(m.sales),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false)))),
                 ],
+                corner: HarvestDays(year: _ym.year, month: _ym.month, scanned: {for (final d in m.sales) d.businessDate}, closed: closed), // HARVEST
               ),
               if (coverage.missing.isNotEmpty) ...[
                 const SizedBox(height: 10),

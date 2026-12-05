@@ -219,7 +219,7 @@ class _ScanButtonState extends State<_ScanButton> with SingleTickerProviderState
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Skanna', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
-                Text('Faktura eller Z-rapport', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                Text('Faktura, kvitto eller Z-rapport', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
               ]),
             ),
             const Icon(AppIcons.chevronRight, color: Colors.white, size: 20),
@@ -229,7 +229,7 @@ class _ScanButtonState extends State<_ScanButton> with SingleTickerProviderState
     );
     return Semantics(
       button: true,
-      label: 'Skanna faktura eller Z-rapport',
+      label: 'Skanna faktura, kvitto eller Z-rapport',
       excludeSemantics: true,
       child: AnimatedBuilder(
         animation: _turn,

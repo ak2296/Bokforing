@@ -7,6 +7,7 @@ import '../app/app_controller.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import 'harvest.dart'; // HARVEST
 import 'record_details.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
@@ -25,7 +26,7 @@ class UnpaidPage extends StatelessWidget {
           loader: (c) => c.repo.unpaidInvoices(),
           builder: (context, list) {
             if (list.isEmpty) {
-              return const EmptyState(icon: AppIcons.checkCircle, text: 'Inga obetalda fakturor.');
+              return const HarvestPaidBadge(); // HARVEST: was EmptyState(icon: AppIcons.checkCircle, text: 'Inga obetalda fakturor.')
             }
             final total = Money.sum(list.map((i) => i.total));
             return ListView(

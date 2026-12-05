@@ -25,6 +25,7 @@ import '../../export/redovisar_package.dart';
 import '../../export/sie_export.dart';
 import '../../export/table_export.dart';
 import '../app_icons.dart';
+import '../harvest.dart'; // HARVEST
 import '../export_actions.dart';
 import '../incomplete_page.dart';
 import '../theme.dart';
@@ -206,17 +207,21 @@ Future<void> _exportSie(BuildContext context, _Data data) async {
       final company = data.profile.name.trim().isEmpty ? 'Quee' : data.profile.name.trim();
       final file = File(path.join((await getTemporaryDirectory()).path, fileName));
       await file.writeAsBytes(bytes, flush: true);
-      await SharePlus.instance.share(ShareParams(
+      final shared = await SharePlus.instance.share(ShareParams(
         files: [XFile(file.path, mimeType: 'application/octet-stream')],
         subject: 'SIE-fil $company, ${p.title}',
         text: 'Hej!\n\nHär kommer SIE-filen för ${p.title} från $company '
             '(${p.from} – ${p.to}). Den kan läsas in i Fortnox, Visma, Bokio och andra bokföringsprogram.\n\nVänliga hälsningar\n$company',
       ));
+      if (shared.status == ShareResultStatus.success && context.mounted) {
+        await showHarvestDone(context, HarvestDone.folder, title: 'SIE-filen är skickad', text: 'Din redovisare kan läsa in den i sitt bokföringsprogram.'); // HARVEST
+      }
       return;
     }
     final uri = await FilePicker.saveFile(dialogTitle: 'Spara SIE-fil', fileName: fileName, bytes: bytes);
-    if (uri == null) return;
-    messenger.showSnackBar(const SnackBar(content: Text('SIE-filen har sparats. Skicka den till din redovisare.')));
+    if (uri == null || !context.mounted) return;
+    // HARVEST: was a SnackBar 'SIE-filen har sparats. Skicka den till din redovisare.'
+    await showHarvestDone(context, HarvestDone.folder, title: 'SIE-filen är sparad', text: 'Skicka den till din redovisare.');
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text('SIE-filen kunde inte skapas: $e')));
   }

@@ -71,6 +71,9 @@ class _ZReviewPageState extends State<ZReviewPage> {
   late final TextEditingController _date, _zNumber, _reported, _note;
   late final TextEditingController _card, _cash;
   List<Category>? _categories;
+
+  /// The owner's own rows under Fält på Z-rapport: the names offered for a row.
+  List<({String name, int? categoryId})> _fields = const [];
   final List<_Row> _rows = [];
   late bool _editing;
   bool _edited = false;
@@ -103,12 +106,18 @@ class _ZReviewPageState extends State<ZReviewPage> {
   }
 
   Future<void> _load() async {
-    final cats = await AppScope.read(context).repo.categories();
+    final repo = AppScope.read(context).repo;
+    final cats = await repo.categories();
+    final fields = await repo.zLabelRules(learned: false);
     if (!mounted) return;
     final d = _d;
     final e = widget.existing;
     setState(() {
       _categories = cats;
+      _fields = [
+        for (final f in fields)
+          if (f.label.isNotEmpty) (name: f.label[0].toUpperCase() + f.label.substring(1), categoryId: f.categoryId),
+      ];
       if (e != null) {
         for (final i in e.items) {
           _rows.add(_Row(
@@ -408,7 +417,10 @@ class _ZReviewPageState extends State<ZReviewPage> {
     final assigned = _cat(r.categoryId);
     // A saved row is named by its category; a read row keeps its own name.
     final shown = r.fromReport ? r.label : (assigned?.name ?? r.label);
-    final names = {if (r.fromReport || shown == r.read) r.read, for (final c in cats) c.name, shown};
+    // The names under Fält på Z-rapport; the categories when there are none.
+    final offered = _fields.isEmpty ? [for (final c in cats) (name: c.name, categoryId: c.id)] : _fields;
+    final names = {if (r.fromReport || shown == r.read) r.read, for (final f in offered) f.name, shown};
+    bool isRead(String n) => n == r.read && !offered.any((f) => f.name == n);
     final needsConfirm = r.categoryId == null && suggested != null && !r.userAssigned;
     // A line that is not counted can always be assigned, without "Redigera".
     final unassigned = r.categoryId == null && !r.userAssigned && r.match != MatchKind.ignored;
@@ -437,10 +449,8 @@ class _ZReviewPageState extends State<ZReviewPage> {
                                 for (final n in names)
                                   DropdownMenuItem(
                                     value: n,
-                                    child: Text(n == r.read && !cats.any((c) => c.name == n) ? '$n (avläst)' : n,
-                                        style: n == r.read && !cats.any((c) => c.name == n)
-                                            ? const TextStyle(fontStyle: FontStyle.italic)
-                                            : null),
+                                    child: Text(isRead(n) ? '$n (avläst)' : n,
+                                        style: isRead(n) ? const TextStyle(fontStyle: FontStyle.italic) : null),
                                   ),
                               ],
                               selectedItemBuilder: (_) => [
@@ -449,8 +459,8 @@ class _ZReviewPageState extends State<ZReviewPage> {
                               ],
                               onChanged: (v) => setState(() {
                                 r.label = v!;
-                                final c = cats.where((c) => c.name == v).firstOrNull;
-                                if (c != null) r.categoryId = c.id;
+                                final f = offered.where((f) => f.name == v).firstOrNull;
+                                if (f != null) r.categoryId = f.categoryId;
                                 r.userAssigned = true;
                                 _edited = true;
                               }),
