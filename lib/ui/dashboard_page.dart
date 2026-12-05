@@ -77,22 +77,8 @@ class DashboardPage extends StatelessWidget {
               ),
             const _UpdateCard(),
             _RakningarPill(unpaid),
-            _MonthHero(report: r, previous: previousToDate.report, title: ym.title),
+            _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
             const SizedBox(height: 8),
-            _Panel(
-              child: Row(children: [
-                Icon(AppIcons.vat, color: AppTheme.seed),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(diff.isNegative ? 'Moms att få tillbaka i ${SwedishDates.months[ym.month - 1]} (beräknad)' : 'Moms att betala i ${SwedishDates.months[ym.month - 1]} (beräknad)',
-                        style: t.bodySmall),
-                    Text(diff.abs().format(), style: t.titleMedium?.merge(moneyStyle)),
-                  ]),
-                ),
-                Text('$count dokument', style: t.bodySmall),
-              ]),
-            ),
             _TrendPanel(months: months, weekdays: extras.weekdayAverages),
             Text('Beräknad moms. Ersätter inte momsdeklarationen.', style: t.bodySmall),
             if (month.invoices.any((i) => i.isIncomplete)) ...[
@@ -329,11 +315,14 @@ class _RakningarPill extends StatelessWidget {
 
 /// The month at a glance: the result before tax (without moms, as in the
 /// report) and, under it, sales and expenses with the change since last month.
+/// At the foot, the month's estimated moms: below zero when it comes back.
 class _MonthHero extends StatelessWidget {
   final MonthlyReport report;
   final MonthlyReport previous;
   final String title;
-  const _MonthHero({required this.report, required this.previous, required this.title});
+  final Money vat;
+  final int documents;
+  const _MonthHero({required this.report, required this.previous, required this.title, required this.vat, required this.documents});
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +361,23 @@ class _MonthHero extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(child: _HeroFigure('Utgifter', r.totalExpenses, previous.totalExpenses, higherIsGood: false)),
           ]),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Expanded(child: Text('Moms (beräknad)', style: t.bodyMedium?.copyWith(color: white))),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(vat.format(), style: t.titleMedium?.merge(moneyStyle).copyWith(color: white, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+              const SizedBox(height: 2),
+              Text('$documents dokument${vat.isNegative ? ' · tillbaka' : ''}', style: t.bodySmall?.copyWith(color: soft)),
+            ]),
+          ),
         ]),
       ),
     );

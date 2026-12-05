@@ -122,31 +122,9 @@ class ScanTab extends StatelessWidget {
               _Tile(icon: AppIcons.edit, label: 'Fyll i själv', onTap: () => _manual(context)),
               ]),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Material(
-                color: AppTheme.seed,
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => startScan(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-                    child: Row(children: [
-                      const Icon(AppIcons.scan, color: Colors.white, size: 30),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Skanna faktura eller Z-rapport',
-                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
-                          Text('Appen känner igen dokumentet',
-                              style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
-                        ]),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
+            const Padding(
+              padding: EdgeInsets.only(top: 26),
+              child: _ScanButton(),
             ),
           ],
         ),
@@ -187,4 +165,87 @@ class _Tile extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The main scan button: a green pill with an orange icon, and a band of orange
+/// light that runs slowly round its edge. The light stands still when the phone
+/// asks for less motion.
+class _ScanButton extends StatefulWidget {
+  const _ScanButton();
+
+  @override
+  State<_ScanButton> createState() => _ScanButtonState();
+}
+
+class _ScanButtonState extends State<_ScanButton> with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _turn.stop();
+    } else if (!_turn.isAnimating) {
+      _turn.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final seed = AppTheme.seed;
+    final button = Material(
+      color: seed,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => startScan(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
+          child: Row(children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(color: AppTheme.pumpkin, shape: BoxShape.circle),
+              child: const Icon(AppIcons.scan, color: Colors.white, size: 26),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Skanna', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+                Text('Faktura eller Z-rapport', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+              ]),
+            ),
+            const Icon(AppIcons.chevronRight, color: Colors.white, size: 20),
+          ]),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: 'Skanna faktura eller Z-rapport',
+      excludeSemantics: true,
+      child: AnimatedBuilder(
+        animation: _turn,
+        builder: (context, child) => DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            gradient: SweepGradient(
+              transform: GradientRotation(_turn.value * 2 * 3.141592653589793),
+              colors: [seed, seed, AppTheme.pumpkinPale, AppTheme.pumpkin, seed],
+              stops: const [0, 0.69, 0.83, 0.92, 1],
+            ),
+          ),
+          child: Padding(padding: const EdgeInsets.all(3), child: child),
+        ),
+        child: button,
+      ),
+    );
+  }
 }

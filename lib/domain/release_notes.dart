@@ -14,6 +14,11 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(32, '5 december 2026', 'Ny ikon, ny skanna-knapp och moms i Översikt', [
+    ('Skanna:', 'knappen längst ner på Skanna-sidan har fått en ny form, med en orange ikon och ett ljus som långsamt går runt kanten. Har du stängt av animationer i telefonen står ljuset still.'),
+    ('Ny ikon:', 'appikonen har fått renare former och en mörkare orange ring, och Q:ets svans är nu en pumpaskaft. Quee betyder pumpa.'),
+    ('Översikt:', 'den beräknade momsen står nu längst ner i det gröna kortet, med antal dokument under. Ett minus betyder att du får tillbaka moms.'),
+  ]),
   ReleaseNote(31, '4 december 2026', 'Z-rapport på A4 och dina egna namn', [
     ('Utskrift på A4:', 'en Z-rapport utskriven från kassans webbsida har två spalter. De läses nu var för sig, så kort och kontant byter inte plats och raderna per varugrupp kommer med.'),
     ('Dina regler:', 'ett otydligt namn jämförs nu även med namnen under Fält på Z-rapport. Läses "Drycka" som "Drychu" och räknar du Drycka som Konfektyr, hamnar raden där.'),

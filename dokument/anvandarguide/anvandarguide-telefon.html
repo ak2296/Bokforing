@@ -273,7 +273,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
 @page c1 { size: 70mm 284mm; margin: 0; } section.page:nth-of-type(2) { page: c1; }
 @page c2 { size: 70mm 497mm; margin: 0; } section.page:nth-of-type(3) { page: c2; }
 @page c3 { size: 70mm 373mm; margin: 0; } section.page:nth-of-type(4) { page: c3; }
-@page c4 { size: 70mm 388mm; margin: 0; } section.page:nth-of-type(5) { page: c4; }
+@page c4 { size: 70mm 399mm; margin: 0; } section.page:nth-of-type(5) { page: c4; }
 @page c5 { size: 70mm 461mm; margin: 0; } section.page:nth-of-type(6) { page: c5; }
 @page c6 { size: 70mm 398mm; margin: 0; } section.page:nth-of-type(7) { page: c6; }
 @page c7 { size: 70mm 651mm; margin: 0; } section.page:nth-of-type(8) { page: c7; }
@@ -392,7 +392,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
     <div>
       <p class="lead">Längst ner finns fem flikar. Kugghjulet uppe till höger öppnar Inställningar.</p>
       <table class="t">
-        <tr><td><b>Översikt</b></td><td>Månadens resultat, beräknad moms, ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Räkningar och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange.</td></tr>
+        <tr><td><b>Översikt</b></td><td>Månadens resultat med beräknad moms längst ner i det gröna kortet (ett minus betyder att du får tillbaka), ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Räkningar och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange.</td></tr>
         <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag.</td></tr>
         <tr><td><b>Skanna</b></td><td>Den gröna knappen i mitten. Här börjar allt nytt.</td></tr>
         <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och vad som återstår att betala.</td></tr>
@@ -404,8 +404,8 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <div class="phone small"><div class="screen"><div class="bar"><span>09:41</span><span>●●●</span></div><div class="apphead"><div>DIN RESTAURANG<small>November 2026</small></div><div class="hr"><span class="cl">&#9679;</span><span class="cl">&#9729;</span><div class="gear"></div></div></div><div class="body">
   <div class="rkrow"><span class="rk">Räkningar <b>3</b></span></div>
   <div class="hero"><div>Resultat före skatt</div><div class="big2">−32 867 kr</div><div class="mu2">Exkl. moms</div>
-    <div class="stats"><div>Försäljning<b>42 460</b></div><div>Utgifter<b>75 327</b></div></div></div>
-  <div class="card row2"><span class="vatic"></span><div><span class="mu">Moms att betala i november (beräknad)</span><br><b class="big">2 492 kr</b></div></div>
+    <div class="stats"><div>Försäljning<b>42 460</b></div><div>Utgifter<b>75 327</b></div></div>
+    <div style="margin-top:1.6mm;background:rgba(255,255,255,.12);border-radius:2mm;padding:1.2mm 1.8mm"><div style="display:flex;justify-content:space-between;align-items:baseline;color:#fff"><span>Moms (beräknad)</span><b>2 492 kr</b></div><div class="mu2">38 dokument</div></div></div>
   <div class="card"><div class="sec"><span class="mu">Försäljning och utgifter</span><span class="seg"><i class="on">Månader</i><i>Veckodag</i></span></div><div class="bars"><div><s style="height:55%"></s><s style="height:35%"></s></div><div><s style="height:70%"></s><s style="height:40%"></s></div><div><s style="height:60%"></s><s style="height:45%"></s></div><div><s style="height:85%"></s><s style="height:38%"></s></div><div><s style="height:75%"></s><s style="height:50%"></s></div><div><s style="height:95%"></s><s style="height:42%"></s></div></div></div>
 </div><div class="pill-nav"><div class="on"><i class="ni"></i>Översikt</div><div class=""><i class="ni"></i>Försälj.</div><div class=" sc"><i class="ni"></i>Skanna</div><div class=""><i class="ni"></i>Utgifter</div><div class=""><i class="ni"></i>Rapporter</div></div></div></div>
       <span class="num" style="left:-2mm;top:32mm">1</span>
@@ -439,7 +439,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <span class="num" style="left:19mm;top:84mm">3</span>
     </div>
     <div>
-      <p class="lead">Tryck på <b>Skanna</b> i menyn och sedan på den stora gröna knappen <span class="kbd">Skanna faktura eller Z-rapport</span> under de tre korten. Appen känner själv igen vilket slags dokument det är.</p>
+      <p class="lead">Tryck på <b>Skanna</b> i menyn och sedan på den stora gröna knappen <span class="kbd">Skanna</span> under de tre korten. Den har en orange ikon och ett ljus som långsamt går runt kanten. Appen känner själv igen vilket slags dokument det är.</p>
       <p><span class="num">1</span><b>Gul ram.</b> Appen ritar en gul ram runt dokumentet den ser, som en hjälp när du siktar.</p>
       <p><span class="num">2</span><b>Vattenpass.</b> Bubblan blir grön när telefonen hålls rakt över dokumentet. Den är bara en hjälp.</p>
       <p><span class="num">3</span><b>Ta bilden</b> när knappen blir grön. Långa kvitton: välj <b>I delar</b> och ta flera bilder uppifrån och ner med lite överlapp. Från bild två ligger slutet på förra bilden uttonat överst i kameran; ta bilden så att samma rader kommer med. Tryck <b>Klar</b>. Är bilden sned eller texten liten och appen osäker på något läser den en gång till, det tar några sekunder.</p>
