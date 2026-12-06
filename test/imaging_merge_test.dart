@@ -43,6 +43,20 @@ void main() {
       expect(r.height, greaterThan(r.width * 5));
     });
 
+    test('corners placed by the user keep a part of the paper that lies in shadow', () {
+      final im = _photo();
+      // The lower third of the paper in the photographer's shadow.
+      img.fillRect(im, x1: 150, y1: 640, x2: 650, y2: 900, color: img.ColorRgb8(105, 105, 105));
+      for (var y = 660; y < 880; y += 40) {
+        for (var x = 190; x < 610; x += 14) {
+          img.fillRect(im, x1: x, y1: y, x2: x + 8, y2: y + 14, color: img.ColorRgb8(15, 15, 15));
+        }
+      }
+      final r = preprocessDocument(PreprocessRequest(img.encodeJpg(im), corners: const [150 / 800, 120 / 1000, 650 / 800, 120 / 1000, 650 / 800, 900 / 1000, 150 / 800, 900 / 1000]));
+      expect(r.height, greaterThan(760)); // the paper is 780 px tall
+      expect(r.quality.paperFound, isTrue);
+    });
+
     test('dark photo is reported', () {
       final dark = img.adjustColor(_photo(), brightness: 0.25);
       final r = preprocessDocument(PreprocessRequest(img.encodeJpg(dark)));

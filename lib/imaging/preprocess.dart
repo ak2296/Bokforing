@@ -181,7 +181,8 @@ PreprocessResult preprocessDocument(PreprocessRequest req) {
   image = img.bakeOrientation(image);
 
   final q = req.corners;
-  if (q != null && q.length == 8) image = _cutOut(image, q);
+  final cornered = q != null && q.length == 8;
+  if (cornered) image = _cutOut(image, q);
 
   final f = req.frame;
   if (f != null) {
@@ -209,9 +210,11 @@ PreprocessResult preprocessDocument(PreprocessRequest req) {
   // rows/columns that are mostly bright.
   final small = _downscale(gray, image.width, image.height, 400);
   final threshold = _otsu(small.data);
-  final paper = _paperBox(small, threshold);
-  var paperFound = paper != null;
-  double? paperAspect;
+  // Corners the user placed are the paper: a part of it in shadow is darker than the rest
+  // and would be cut away as table.
+  final paper = cornered ? null : _paperBox(small, threshold);
+  var paperFound = cornered || paper != null;
+  double? paperAspect = cornered ? image.height / image.width : null;
   if (paper != null) {
     final sx = image.width / small.width;
     final sy = image.height / small.height;

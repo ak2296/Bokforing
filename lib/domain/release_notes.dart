@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(36, '6 december 2026', 'Z-rapporter och foton i skugga', [
+    ('Z-rapport:', 'ett otydligt foto av bokföringsunderlaget läses bättre. Ett i som står för en etta, mellanslag mitt i ett belopp och en försäljningsrad vars belopp lästes fel men vars momsrad stämmer ger nu rätt rader. Rader utan namn får sin kategori från kontot.'),
+    ('Skanna:', 'när du har dragit hörnen till papperets kanter används hela papperet, även den del som ligger i skugga. Förut kunde en skuggad del skäras bort.'),
+  ]),
   ReleaseNote(35, '6 december 2026', 'Användarguiden med nya bilder', [
     ('Användarguide:', 'bilderna av Översikt, Försäljning, Utgifter och Rapporter visar appen som den ser ut nu, med Att betala, momsen i det gröna kortet, prickarna för Z-rapporter och de fem delarna under Rapporter.'),
   ]),

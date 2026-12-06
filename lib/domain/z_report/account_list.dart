@@ -188,7 +188,7 @@ extension _AccountList on ZReportParser {
         // The word after the number says sales or moms; the last two figures pair them.
         final cut = RegExp(r'^\W{0,2}([0-9A-Za-z]{3,5})\s+(.*)$').firstMatch(r.text.trim());
         if (cut == null || !RegExp(r'\d').hasMatch(cut[1]!)) continue;
-        rest = cut[2]!.replaceFirst(RegExp(r'(?<=\s)[il|](?=\s\d{3}[,.]\d\d)'), '1');
+        rest = cut[2]!;
         final first = ZReportParser._fold(rest.split(RegExp(r'\s+')).first.toLowerCase()).replaceAll(RegExp('[^a-z]'), '');
         final isVat = first.length >= 3 && TextPatterns.similarity(first, 'moms') >= 0.5;
         final words = rest.trim().split(RegExp(r'\s+')).length;
@@ -198,6 +198,11 @@ extension _AccountList on ZReportParser {
         kind = isVat ? '17' : '15';
       }
       if (kind != '15' && kind != '17') continue;
+      // "-i 107,53" (an i for the 1) and "-1   506,26" (wide spaces in the amount, only after
+      // the minus: "Vara 2   150,00" is a name and an amount).
+      rest = rest
+          .replaceFirst(RegExp(r'(?<=[\s-])[il|](?=\s+\d{3}[,.]\d\d(?!\d))'), '1')
+          .replaceAllMapped(RegExp(r'(?<=-\s*)(\d{1,3})\s{2,}(\d{3}[,.]\d\d)(?!\d)'), (m) => '${m[1]} ${m[2]}');
       // The amount on the line below its account.
       if (!TextPatterns.amounts(rest).any((a) => a.hasDecimals) && i + 1 < rows.length &&
           // Also "J02,40", with a misread first figure: the moms row then gives the amount.
@@ -230,18 +235,31 @@ extension _AccountList on ZReportParser {
     final out =<({String name, String vatName, Money? net, Money? vat, VatRate? rate})>[];
     for (final sl in sales) {
       var i = [for (var k = 0; k < vats.length; k++) if (!usedVat.contains(k) && vats[k].key == sl.key) k].firstOrNull;
+      var net = sl.value;
       if (i == null) {
         // "150000 Försäljning Ciuu" with "170006 Moms Ciue": the digits were misread.
         double sim(String a, String b) => TextPatterns.similarity(ZReportParser._fold(a.toLowerCase()), ZReportParser._fold(b.toLowerCase()));
         final open = [for (var k = 0; k < vats.length; k++) if (!usedVat.contains(k) && !sales.any((x) => x.key == vats[k].key)) k];
         open.sort((a, b) => sim(vats[b].name, sl.name).compareTo(sim(vats[a].name, sl.name)));
-        if (open.isNotEmpty && sim(vats[open.first].name, sl.name) >= 0.5) i = open.first;
+        if (open.isNotEmpty && sim(vats[open.first].name, sl.name) >= 0.5) {
+          i = open.first;
+        } else {
+          // "150000 Försäljning Ciuu 141 1.00" with "170006 Moms Cider 35,40": the amount
+          // misread too, but the row prints the kronor of the net the moms gives (141,60).
+          final printed = {for (final m in RegExp(r'(?<![\d,.])\d{2,}(?![\d,.])').allMatches(sl.name)) m[0]!};
+          final fit = [
+            for (final k in open)
+              for (final r in const [VatRate.twentyFive, VatRate.twelve, VatRate.six])
+                if (printed.contains('${(vats[k].value.ore * 10000 / r.basisPoints).round() ~/ 100}')) (k, Money((vats[k].value.ore * 10000 / r.basisPoints).round())),
+          ];
+          if (fit.length == 1) (i, net) = fit.single;
+        }
       }
       if (i != null) usedVat.add(i);
       final vatName = i == null ? '' : vats[i].name;
       final m = _accountMatch(sl.name, vatName);
       final rate = m.categoryId == null ? null : categories.firstWhere((c) => c.id == m.categoryId).vat;
-      out.add((name: sl.name, vatName: vatName, net: sl.value, vat: i == null ? null : vats[i].value, rate: rate));
+      out.add((name: sl.name, vatName: vatName, net: net, vat: i == null ? null : vats[i].value, rate: rate));
     }
     if (orphans) {
       for (var k = 0; k < vats.length; k++) {
@@ -293,13 +311,15 @@ extension _AccountList on ZReportParser {
 
     final approx = <List<Money>>[];
     final options = <List<Money>>[];
+    final agrees = <bool>[];
     for (final e in entries) {
       // The rate from the name first; a misread name can give the wrong category.
       final rates = [?e.rate, for (final r in all) if (r != e.rate) r];
       final net = e.net, vat = e.vat;
       final guesses = <Money>[];
-      if (net != null && vat != null && all.any((r) => (VatCalculator.vatFromNet(net, r).ore - vat.ore).abs() <= 5)) {
-        guesses.add(net + vat);
+      agrees.add(net != null && vat != null && all.any((r) => (VatCalculator.vatFromNet(net, r).ore - vat.ore).abs() <= 5));
+      if (agrees.last) {
+        guesses.add(net! + vat!);
       } else {
         for (final r in rates) {
           if (net != null) guesses.add(net + VatCalculator.vatFromNet(net, r));
@@ -330,8 +350,9 @@ extension _AccountList on ZReportParser {
     }
     if (found.length == 1) return found.values.single;
     if (found.length > 1) return null;
-    // One entry takes what is left.
+    // One entry takes what is left; never one whose net and moms agree, which is read right.
     for (var i = 0; i < entries.length; i++) {
+      if (agrees[i]) continue;
       final others = [for (var k = 0; k < options.length; k++) if (k != i) options[k]];
       for (final c in combos(others, 20000)) {
         final rest = total - Money.sum(c);
@@ -353,18 +374,25 @@ extension _AccountList on ZReportParser {
     if (m.categoryId == null) {
       // "Totuk", "sp1l": among the categories at the moms the figures give, the one the
       // name is clearly closest to.
-      final vat = e.vat;
+      final vat = e.vat, net = e.net;
       final rates = {
         ?e.rate,
         if (vat != null)
           for (final r in const [VatRate.twentyFive, VatRate.twelve, VatRate.six])
             if ((vat.ore + vat.ore * 10000 / r.basisPoints - amount.ore).abs() <= 200) r,
+        // No moms row: the rate at which the net gives the amount.
+        if (vat == null && net != null)
+          for (final r in const [VatRate.twentyFive, VatRate.twelve, VatRate.six])
+            if (((net + VatCalculator.vatFromNet(net, r)).ore - amount.ore).abs() <= 200) r,
       };
       String letters(String s) => ZReportParser._fold(s.toLowerCase().replaceAll('1', 'i')).replaceAll(RegExp('[^a-z]'), '');
       final scored = [
         for (final c in categories)
           if (c.active && c.id != null && rates.contains(c.vat))
-            (c, [e.name, e.vatName].map((n) => TextPatterns.similarity(letters(n), letters(c.name))).reduce(math.max)),
+            // The whole name or one of its words ("Iorsul jlg Mut").
+            (c, [e.name, e.vatName, ...'${e.name} ${e.vatName}'.split(RegExp(r'\s+')).where((w) => letters(w).length >= 3)]
+                .map((n) => TextPatterns.similarity(letters(n), letters(c.name)))
+                .reduce(math.max)),
       ]..sort((a, b) => b.$2.compareTo(a.$2));
       if (rates.length == 1 && scored.isNotEmpty && scored.first.$2 >= 0.5 && (scored.length == 1 || scored.first.$2 - scored[1].$2 >= 0.15)) {
         m = (categoryId: scored.first.$1.id, suggested: null, match: MatchKind.possible, warning: null);
