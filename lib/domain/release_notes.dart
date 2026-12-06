@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(35, '6 december 2026', 'Användarguiden med nya bilder', [
+    ('Användarguide:', 'bilderna av Översikt, Försäljning, Utgifter och Rapporter visar appen som den ser ut nu, med Att betala, momsen i det gröna kortet, prickarna för Z-rapporter och de fem delarna under Rapporter.'),
+  ]),
   ReleaseNote(34, '6 december 2026', 'Prickar för Z-rapporter, och mer', [
     ('Försäljning:', 'pumpan i Översikt är borta. I stället visar prickar uppe till höger i det gröna kortet på Försäljning månadens dagar. En orange prick har Z-rapport, en ring saknar den och ett streck är en stängd dag. Tryck på prickarna för att se hur långt månaden har kommit.'),
     ('Allt är betalt:', 'när inga fakturor väntar visar sidan Att betala en medalj mitt på sidan.'),

@@ -49,7 +49,21 @@ CSS = """/* ---------- Skisser som i appen (skisser.py) ---------- */
 .pill-nav .on::before { content: ""; position: absolute; left: -1mm; right: -1mm; top: -1.5mm; height: 0.5mm; background: #E2600D; border-radius: 0.3mm; box-shadow: 0 1mm 1.6mm rgba(226,96,13,.5); }
 .screen .hero.coral { margin-bottom: 1.2mm; }
 .screen .hero { margin-bottom: 1.2mm; }
-.hero { background: linear-gradient(135deg, #0B6B4E, #084D38) !important; }
+.hero:not(.coral) { background: linear-gradient(135deg, #0B6B4E, #084D38) !important; }
+.hero.coral { background: linear-gradient(135deg, #E2600D, #B84A06) !important; }
+.hero .ch { display: block; font-size: 3.8pt; opacity: .8; font-weight: 400; }
+.hvat { background: rgba(255,255,255,.12); border-radius: 1.2mm; padding: 0.9mm 1.3mm; margin-top: 1.2mm; font-size: 4.8pt; }
+.hvr { display: flex; justify-content: space-between; align-items: baseline; } .hvr b { font-size: 6pt; font-weight: 500; }
+.card.cmp { border: 0.4mm solid #DCD3FF; } .card.cmp .vatic { border-color: #7C5CFF; background: #F0ECFF; }
+.hero.sales { position: relative; }
+.dots { position: absolute; top: 1.6mm; right: 1.8mm; display: grid; grid-template-columns: repeat(7, 1.15mm); gap: 0.45mm; }
+.dots i { width: 1.15mm; height: 1.15mm; border-radius: 50%; display: block; }
+.dots .b { background: #F2A15C; } .dots .m { border: 0.2mm solid rgba(255,255,255,.65); box-sizing: border-box; }
+.dots .t { background: #fff; } .dots .f { background: rgba(255,255,255,.16); }
+.dots .x { height: 0.25mm; margin-top: 0.45mm; border-radius: 0.2mm; background: rgba(255,255,255,.35); }
+.tabs.five div { font-size: 3.7pt; }
+.pkg { display: flex; align-items: center; gap: 1.4mm; background: #0E7490; color: #fff; border-radius: 2.2mm; padding: 1.8mm; margin-bottom: 1.2mm; font-size: 4.4pt; } .pkg b { font-size: 5.6pt; font-weight: 500; } .pkg .vatic { border-color: #fff; }
+.stp { display: flex; align-items: center; gap: 1mm; font-weight: 500; margin: 1.2mm 0 0.8mm; } .stp i { font-style: normal; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #0E7490; color: #fff; font-size: 3.8pt; text-align: center; line-height: 2.6mm; }
 .hr { display: flex; align-items: center; gap: 1.6mm; } .cl { color: #0B6B4E; font-size: 6pt; }
 .rkrow { display: flex; justify-content: flex-end; margin-bottom: 1.2mm; }
 .rk { background: #FFF6E5; border: 0.25mm solid #F4E2BC; color: #8A5300; border-radius: 3mm; padding: 0.5mm 1.4mm; font-weight: 500; } .rk b { background: #8A5300; color: #fff; border-radius: 2mm; padding: 0 1mm; margin-left: 0.8mm; }
@@ -66,12 +80,13 @@ def _oversikt() -> str:
     return k.oversikt(small=_over[0] == 1)
 
 
-BLOCKS = [  # (identifying text, new html)
+BLOCKS = [  # (pattern in the sketch's text, new html)
     ("DIN RESTAURANG", _oversikt),
     ("Dokumenttyp: Faktura", k.kontrollera_faktura),
     ("Dokumenttyp: Z-rapport", k.kontrollera_z),
     ("Utgifter ‹", k.utgifter),
-    ("Rapporter Månad", k.rapporter),
+    ("Försäljning ‹", k.forsaljning),
+    ("Rapporter (Månad|Kontroll)", k.rapporter),
 ]
 
 
@@ -92,7 +107,7 @@ def main() -> None:
         e = end(s, m.start())
         txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s[m.start():e]))
         for key, make in BLOCKS:
-            if key in txt:
+            if re.search(key, txt):
                 spans.append((m.start(), e, make))
                 break
     for a, b, make in reversed(spans):

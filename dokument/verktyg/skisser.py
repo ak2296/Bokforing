@@ -41,14 +41,48 @@ def bars() -> str:
 
 def oversikt(small: bool = False) -> str:
     body = f"""<div class="body">
-  <div class="rkrow"><span class="rk">Räkningar <b>3</b></span></div>
-  <div class="hero"><div>Resultat före skatt</div><div class="big2">−32 867 kr</div><div class="mu2">Exkl. moms</div>
-    <div class="stats"><div>Försäljning<b>42 460</b></div><div>Utgifter<b>75 327</b></div></div></div>
-  <div class="card row2"><span class="vatic"></span><div><span class="mu">Moms att betala i november (beräknad)</span><br><b class="big">2 492 kr</b></div></div>
-  <div class="card"><div class="sec"><span class="mu">Försäljning och utgifter</span><span class="seg"><i class="on">Månader</i><i>Veckodag</i></span></div>{bars()}</div>
+  <div class="rkrow"><span class="rk">Att betala <b>3</b></span></div>
+  <div class="hero"><div>Resultat före skatt, November 2026</div><div class="big2">−32 867 kr</div><div class="mu2">Exkl. moms</div>
+    <div class="stats"><div>Försäljning<b>42 460</b><span class="ch">+8 % mot förra mån.</span></div><div>Utgifter<b>75 327</b><span class="ch">+3 % mot förra mån.</span></div></div>
+    <div class="hvat"><div class="hvr"><span>Moms (beräknad)</span><b>2 492 kr</b></div><span class="ch">41 dokument</span></div></div>
+  <div class="card"><div class="sec"><span class="mu">Försäljning &amp; utgifter</span><span class="seg"><i class="on">Månader</i><i>Veckodag</i></span></div>{bars()}</div>
+  <div class="card row2 cmp"><span class="vatic"></span><div><b>Jämför år</b><br><span class="mu">Månad för månad, flera år</span></div></div>
 </div>"""
     header = '<div class="apphead"><div>DIN RESTAURANG<small>November 2026</small></div><div class="hr"><span class="cl">&#9679;</span><span class="cl">&#9729;</span><div class="gear"></div></div></div>'
     return phone(status() + header + body + nav(0), small)
+
+
+def dots() -> str:
+    """The month's days in the corner of the Försäljning hero (November 2026, Sundays closed, today the 20th)."""
+    out = []
+    for d in range(1, 31):
+        if d in (1, 8, 15, 22, 29):
+            c = "x"
+        elif d == 20:
+            c = "t"
+        elif d > 20:
+            c = "f"
+        elif d == 12:
+            c = "m"
+        else:
+            c = "b"
+        out.append(f'<i class="{c}"></i>')
+    return '<div class="dots">' + "".join(out) + "</div>"
+
+
+def forsaljning() -> str:
+    body = f"""<div class="body">
+  <div class="month">‹ &nbsp; ▦ November 2026 &nbsp; ›</div>
+  <div class="hero sales">{dots()}<div>Försäljning</div><div class="big2">42 460 kr</div>
+    <div class="stats"><div>Utgående moms<b>5 126</b></div><div>Z-rapporter<b>15 av 16</b></div><div>Online<b>3 120</b></div></div>
+    <div class="stats"><div>Kontant<b>6 410</b></div><div>Kort och Swish<b>32 930</b></div><div>Z mot bank<b>14 av 15</b></div></div></div>
+  <div class="card amb row2"><span class="vatic"></span><div><b class="am">Z-rapport saknas för 12 nov. 2026.</b></div><span class="am">›</span></div>
+  <div class="sec">Per kategori</div>
+  <div class="card"><div class="share"><s style="flex:48;background:#0B6B4E"></s><s style="flex:30;background:#2FA07A"></s><s style="flex:22;background:#8FD1B5"></s></div>
+    <div class="legend"><i style="background:#0B6B4E"></i>Mat<b>48 %</b></div><div class="legend"><i style="background:#2FA07A"></i>Öl<b>30 %</b></div></div>
+  <div class="outl">Matcha Z-rapporter mot bankfil</div>
+</div>"""
+    return phone(status() + head("Försäljning") + body + nav(1))
 
 
 def field(label: str, value: str, state: str = "ok", right: str = "") -> str:
@@ -92,9 +126,10 @@ def kontrollera_z() -> str:
 def utgifter() -> str:
     body = f"""<div class="body">
   <div class="month">‹ &nbsp; ▦ November 2026 &nbsp; ›</div>
-  <div class="card amb row2"><span class="vatic"></span><div><b class="am">Att betala: 3 fakturor</b><br><span class="mu">Förfallit: 1</span></div><b class="am">12 480 kr</b></div>
   <div class="hero coral"><div>Utgifter</div><div class="big2">21 506,40 kr</div>
-    <div class="stats"><div>Ingående moms<b>3 410</b></div><div>Fakturor<b>9</b></div><div>Obetalda<b>2</b></div></div></div>
+    <div class="stats"><div>Ingående moms<b>3 410</b></div><div>Fakturor<b>9</b></div><div>Obetalda<b>2</b></div></div>
+    <div class="stats"><div>Kontant<b>640</b></div><div>Bank / kort<b>19 870</b></div><div>Mot bank<b>6 av 7</b></div></div></div>
+  <div class="card amb row2"><span class="vatic"></span><div><span class="am">Att betala: 3 fakturor · förfallit: 1</span></div><b class="am">12 480 kr</b></div>
   <div class="sec">Per kostnadstyp <span class="mu">exkl. moms</span></div>
   <div class="card"><div class="share"><s style="flex:62;background:#E2600D"></s><s style="flex:20;background:#F2832E"></s><s style="flex:10;background:#F9B27A"></s><s style="flex:8;background:#8A5300"></s></div>
     <div class="legend"><i style="background:#E2600D"></i>Varuinköp<b>62 %</b></div><div class="legend"><i style="background:#F2832E"></i>Telefon<b>20 %</b></div></div>
@@ -105,11 +140,12 @@ def utgifter() -> str:
 
 def rapporter() -> str:
     body = f"""<div class="body">
-  <div class="tabs"><div>Månad</div><div>År</div><div class="on">Resultat</div><div>Jämför</div></div>
+  <div class="tabs five"><div>Kontroll</div><div>Period</div><div>Moms</div><div>Bokslut</div><div class="on">Redovisning</div></div>
   <div class="month">‹ &nbsp; November 2026 &nbsp; ›</div>
-  <div class="btns"><span>PDF</span><span>Excel</span><span>Skriv ut</span></div>
-  <div class="card"><div class="rl"><span>Försäljning exkl. moms</span><b>35 745</b></div><div class="rl"><span>Utgifter exkl. moms</span><b>−61 652</b></div><div class="rl t"><span>Resultat före skatt</span><b>−25 907</b></div></div>
-  <div class="card"><div class="rl"><span>Totala utgifter</span><b>75 327</b></div><div class="rl"><span>Utgående moms</span><b>6 715</b></div><div class="rl"><span>Ingående moms</span><b>13 674</b></div><div class="rl t"><span>Moms att få tillbaka</span><b>6 959</b></div></div>
-  <div class="outl">SIE-fil till redovisaren</div>
+  <div class="pkg"><span class="vatic"></span><div><b>Redovisarpaket</b><br><span>Rapporter och SIE-fil i en mapp, e-post eller sms</span></div><span>›</span></div>
+  <div class="stp"><i>1</i>SIE-fil</div>
+  <div class="card"><div class="rl"><span>SIE-fil till redovisaren</span><b>›</b></div><div class="rl"><span>Momsfil till Skatteverket</span><b>›</b></div><div class="rl"><span>Förhandsvisa SIE</span><b>›</b></div></div>
+  <div class="stp"><i>2</i>Bokföringsrapporter</div>
+  <div class="card"><div class="rl"><span>Månadsrapport</span><span class="mu">PDF · Excel</span></div><div class="rl"><span>Kassarapport</span><span class="mu">PDF · Excel</span></div></div>
 </div>"""
     return phone(status() + head("Rapporter") + body + nav(4))
