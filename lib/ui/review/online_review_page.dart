@@ -34,8 +34,19 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
   final _dateKey = GlobalKey();
   final _amountKey = GlobalKey();
   final _vatKey = GlobalKey();
-  late final TextEditingController _date, _partner, _number, _amount, _vat;
+  final _gameKey = GlobalKey();
+  late final TextEditingController _date, _partner, _number, _amount, _vat, _cash, _settle, _settleDate;
   VatRate? _rate;
+
+  /// Svenska Spel's Redovisning rather than a delivery partner's payout.
+  late final bool _game;
+
+  /// The moms was read from the paper: it is kept as printed, never worked out again.
+  late final bool _printed;
+
+  /// The owner typed the moms or picked the rate: nothing is filled in over it.
+  bool _vatTyped = false;
+  bool _ratePicked = false;
   late bool _editing;
   bool _edited = false;
   bool _saving = false;
@@ -53,34 +64,79 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
     final vat = e != null ? (e.vat.isZero ? null : e.vat) : d?.vat.value;
     _vat = TextEditingController(text: vat?.toInput() ?? '');
     _rate = e?.vatRate ?? d?.vatRate;
+    _game = e?.isGame ?? d?.game ?? false;
+    _printed = !_game && (e != null ? !e.vat.isZero : d?.vat.hasValue ?? false);
+    _ratePicked = e != null;
+    _cash = TextEditingController(text: (e?.cash ?? d?.cash.value)?.toInput() ?? '');
+    _settle = TextEditingController(text: (e?.settlement ?? d?.settlement.value)?.toInput() ?? '');
+    _settleDate = TextEditingController(text: e?.settleDate ?? d?.settleDate.value ?? '');
     // Every field can be changed straight away; no "Redigera" step.
     _editing = true;
-    if (_partner.text.isEmpty) {
-      // Most owners have one partner: suggest the latest one.
+    if (!_game && e == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final known = await AppScope.read(context).repo.knownPartners();
-        if (mounted && known.isNotEmpty && _partner.text.isEmpty) setState(() => _partner.text = known.first);
+        if (_partner.text.isEmpty) {
+          // Most owners have one partner: suggest the latest one.
+          final known = await AppScope.read(context).repo.knownPartners();
+          if (mounted && known.isNotEmpty && _partner.text.isEmpty) setState(() => _partner.text = known.first);
+        }
+        await _rememberedRate();
       });
     }
   }
 
   void _changed([String? _]) => setState(() => _edited = true);
 
+  /// Printed moms that is not the chosen rate's share of the amount.
+  bool get _printedMismatch {
+    if (!_printed || _rate == null) return false;
+    final amount = Money.parse(_amount.text), vat = Money.parse(_vat.text);
+    if (amount == null || vat == null) return false;
+    return (VatCalculator.vatFromGross(amount, _rate!) - vat).abs() > const Money(3);
+  }
+
+  /// The rate last saved for this partner, until the paper or the owner gives one.
+  Future<void> _rememberedRate() async {
+    if (_ratePicked || (_printed && _rate != null) || !mounted) return;
+    final rate = await AppScope.read(context).repo.lastOnlineRate(_partner.text);
+    if (!mounted || _ratePicked) return;
+    setState(() {
+      _rate = rate;
+      _fillVat();
+    });
+  }
+
+  /// Without moms on the paper, the moms is taken out of the amount at the chosen rate;
+  /// the amount itself stays as the paper shows it.
+  void _fillVat() {
+    if (_game || _printed || _vatTyped || _rate == null) return;
+    final amount = Money.parse(_amount.text);
+    _vat.text = amount == null ? '' : VatCalculator.vatFromGross(amount, _rate!).toInput();
+  }
+
   Future<void> _save() async {
     if (!await requireLicense(context) || !mounted) return;
     final amount = Money.parse(_amount.text);
     final date = _date.text.trim();
     if (!SwedishDates.isValidIso(date)) {
-      _blocked('Fyll i betalningsdatum innan du sparar.', _dateKey);
+      _blocked(_game ? 'Fyll i datumet (Skapad) innan du sparar.' : 'Fyll i betalningsdatum innan du sparar.', _dateKey);
       return;
     }
     if (amount == null || amount.isZero) {
-      _blocked('Fyll i betalt belopp innan du sparar.', _amountKey);
+      _blocked(_game ? 'Fyll i Er andel innan du sparar.' : 'Fyll i betalt belopp innan du sparar.', _amountKey);
       return;
     }
-    final vat = _vat.text.trim().isEmpty ? Money.zero : Money.parse(_vat.text);
-    if (vat == null || (!vat.isZero && _rate == null)) {
-      _blocked('Fyll i momsen och välj momssats, eller lämna momsen tom.', _vatKey);
+    final cash = _game ? Money.parse(_cash.text) : null;
+    final settle = _game ? Money.parse(_settle.text) : null;
+    final settleDate = _settleDate.text.trim();
+    if (_game && (cash == null || settle == null || !SwedishDates.isValidIso(settleDate))) {
+      _blocked('Fyll i Summa kontanter, Att erhålla / Att inbetala och Tillhanda innan du sparar.', _gameKey);
+      return;
+    }
+    final vat = _game ? Money.zero : (_vat.text.trim().isEmpty ? Money.zero : Money.parse(_vat.text));
+    // A payout saved before rates were asked for may keep having none.
+    final rateNeeded = !_game && (widget.existing == null || widget.existing!.vatRate != null || !(vat?.isZero ?? true));
+    if (vat == null || (rateNeeded && _rate == null)) {
+      _blocked('Välj momssatsen du säljer med (0 % om försäljningen är momsfri).', _vatKey);
       return;
     }
     final controller = AppScope.read(context);
@@ -91,7 +147,10 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
       documentNumber: _number.text.trim(),
       amount: amount,
       vat: vat,
-      vatRate: vat.isZero ? null : _rate,
+      vatRate: _game ? VatRate.zero : _rate,
+      cash: cash,
+      settlement: settle,
+      settleDate: _game ? settleDate : null,
       meta: RecordMeta(
         source: widget.existing?.meta.source ?? (widget.scan == null ? RecordSource.manual : RecordSource.ocr),
         manuallyEdited: _edited,
@@ -120,6 +179,9 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
               amount: sale.amount,
               vat: sale.vat,
               vatRate: sale.vatRate,
+              cash: sale.cash,
+              settlement: sale.settlement,
+              settleDate: sale.settleDate,
               meta: sale.meta.copyWith(scanId: scanId),
             ));
       controller.dataChanged();
@@ -151,7 +213,7 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
     Confidence? conf(Extracted<Object?>? e) =>
         widget.scan == null || e == null ? null : (e.hasValue ? e.confidence : Confidence.low);
     return ReviewScaffold(
-      title: widget.existing != null ? 'Redigera onlineförsäljning' : 'Kontrollera uppgifterna',
+      title: widget.existing != null ? (_game ? 'Redigera Svenska Spel' : 'Redigera onlineförsäljning') : 'Kontrollera uppgifterna',
       scan: widget.scan,
       editing: _editing,
       saving: _saving,
@@ -162,7 +224,7 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const DocTypeHeader(label: 'Onlineförsäljning'),
+            DocTypeHeader(label: _game ? 'Svenska Spel, redovisning' : 'Onlineförsäljning'),
             if (d != null)
               for (final n in d.notes) NoteCard(n),
             PlainField(
@@ -170,13 +232,16 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
                 label: 'Partner (t.ex. Foodora)',
                 confidence: _partner.text.isEmpty ? null : conf(d?.partner),
                 enabled: _editing,
-                onChanged: _changed),
+                onChanged: (_) {
+                  _changed();
+                  if (!_game && widget.existing == null) _rememberedRate();
+                }),
             const SizedBox(height: 12),
             KeyedSubtree(
               key: _dateKey,
               child: DateField(
                   controller: _date,
-                  label: 'Betalningsdatum',
+                  label: _game ? 'Datum (Skapad)' : 'Betalningsdatum',
                   confidence: conf(d?.date),
                   enabled: _editing,
                   onChanged: _changed),
@@ -186,12 +251,42 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
               key: _amountKey,
               child: MoneyField(
                   controller: _amount,
-                  label: 'Betalt belopp',
+                  label: _game ? 'Er andel (försäljning, 0 % moms)' : 'Betalt belopp',
                   confidence: conf(d?.amount),
                   enabled: _editing,
-                  onChanged: _changed),
+                  onChanged: (_) => setState(() {
+                        _edited = true;
+                        _fillVat();
+                      })),
             ),
             const SizedBox(height: 12),
+            if (_game)
+              KeyedSubtree(
+                key: _gameKey,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  MoneyField(
+                      controller: _cash,
+                      label: 'Summa kontanter (minus om ni betalat ut mer)',
+                      confidence: conf(d?.cash),
+                      enabled: _editing,
+                      onChanged: _changed),
+                  const SizedBox(height: 12),
+                  MoneyField(
+                      controller: _settle,
+                      label: 'Att erhålla (plus) / Att inbetala (minus)',
+                      confidence: conf(d?.settlement),
+                      enabled: _editing,
+                      onChanged: _changed),
+                  const SizedBox(height: 12),
+                  DateField(
+                      controller: _settleDate,
+                      label: 'Tillhanda (dag i banken)',
+                      confidence: conf(d?.settleDate),
+                      enabled: _editing,
+                      onChanged: _changed),
+                ]),
+              )
+            else
             KeyedSubtree(
               key: _vatKey,
               child: Row(
@@ -200,42 +295,58 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
                   Expanded(
                     child: MoneyField(
                         controller: _vat,
-                        label: 'Moms (om pappret visar den)',
+                        label: _printed ? 'Moms (enligt pappret)' : 'Moms (ur beloppet)',
                         confidence: d != null && d.vat.hasValue ? conf(d.vat) : null,
                         enabled: _editing,
-                        onChanged: _changed),
+                        onChanged: (_) => setState(() {
+                              _edited = true;
+                              _vatTyped = true;
+                            })),
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 110,
                     child: DropdownButtonFormField<VatRate?>(
+                      // The remembered rate arrives after the first frame.
+                      key: ValueKey(_rate),
                       initialValue: _rate,
                       decoration: const InputDecoration(labelText: 'Momssats'),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('Ingen')),
-                        for (final r in const [VatRate.six, VatRate.twelve, VatRate.twentyFive])
+                        const DropdownMenuItem(value: null, child: Text('Välj')),
+                        for (final r in const [VatRate.zero, VatRate.six, VatRate.twelve, VatRate.twentyFive])
                           DropdownMenuItem(value: r, child: Text(r.label)),
                       ],
                       onChanged: _editing ? (v) => setState(() {
                             _rate = v;
                             _edited = true;
+                            _ratePicked = true;
+                            _fillVat();
                           }) : null,
                     ),
                   ),
                 ],
               ),
             ),
+            if (_printedMismatch) ...[
+              const SizedBox(height: 6),
+              Text('Momsen på pappret passar inte momssatsen. Kontrollera mot pappret.',
+                  style: TextStyle(color: AppTheme.warning, fontSize: 12.5)),
+            ],
             const SizedBox(height: 12),
             PlainField(
                 controller: _number,
-                label: 'Dokumentnummer',
+                label: _game ? 'Vecka' : 'Dokumentnummer',
                 confidence: d != null && d.documentNumber.hasValue ? conf(d.documentNumber) : null,
                 enabled: _editing,
                 onChanged: _changed),
             const SizedBox(height: 12),
             Text(
-              'Beloppet läggs till månadens totala försäljning. Visar pappret moms på din försäljning '
-              '(en självfaktura) räknas den som utgående moms. En utbetalning efter provision har ingen moms.',
+              _game
+                  ? 'Er andel läggs till försäljningen utan moms, inte till Z-rapporten. Summa kontanter räknas i kassan '
+                      'och Att erhålla / Att inbetala i banken på dagen Tillhanda.'
+                  : 'Beloppet läggs till månadens totala försäljning som det står på pappret. Momsen är utgående moms: '
+                      'visar pappret den används den, annars räknas den ur beloppet med momssatsen du säljer med. '
+                      'Satsen sparas för partnern till nästa gång.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

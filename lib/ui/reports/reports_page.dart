@@ -363,7 +363,7 @@ class MonthlyTable extends StatelessWidget {
     ];
 
     final diff = r.vatDifference;
-    final cash = CashSummary.of(data.sales, data.invoices);
+    final cash = CashSummary.of(data.sales, data.invoices, online: data.online);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
       children: [

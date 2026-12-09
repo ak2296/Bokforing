@@ -12,6 +12,9 @@ mixin _OnlineStore on _RepositoryBase {
           'amount_ore': s.amount.ore,
           'vat_ore': s.vat.ore,
           'vat_bp': s.vatRate?.basisPoints,
+          'cash_ore': s.cash?.ore,
+          'settle_ore': s.settlement?.ore,
+          'settle_date': s.settleDate,
           'source': s.meta.source.name,
           'manually_edited': s.meta.manuallyEdited ? 1 : 0,
           'confirmed': 1,
@@ -37,8 +40,22 @@ mixin _OnlineStore on _RepositoryBase {
         amount: Money(r['amount_ore'] as int),
         vat: Money(r['vat_ore'] as int? ?? 0),
         vatRate: r['vat_bp'] == null ? null : VatRate(r['vat_bp'] as int),
+        cash: r['cash_ore'] == null ? null : Money(r['cash_ore'] as int),
+        settlement: r['settle_ore'] == null ? null : Money(r['settle_ore'] as int),
+        settleDate: r['settle_date'] as String?,
         meta: _meta(r),
       );
+
+  /// The moms rate last saved for [partner]'s payouts (not Svenska Spel's), or null.
+  Future<VatRate?> lastOnlineRate(String partner) async {
+    final rows = await db.query('online_sales',
+        columns: ['vat_bp'],
+        where: 'lower(partner) = ? AND vat_bp IS NOT NULL AND cash_ore IS NULL',
+        whereArgs: [partner.trim().toLowerCase()],
+        orderBy: 'payment_date DESC, id DESC',
+        limit: 1);
+    return rows.isEmpty ? null : VatRate(rows.first['vat_bp'] as int);
+  }
 
   Future<OnlineSale?> onlineSale(int id) async {
     final rows = await db.query('online_sales', where: 'id = ?', whereArgs: [id]);

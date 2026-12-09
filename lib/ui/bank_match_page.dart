@@ -17,8 +17,8 @@ import 'theme.dart';
 /// Checks one bank file against both the card takings of the Z-reports and the invoices
 /// and receipts paid from the bank or by card, and keeps the yes or no of each. So a file
 /// read from Försäljning also answers Utgifter, and the other way round.
-Future<(List<ZBankLine>, List<(Invoice, bool)>)> checkBankRows(Repository repo, List<BankRow> rows) async {
-  if (rows.isEmpty) return (const <ZBankLine>[], const <(Invoice, bool)>[]);
+Future<(List<ZBankLine>, List<(Invoice, bool)>, List<(OnlineSale, bool)>)> checkBankRows(Repository repo, List<BankRow> rows) async {
+  if (rows.isEmpty) return (const <ZBankLine>[], const <(Invoice, bool)>[], const <(OnlineSale, bool)>[]);
   final dates = [for (final r in rows) r.date]..sort();
   DateTime day(String iso) => SwedishDates.parseIso(iso)!;
   final first = day(dates.first), last = day(dates.last);
@@ -37,7 +37,16 @@ Future<(List<ZBankLine>, List<(Invoice, bool)>)> checkBankRows(Repository repo, 
     },
     invoices: {for (final i in paidByBank) i.id!: found.contains(i.id)},
   );
-  return (lines, [for (final i in paidByBank) (i, found.contains(i.id))]);
+  // Svenska Spel settles a few days after Skapad; only those due inside the file are checked.
+  final games = [
+    for (final o in await repo.onlineSalesBetween(SwedishDates.iso(first.subtract(const Duration(days: 14))), SwedishDates.iso(last)))
+      if (o.isGame && o.settleDate != null && o.settleDate!.compareTo(dates.first) >= 0 && o.settleDate!.compareTo(dates.last) <= 0) o,
+  ];
+  return (
+    lines,
+    [for (final i in paidByBank) (i, found.contains(i.id))],
+    [for (final g in games) (g, BankMatcher.settlementFound(rows, g))],
+  );
 }
 
 /// "Z-rapporter mot bank" (from Försäljning) and "Utgifter mot bank" (from Utgifter):
@@ -57,6 +66,7 @@ class BankMatchPage extends StatefulWidget {
 class _BankMatchPageState extends State<BankMatchPage> {
   List<ZBankLine>? _zLines;
   List<(Invoice, bool)>? _invRows;
+  List<(OnlineSale, bool)>? _games;
   String? _error;
   bool _busy = false;
 
@@ -71,9 +81,16 @@ class _BankMatchPageState extends State<BankMatchPage> {
     });
     try {
       final rows = BankStatement.parse(await File(path).readAsBytes()).rows;
-      final (lines, invoices) = await checkBankRows(c.repo, rows);
+      final (lines, invoices, games) = await checkBankRows(c.repo, rows);
       if (!mounted) return;
-      setState(() => widget.invoices ? _invRows = invoices : _zLines = lines);
+      setState(() {
+        if (widget.invoices) {
+          _invRows = invoices;
+        } else {
+          _zLines = lines;
+          _games = games;
+        }
+      });
       c.dataChanged();
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -179,6 +196,34 @@ class _BankMatchPageState extends State<BankMatchPage> {
                   if (z.any((l) => !l.matched && !l.pending)) ...[
                     const SizedBox(height: 10),
                     _notice('En rad som inte stämmer kan vara en insättning som inte finns i filen ännu, en Z-rapport med fel kortbelopp, eller en dag som är betald på annat sätt.'),
+                  ],
+                  if (_games?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 10),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        child: Column(children: [
+                          for (final (i, e) in _games!.indexed) ...[
+                            if (i > 0) Divider(height: 1, color: AppTheme.hairline),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(children: [
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text('Svenska Spel ${e.$1.documentNumber}'.trim()),
+                                    Text('Tillhanda ${SwedishDates.mediumDay(e.$1.settleDate!)}', style: t.bodySmall),
+                                  ]),
+                                ),
+                                Text(e.$1.settlement!.format(unit: false, compact: true), style: t.titleSmall),
+                                const SizedBox(width: 8),
+                                _status(e.$2 ? 'Stämmer' : 'Kolla', e.$2),
+                              ]),
+                            ),
+                          ],
+                        ]),
+                      ),
+                    ),
                   ],
                 ],
                 if (inv != null) ...[

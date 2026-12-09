@@ -32,7 +32,7 @@ class _SalesPageState extends State<SalesPage> {
         loader: (c) async => (await MonthData.load(c, _ym), await c.repo.closedDays(), await loadBankMatch(c.repo)),
         builder: (context, data) {
           final (m, closed, flags) = data;
-          final cash = CashSummary.of(m.sales, m.invoices);
+          final cash = CashSummary.of(m.sales, m.invoices, online: m.online);
           final r = m.report;
           final coverage = ZCoverage.of(
             year: _ym.year,
@@ -68,12 +68,18 @@ class _SalesPageState extends State<SalesPage> {
                 LedgerRow(
                   isoDate: o.paymentDate,
                   title: o.partner.isEmpty ? 'Onlineförsäljning' : o.partner,
-                  subtitle: [
-                    if (o.documentNumber.isNotEmpty) 'Nr ${o.documentNumber}',
-                    'Moms ${o.vat.format(compact: true)}',
-                  ].join(' · '),
+                  subtitle: o.isGame
+                      ? [
+                          if (o.documentNumber.isNotEmpty) o.documentNumber,
+                          'Kassa ${o.cash!.format(compact: true)}',
+                          'Bank ${(o.settlement ?? Money.zero).format(compact: true)}',
+                        ].join(' · ')
+                      : [
+                          if (o.documentNumber.isNotEmpty) 'Nr ${o.documentNumber}',
+                          'Moms ${o.vat.format(compact: true)}',
+                        ].join(' · '),
                   amount: o.amount,
-                  chips: [StatusChip('Online', color: AppTheme.onlineChipText, background: AppTheme.onlineChip)],
+                  chips: [StatusChip(o.isGame ? 'Spel' : 'Online', color: AppTheme.onlineChipText, background: AppTheme.onlineChip)],
                   amountColor: AppTheme.onlineAmount,
                   // The same blue date badge as a Z-report; the chip and the amount set it apart.
                   badgeBackground: AppTheme.salesTint,

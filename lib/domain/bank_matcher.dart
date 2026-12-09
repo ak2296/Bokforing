@@ -137,6 +137,14 @@ class BankMatcher {
   }
 
   /// Whole days from [fromIso] to [toIso], or null when a date does not parse.
+  /// Svenska Spel's settlement of [game] in the bank: the same amount to the öre (a
+  /// payment in for Att erhålla, out for Att inbetala) within three days of Tillhanda.
+  static bool settlementFound(List<BankRow> rows, OnlineSale game) {
+    final s = game.settlement, day = game.settleDate;
+    if (s == null || s.isZero || day == null) return false;
+    return rows.any((r) => r.amount == s && ((_days(day, r.date) ?? 99).abs() <= 3));
+  }
+
   static int? _days(String fromIso, String toIso) {
     final a = SwedishDates.parseIso(fromIso);
     final b = SwedishDates.parseIso(toIso);

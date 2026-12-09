@@ -231,21 +231,55 @@ class _ScanButtonState extends State<_ScanButton> with SingleTickerProviderState
       button: true,
       label: 'Skanna faktura, kvitto eller Z-rapport',
       excludeSemantics: true,
-      child: AnimatedBuilder(
-        animation: _turn,
-        builder: (context, child) => DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
-            gradient: SweepGradient(
-              transform: GradientRotation(_turn.value * 2 * 3.141592653589793),
-              colors: [seed, seed, AppTheme.pumpkinPale, AppTheme.pumpkin, seed],
-              stops: const [0, 0.69, 0.83, 0.92, 1],
-            ),
-          ),
-          child: Padding(padding: const EdgeInsets.all(3), child: child),
-        ),
-        child: button,
+      child: CustomPaint(
+        painter: _EdgeLight(_turn, seed),
+        child: Padding(padding: const EdgeInsets.all(3), child: button),
       ),
     );
   }
+}
+
+/// The band of light round the scan button, moved by distance along the edge so it
+/// keeps one speed on the straight parts and round the ends. (Turning a gradient
+/// round the centre made it crawl mid-edge and race at the corners.)
+class _EdgeLight extends CustomPainter {
+  final Animation<double> turn;
+  final Color base;
+  _EdgeLight(this.turn, this.base) : super(repaint: turn);
+
+  static const _width = 3.0;
+
+  /// Share of the edge the band covers, and its colours from tail to head.
+  static const _band = 0.31;
+  static const _pieces = 48;
+
+  Color _colorAt(double f) {
+    if (f < 0.45) return Color.lerp(base, AppTheme.pumpkinPale, f / 0.45)!;
+    if (f < 0.74) return Color.lerp(AppTheme.pumpkinPale, AppTheme.pumpkin, (f - 0.45) / 0.29)!;
+    return Color.lerp(AppTheme.pumpkin, base, (f - 0.74) / 0.26)!;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = (Offset.zero & size).deflate(_width / 2);
+    final path = Path()..addRRect(RRect.fromRectAndRadius(r, Radius.circular(r.height / 2)));
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _width;
+    canvas.drawPath(path, stroke..color = base);
+    final metric = path.computeMetrics().first;
+    final length = metric.length;
+    final piece = length * _band / _pieces;
+    for (var i = 0; i < _pieces; i++) {
+      final start = (turn.value * length + i * piece) % length;
+      // A hair longer than a piece so no gap shows between them.
+      final end = start + piece + 0.6;
+      stroke.color = _colorAt((i + 0.5) / _pieces);
+      canvas.drawPath(metric.extractPath(start, end.clamp(0, length)), stroke);
+      if (end > length) canvas.drawPath(metric.extractPath(0, end - length), stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EdgeLight old) => old.base != base || old.turn != turn;
 }

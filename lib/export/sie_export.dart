@@ -20,12 +20,14 @@ class SieExport {
   static const supplierDebt = 2440;
   static const inputVat = 2641;
   static const unspecifiedSales = 3000;
+  static const rounding = 3740;
   static const personalTax = 2710;
   static const socialFeesDebt = 2731;
 
   static const _accountNames = {
     1510: 'Kundfordringar',
     1910: 'Kassa',
+    3740: 'Öres- och kronutjämning',
     1930: 'Företagskonto',
     2710: 'Personalskatt',
     2731: 'Avräkning lagstadgade sociala avgifter',
@@ -102,6 +104,17 @@ class SieExport {
     }
 
     for (final o in online.where((o) => inPeriod(o.paymentDate))) {
+      if (o.isGame) {
+        // Svenska Spel: the machine's cash stays in the till, the rest moves in the bank;
+        // together they are the commission, give or take Svenska Spel's rounding.
+        final v = _Ver('B', o.paymentDate, 'Svenska Spel ${o.documentNumber}'.trim());
+        v.add(cash, o.cash!);
+        if (!(o.settlement ?? Money.zero).isZero) v.add(bank, o.settlement!);
+        v.add(salesAccount(VatRate.zero), -o.amount);
+        if (!o.rounding.isZero) v.add(rounding, -o.rounding);
+        vers.add(v);
+        continue;
+      }
       final v = _Ver('B', o.paymentDate, 'Onlineförsäljning ${o.partner} ${o.documentNumber}'.trim());
       v.add(partnerReceivable, o.amount);
       final rate = o.vatRate;
@@ -110,7 +123,7 @@ class SieExport {
         v.add(salesAccount(rate!), -(o.amount - o.vat));
         v.add(vatAcc, -o.vat);
       } else {
-        v.add(unspecifiedSales, -o.amount);
+        v.add(rate == VatRate.zero ? salesAccount(VatRate.zero) : unspecifiedSales, -o.amount);
       }
       vers.add(v);
     }

@@ -19,6 +19,13 @@ class OnlineDraft {
 
   /// The partner's own invoice printed on the same paper, reviewed next.
   final InvoiceDraft? feesInvoice;
+
+  /// Svenska Spel's Redovisning: "Summa kontanter", "Att erhålla" (plus) or "Att
+  /// inbetala" (minus), and the "Tillhanda" date. [amount] is then "Er andel".
+  final bool game;
+  final Extracted<Money> cash;
+  final Extracted<Money> settlement;
+  final Extracted<String> settleDate;
   final List<String> notes;
   const OnlineDraft({
     required this.date,
@@ -29,6 +36,10 @@ class OnlineDraft {
     this.vat = const Extracted.none(),
     this.vatRate,
     this.feesInvoice,
+    this.game = false,
+    this.cash = const Extracted.none(),
+    this.settlement = const Extracted.none(),
+    this.settleDate = const Extracted.none(),
   });
 }
 
@@ -59,8 +70,16 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
   static const _numberLabels = ['dokumentnummer', 'dokumentnr', 'betalningsnummer', 'referens', 'document number'];
   static const _commonPartners = ['foodora', 'wolt', 'uber eats', 'ubereats', 'bolt food', 'onlinepizza', 'just eat'];
 
+  /// Svenska Spel's weekly Redovisning for a gaming machine ("Er andel", "Att
+  /// erhålla" or "Att inbetala").
+  static bool isSvenskaSpel(String text) {
+    final n = TextPatterns.normalize(text);
+    return n.contains('svenska spel') && n.contains('redovisning') && (n.contains('er andel') || n.contains('summa kontanter'));
+  }
+
   /// Words typical for a partner's payout paper.
   static bool looksLikeOnline(String text, {List<String> partners = const []}) {
+    if (isSvenskaSpel(text)) return true;
     final n = TextPatterns.normalize(text);
     if (n.contains('betalningsbekräftelse') || n.contains('utförda betalningar')) return true;
     return [..._commonPartners, ...partners.map((p) => p.toLowerCase())]
@@ -78,6 +97,7 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
   OnlineDraft parse(OcrResult ocr) {
     final rows = ocr.rows();
     final norm = [for (final r in rows) TextPatterns.normalize(r.text)];
+    if (isSvenskaSpel(norm.join('\n'))) return _game(rows, norm);
     if (isCombined(norm.join('\n'))) {
       final combined = _combined(rows, norm);
       if (combined != null) return combined;
@@ -110,12 +130,89 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
     }
     if (!date.hasValue) notes.add('Betalningsdatum hittades inte. Datumet avgör vilken månad beloppet räknas till.');
 
+    // Moms printed on the paper is used as it is; without it the review page takes it out
+    // of the amount at the rate the owner sells at.
+    final printed = _printedVat(rows, norm, amount.value);
     return OnlineDraft(
       date: date,
       partner: _partner(rows, norm),
       documentNumber: _number(rows, norm),
       amount: amount,
+      vat: printed == null ? const Extracted.none() : Extracted(printed.$1, Confidence.high),
+      vatRate: printed?.$2,
       notes: notes,
+    );
+  }
+
+  /// The moms row of a payout paper: with its rate, or without one when the amount
+  /// in it is the moms of [gross] at exactly one rate.
+  static (Money, VatRate)? _printedVat(List<TextRow> rows, List<String> norm, Money? gross) {
+    final withRate = _vatRow(rows, norm, 0, rows.length, null);
+    if (withRate != null) return withRate;
+    if (gross == null) return null;
+    for (var i = 0; i < rows.length; i++) {
+      if (!norm[i].contains('moms') || norm[i].contains('exkl') || norm[i].contains('inkl')) continue;
+      for (final a in TextPatterns.amounts(rows[i].text)) {
+        final v = a.value.abs();
+        final fits = [
+          for (final r in const [VatRate.six, VatRate.twelve, VatRate.twentyFive])
+            if ((VatCalculator.vatFromGross(gross, r) - v).abs() <= const Money(3)) r,
+        ];
+        if (fits.length == 1) return (v, fits.single);
+      }
+    }
+    return null;
+  }
+
+  /// Svenska Spel's Redovisning. The date is "Skapad"; the money moves in the bank on
+  /// "Tillhanda". Er andel is printed twice, once with a minus: the last one counts.
+  OnlineDraft _game(List<TextRow> rows, List<String> norm) {
+    Money? last(bool Function(String) label, {bool signed = false}) {
+      Money? out;
+      for (var i = 0; i < rows.length; i++) {
+        if (!label(norm[i])) continue;
+        final a = TextPatterns.amounts(rows[i].text);
+        if (a.isNotEmpty) out = signed ? a.last.value : a.last.value.abs();
+      }
+      return out;
+    }
+
+    String? dateAt(String label) {
+      for (var i = 0; i < rows.length; i++) {
+        if (!norm[i].contains(label)) continue;
+        var d = TextPatterns.dates(rows[i].text);
+        if (d.isEmpty && i + 1 < rows.length) d = TextPatterns.dates(rows[i + 1].text);
+        if (d.isNotEmpty) return d.first;
+      }
+      return null;
+    }
+
+    final share = last((n) => n.contains('er andel'));
+    final cash = last((n) => n.contains('summa kontanter'), signed: true);
+    final receive = last((n) => !n.contains('beräkning') && RegExp('att erh[aå]l').hasMatch(n));
+    final pay = last((n) => !n.contains('beräkning') && n.contains('att inbetala'));
+    final settlement = receive ?? (pay == null ? null : -pay);
+    final created = dateAt('skapad');
+    final settleDate = dateAt('tillhanda');
+    final week = RegExp(r'vecka\s*:?\s*(\d{1,2})').firstMatch(norm.join('\n'))?.group(1);
+    // Cash and bank together are the commission, give or take Svenska Spel's rounding.
+    final adds = share != null && cash != null && settlement != null && (cash + settlement - share).abs() < const Money(100);
+    Extracted<T> ex<T>(T? v) => v == null ? const Extracted.none() : Extracted(v, adds ? Confidence.high : Confidence.medium);
+    return OnlineDraft(
+      game: true,
+      date: ex(created),
+      partner: const Extracted('Svenska Spel', Confidence.high),
+      documentNumber: week == null ? const Extracted.none() : Extracted('Vecka $week', Confidence.high),
+      amount: ex(share),
+      vat: const Extracted(Money.zero, Confidence.high),
+      vatRate: VatRate.zero,
+      cash: ex(cash),
+      settlement: ex(settlement),
+      settleDate: ex(settleDate),
+      notes: [
+        if (!adds) 'Kontanter och Att erhålla / Att inbetala ger inte Er andel. Kontrollera beloppen mot pappret.',
+        if (created == null) 'Datumet (Skapad) hittades inte. Fyll i det.',
+      ],
     );
   }
 

@@ -14,6 +14,11 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(37, '10 december 2026', 'Svenska Spel och moms på onlineförsäljning', [
+    ('Svenska Spel:', 'skanna veckans redovisning för spelautomaten med knappen för onlineförsäljning. Er andel räknas som försäljning utan moms, inte i Z-rapporten. Summa kontanter räknas i kassan och Att erhålla (plus) eller Att inbetala (minus) i banken. Datumet är Skapad, och dagen Tillhanda kontrolleras mot bankfilen under Z-rapporter mot bank.'),
+    ('Onlineförsäljning:', 'välj momssatsen du säljer med (0, 6, 12 eller 25 %). Appen kommer ihåg den för varje partner till nästa gång. Visar pappret momsen används den som den står. Annars räknas momsen ur beloppet, som inte ändras: med 6 % är momsen 5,66 kr på 100 kr. Betalningar du redan har sparat ändras inte.'),
+    ('Skanna-knappen:', 'ljuset runt knappen går lika fort hela vägen runt, även i hörnen.'),
+  ]),
   ReleaseNote(36, '6 december 2026', 'Z-rapporter och foton i skugga', [
     ('Z-rapport:', 'ett otydligt foto av bokföringsunderlaget läses bättre. Ett i som står för en etta, mellanslag mitt i ett belopp och en försäljningsrad vars belopp lästes fel men vars momsrad stämmer ger nu rätt rader. Rader utan namn får sin kategori från kontot.'),
     ('Skanna:', 'när du har dragit hörnen till papperets kanter används hela papperet, även den del som ligger i skugga. Förut kunde en skuggad del skäras bort.'),

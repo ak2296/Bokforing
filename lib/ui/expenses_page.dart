@@ -108,7 +108,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
         ),
         builder: (context, data) {
           final (m, unpaid, all, flags) = data;
-          final cash = CashSummary.of(m.sales, m.invoices);
+          final cash = CashSummary.of(m.sales, m.invoices, online: m.online);
           final r = m.report;
           final byType = <String, Money>{};
           for (final i in m.invoices) {
