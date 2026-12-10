@@ -146,8 +146,8 @@ void main() {
     expect(d.lines.firstWhere((x) => x.amount == Money.kr(178)).warning, contains('Rättat från 176'));
   });
 
-  test('a digit is not changed when the rows would then not make up the total', () {
+  test('a second misread sales row is put right from the account list too', () {
     final d = _read(_report.replaceAll('Mat   742.00', 'Mat   752.00'));
-    expect(d.lines.map((l) => l.amount), contains(Money.kr(176)));
+    expect(d.lines.map((l) => l.amount), unorderedEquals([for (final kr in [137, 269, 742, 2214, 333, 703, 178, 3593]) Money.kr(kr)]));
   });
 }

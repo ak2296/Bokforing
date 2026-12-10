@@ -173,10 +173,14 @@ class OcrResult {
   /// or null when no line carries a plausible angle. Its sign convention is
   /// not documented, so a caller tries both directions.
   double? get tiltDegrees {
-    final angles = lines.where((l) => !isMarginText(l)).map((l) => l.angle).whereType<double>().where((a) => a.abs() < 15).toList()
+    final angles = lines.where((l) => !isMarginText(l)).map((l) => l.angle).whereType<double>().where(_measured).toList()
       ..sort();
     return angles.isEmpty ? null : angles[angles.length ~/ 2];
   }
+
+  /// ML Kit gives exactly 0 for a line whose angle it did not measure (short
+  /// words); counting those would pull the median to 0 on a tilted photo.
+  static bool _measured(double a) => a != 0 && a.abs() < 15;
 
   /// Groups lines into visual rows. On a slightly tilted photo a label at
   /// the left and its amount at the right end up at different heights, so
@@ -190,7 +194,7 @@ class OcrResult {
   /// pixels before grouping (see [rowShifts]).
   List<TextRow> rows({double rightShift = 0}) {
     final kept = lines.where((l) => !isMarginText(l)).toList();
-    final angles = kept.map((l) => l.angle).whereType<double>().where((a) => a.abs() < 15).toList()..sort();
+    final angles = kept.map((l) => l.angle).whereType<double>().where(_measured).toList()..sort();
     final median = angles.isEmpty ? 0.0 : angles[angles.length ~/ 2];
     final candidates = median.abs() < 0.2 ? [0.0] : [0.0, median, -median];
     List<List<OcrLine>>? best;

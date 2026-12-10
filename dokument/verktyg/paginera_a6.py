@@ -48,9 +48,14 @@ table.t td:first-child, table.t th:first-child { width: 27mm; }
 .cover .logo { width: 18mm; height: 18mm; } .cover .logo img { width: 18mm; height: 18mm; }
 .cover .sub { font-size: 12pt; } .cover .tag { left: 9mm; bottom: 12mm; }
 .cover .deco { right: 5mm; top: 48mm; transform: rotate(-12deg); transform-origin: top right; } .cover .deco img { width: 43mm !important; height: 86mm !important; }
-.trow { display: grid; grid-template-columns: 24mm 1fr; gap: 2mm; padding: 1.3mm 0; border-bottom: 0.3mm solid var(--line); font-size: 8.4pt; line-height: 1.35; }
-.trow > div:first-child { font-weight: 500; }
-.fl .trow { grid-template-columns: 19mm 1fr; }
+/* a table row: its name in bold, the text right after it at full width, so the text
+   also runs on under a sketch beside it */
+.trow { padding: 1.1mm 0; font-size: 8.4pt; line-height: 1.4; }
+.trow > div { display: inline; }
+.trow > div:first-child { font-weight: 500; color: var(--green); margin-right: 1.4mm; }
+/* two phone sketches side by side under the text: stacked they are taller than a page */
+.duo { display: flex; justify-content: center; gap: 5mm; margin: 3mm 0 1mm; }
+.duo .phone { zoom: 0.56; }
 </style>
 """
 
@@ -96,6 +101,16 @@ SCRIPT = r"""
         wrap.appendChild(s);
         var tp = [].concat.apply([], Array.from(txt.children).map(pieces));
         if (CFG.stack) { tp.forEach(function (x) { out.push(x); }); out.push(wrap); return; }
+        var phones = Array.from(shot.querySelectorAll('.phone'));
+        if (phones.length > 1) {
+          tp.forEach(function (x) { out.push(x); });
+          var duo = el('div', 'duo');
+          phones.forEach(function (ph) { duo.appendChild(ph.cloneNode(true)); });
+          out.push(duo);
+          return;
+        }
+        // the lead stays above the sketch at full width; the sketch starts beside the first row
+        while (tp.length && tp[0].classList && tp[0].classList.contains('lead')) out.push(tp.shift());
         wrap.__txt = tp;
         wrap.__shot = s;
         out.push(wrap);
@@ -175,6 +190,9 @@ SCRIPT = r"""
     return pages;
   }
   function run() {
+    // the quick guide goes on the back cover (make_booklet.py)
+    var quick = CFG.quick && document.getElementById('s16');
+    if (quick) quick.parentNode.removeChild(quick);
     var all = [];
     Array.from(document.querySelectorAll('section.page')).forEach(function (s) { all = all.concat(paginate(s)); });
     // a heading never ends a page: it goes to the next page of the same chapter
@@ -206,6 +224,7 @@ SCRIPT = r"""
         var kk = all[k].querySelector('.kicker');
         if (kk && kk.textContent.replace(/\s/g, '').indexOf((i + 1) + '\u00b7') === 0) { li.lastElementChild.textContent = k + 2; break; }
       }
+      if (quick && li.querySelector('a[href="#s16"]')) li.lastElementChild.textContent = 'Baksidan';
     });
   }
   document.fonts.ready.then(function () { setTimeout(run, 50); });
@@ -214,11 +233,11 @@ SCRIPT = r"""
 """
 
 
-def build(style: str = STYLE, bottom: float = 12, stack: bool = False) -> list[str]:
+def build(style: str = STYLE, bottom: float = 12, stack: bool = False, quick: bool = False) -> list[str]:
     """The guide as a list of A6 page sections (HTML), page numbers set."""
     html = SRC.read_text(encoding="utf-8")
     html = html.replace("@page { size: 148mm 210mm; margin: 0; }", "")
-    cfg = f"<script>var CFG = {{bottom: {bottom}, stack: {str(stack).lower()}}};</script>"
+    cfg = f"<script>var CFG = {{bottom: {bottom}, stack: {str(stack).lower()}, quick: {str(quick).lower()}}};</script>"
     html = html.replace("</head>", style + "</head>", 1).replace("</body>", cfg + SCRIPT + "</body>", 1)
     TMP.write_text(html, encoding="utf-8")
     try:

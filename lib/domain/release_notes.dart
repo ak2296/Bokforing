@@ -14,6 +14,13 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(41, '11 december 2026', 'Z-rapportens namn', [
+    ('Z-rapport:', 'på ett lite snett foto hamnar varje namn ihop med sitt eget belopp, inte med raden under.'),
+    ('Z-rapport:', 'en rad med säker kategori visas med kategorins namn (Drycka), inte med det otydligt lästa ("Dychu").'),
+    ('Bokföringsunderlag:', 'fler fellästa belopp rättas, så raderna stämmer med dagens summa.'),
+    ('Avläst text:', 'knappen Kopiera avläst text är borta. Texten finns redan i felsökningsfilen.'),
+    ('Pappersguiden:', 'texten löper runt bilderna, snabbguiden står på baksidan och inga sidor är tomma.'),
+  ]),
   ReleaseNote(40, '10 december 2026', 'Inkomster, inte bara Z-rapporter', [
     ('Kassa denna månad:', 'Kontant in och Kort och Swish in är inkomster, även Svenska Spel. Att erhålla räknas som inkomst med kort, så raderna går ihop med Bank / kort netto.'),
     ('Mot bank:', 'rutan heter nu Mot bank även på Försäljning, och sidan heter Försäljning mot bank.'),

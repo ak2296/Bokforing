@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../app_icons.dart';
-import 'package:flutter/services.dart';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -263,18 +262,6 @@ class _Preview extends StatelessWidget {
             ExpansionTile(
               title: const Text('Avläst text'),
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(AppIcons.copy),
-                    label: const Text('Kopiera avläst text'),
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: scan.ocrText));
-                      messenger.showSnackBar(const SnackBar(content: Text('Texten är kopierad.')));
-                    },
-                  ),
-                ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(

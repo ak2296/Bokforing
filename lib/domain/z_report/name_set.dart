@@ -125,7 +125,8 @@ extension _NameSet on ZReportParser {
       final listProves = rates[i] != null && entries.isNotEmpty && table[k][c] >= 0.6 && gap >= 0.2;
       final sure = adds && (tableProves || nameProves || listProves);
       lines[i] = ZLine(
-        label: l.label,
+        // Proven: shown by the name it has on the report, not by how badly it was read.
+        label: sure ? slots[c].name : l.label,
         amount: l.amount,
         printedRate: l.printedRate,
         categoryId: sure ? cat.id : null,

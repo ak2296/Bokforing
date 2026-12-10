@@ -25,6 +25,11 @@ extension _AccountList on ZReportParser {
         if (v > 0) printed[v] = (printed[v] ?? 0) + 1;
       }
     }
+    // An amount read in the sales section is on the paper too, even when the phone lost
+    // a figure of it elsewhere (799.0).
+    for (final l in d.lines) {
+      if (l.amount > Money.zero) printed.putIfAbsent(l.amount.ore, () => 1);
+    }
     final total = d.total.value;
     // Rows without a name add up too, but the account list can name them.
     final good = total != null && ZReportParser._adds(d, d) && d.lines.isNotEmpty && ZReportParser._doubts(d) < 2;
@@ -202,7 +207,9 @@ extension _AccountList on ZReportParser {
       // the minus: "Vara 2   150,00" is a name and an amount).
       rest = rest
           .replaceFirst(RegExp(r'(?<=[\s-])[il|](?=\s+\d{3}[,.]\d\d(?!\d))'), '1')
-          .replaceAllMapped(RegExp(r'(?<=-\s*)(\d{1,3})\s{2,}(\d{3}[,.]\d\d)(?!\d)'), (m) => '${m[1]} ${m[2]}');
+          .replaceAllMapped(RegExp(r'(?<=-\s*)(\d{1,3})\s{2,}(\d{3}[,.]\d\d)(?!\d)'), (m) => '${m[1]} ${m[2]}')
+          // "345 29": the decimal comma read as a space at the end of the row.
+          .replaceAllMapped(RegExp(r'(?<![\d,.])(\d{1,3}(?: \d{3})*) (\d{2})\s*$'), (m) => '${m[1]},${m[2]}');
       // The amount on the line below its account.
       if (!TextPatterns.amounts(rest).any((a) => a.hasDecimals) && i + 1 < rows.length &&
           // Also "J02,40", with a misread first figure: the moms row then gives the amount.
@@ -277,7 +284,8 @@ extension _AccountList on ZReportParser {
   ({int? categoryId, int? suggested, MatchKind match, String? warning}) _accountMatch(String name, String vatName) {
     ({int? categoryId, int? suggested, MatchKind match, String? warning})? firstSuggestion;
     for (final source in [name, vatName]) {
-      final words = source.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      // A single letter is a stray from the amount ("Tobuk G" from "G39,20"), not a word.
+      final words = source.trim().split(RegExp(r'\s+')).where((w) => w.length > 1).toList();
       for (final t in [source.replaceAll(' ', ''), for (var k = words.length - 1; k >= 0 && k >= words.length - 2; k--) words.sublist(k).join(' ')]) {
         if (t.isEmpty) continue;
         // "Ol" for "Öl": the same letters without the dots.
@@ -403,8 +411,11 @@ extension _AccountList on ZReportParser {
     if (m.categoryId == null && same != null) {
       return ZLine(label: same.label, amount: amount, printedRate: same.printedRate, categoryId: same.categoryId, match: same.match, warning: warning);
     }
+    // An account name is read badly ("Dychu", "o"): a row with a category is shown by
+    // the category's name.
+    final cat = categories.where((c) => c.id != null && c.id == m.categoryId).firstOrNull;
     return ZLine(
-      label: e.name.isEmpty ? ZLine.unnamed : e.name,
+      label: cat?.name ?? (e.name.isEmpty ? ZLine.unnamed : e.name),
       amount: amount,
       categoryId: m.categoryId,
       suggestedCategoryId: m.categoryId == null ? m.suggested : null,

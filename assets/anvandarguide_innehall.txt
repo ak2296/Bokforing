@@ -11,5 +11,5 @@ Rapporter, resultat och SIE-fil
 Säkerhetskopia och lagring
 Inställningar
 Vanliga frågor
-Snabbguide: dag, vecka, månad
+Snabbguide: dag, vecka, redovisning
 Ordlista
