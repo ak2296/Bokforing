@@ -14,6 +14,11 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(40, '10 december 2026', 'Inkomster, inte bara Z-rapporter', [
+    ('Kassa denna månad:', 'Kontant in och Kort och Swish in är inkomster, även Svenska Spel. Att erhålla räknas som inkomst med kort, så raderna går ihop med Bank / kort netto.'),
+    ('Mot bank:', 'rutan heter nu Mot bank även på Försäljning, och sidan heter Försäljning mot bank.'),
+    ('Kassarapport:', 'Svenska Spels veckor finns med, så summan stämmer med Kassa denna månad.'),
+  ]),
   ReleaseNote(39, '10 december 2026', 'Bättre avläsning', [
     ('Svenska Spel:', 'redovisningen läses även när kameran delar ord, läser ATT ERHÁLLA med á eller ett O i stället för en nolla.'),
     ('Svenska Spel:', 'kallas inte längre onlineförsäljning. Skanningen frågar om Svenska Spel-redovisning, och rapporterna visar en egen rad för Svenska Spel.'),

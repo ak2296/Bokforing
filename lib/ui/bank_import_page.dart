@@ -46,7 +46,7 @@ class _BankImportPageState extends State<BankImportPage> {
           if (i.paid && i.bankPart > Money.zero) i,
       ];
       final result = BankMatcher.match(statement.rows, await controller.repo.unpaidInvoices(), paidByBank: paidByBank);
-      // The same file also answers "Mot bank" on Utgifter and "Z mot bank" on Försäljning.
+      // The same file also answers "Mot bank" on Utgifter and on Försäljning.
       try {
         await checkBankRows(controller.repo, statement.rows);
       } catch (_) {

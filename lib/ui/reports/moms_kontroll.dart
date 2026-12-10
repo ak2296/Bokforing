@@ -217,7 +217,7 @@ CheckStatus issueStatus(ReviewIssue i) => switch (i.target) {
 
 Widget _bankTile(BankMatchFlags flags, List<DailySales> sales) {
   final (status, text) = bankCheck(flags, sales);
-  return _Tile(title: 'Z-rapporter mot bank', sub: text, status: status);
+  return _Tile(title: 'Försäljning mot bank', sub: text, status: status);
 }
 
 class _Tile extends StatelessWidget {

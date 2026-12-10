@@ -3,7 +3,7 @@ import 'dates.dart';
 import 'models.dart';
 import 'money.dart';
 
-/// One line on the page "Z-rapporter mot bank": either a bank deposit that equals the
+/// One line on the page "Försäljning mot bank": either a bank deposit that equals the
 /// card and Swish takings of one or more Z-report days (minus the card company's fee),
 /// or Z-report days that no deposit was found for.
 class ZBankLine {

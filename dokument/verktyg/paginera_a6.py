@@ -10,12 +10,13 @@ the contents list are filled in afterwards.
 """
 import pathlib
 import re
-import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "dokument/anvandarguide/anvandarguide.html"
 TMP = ROOT / "dokument/anvandarguide/_a6-kalla.html"
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import headless  # noqa: E402
 
 STYLE = """
 <style>
@@ -221,8 +222,7 @@ def build(style: str = STYLE, bottom: float = 12, stack: bool = False) -> list[s
     html = html.replace("</head>", style + "</head>", 1).replace("</body>", cfg + SCRIPT + "</body>", 1)
     TMP.write_text(html, encoding="utf-8")
     try:
-        out = subprocess.run([EDGE, "--headless", "--disable-gpu", "--dump-dom", "--virtual-time-budget=8000", TMP.as_uri()],
-                             check=True, capture_output=True).stdout.decode("utf-8")
+        out = headless.dump_dom(TMP.as_uri(), wait_ms=8000)
     finally:
         TMP.unlink(missing_ok=True)
     pages = re.findall(r'<section class="page[^"]*"[^>]*>.*?</section>', out, flags=re.S)

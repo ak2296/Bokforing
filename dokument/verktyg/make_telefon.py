@@ -12,13 +12,14 @@ to the next chapter. The heights are measured with Microsoft Edge first.
 import json
 import pathlib
 import re
-import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "dokument/anvandarguide/anvandarguide.html"
 OUT = ROOT / "dokument/anvandarguide/anvandarguide-telefon.html"
 TMP = ROOT / "dokument/anvandarguide/_telefon-matt.html"
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import headless  # noqa: E402
 
 W = 70  # mm
 COVER_H = 165
@@ -90,8 +91,7 @@ def main() -> None:
     html = html.replace("</head>", STYLE + "</head>", 1)
     TMP.write_text(html.replace("</body>", MEASURE + "</body>", 1), encoding="utf-8")
     try:
-        dom = subprocess.run([EDGE, "--headless", "--disable-gpu", f"--window-size={round(W * 96 / 25.4)},900", "--dump-dom",
-                              "--virtual-time-budget=6000", TMP.as_uri()], check=True, capture_output=True).stdout.decode("utf-8")
+        dom = headless.dump_dom(TMP.as_uri(), width_px=round(W * 96 / 25.4))
     finally:
         TMP.unlink(missing_ok=True)
     heights = json.loads(re.search(r"data-h=\"([^\"]*)\"", dom).group(1).replace("&quot;", '"'))

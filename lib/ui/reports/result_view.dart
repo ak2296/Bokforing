@@ -678,12 +678,12 @@ class _AccountingBody extends StatelessWidget {
                 onExcel: () => exportTableCsv(context, build(ledger, p.title)),
                 onPrint: () => printTable(context, build(ledger, p.title), data.profile),
               ),
-            if (data.sales.any((d) => d.hasCashData))
+            if (data.sales.any((d) => d.hasCashData) || data.online.any((o) => o.isGame))
               _ExportRow(
                 label: 'Kassarapport',
-                onPdf: () => exportTablePdf(context, cashReportTable(data.sales, p.title), data.profile),
-                onExcel: () => exportTableCsv(context, cashReportTable(data.sales, p.title)),
-                onPrint: () => printTable(context, cashReportTable(data.sales, p.title), data.profile),
+                onPdf: () => exportTablePdf(context, cashReportTable(data.sales, p.title, online: data.online), data.profile),
+                onExcel: () => exportTableCsv(context, cashReportTable(data.sales, p.title, online: data.online)),
+                onPrint: () => printTable(context, cashReportTable(data.sales, p.title, online: data.online), data.profile),
               ),
           ]),
         const _Step(3, 'Balansunderlag', text: 'Balansen visas under Bokslut. Här sparar och skriver du ut den.'),

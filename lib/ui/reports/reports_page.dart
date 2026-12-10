@@ -288,16 +288,16 @@ class _CashCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('KASSA DENNA MÅNAD (NETTO)', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-          row('Kontant in', s.cashIn, sub: 'Z-rapporter med kontant och kort: ${s.zDaysWithPayments} av ${s.zDays}'),
+          row('Kontant in', s.cashIn, sub: 'inkomster i kontanter'),
           row('Kontant ut', -s.cashOut, sub: 'utgifter betalda kontant'),
           row('Kontant kvar', s.cashLeft, strong: true),
           Divider(height: 14, color: AppTheme.hairline),
-          row('Kort och Swish in', s.cardIn),
+          row('Kort och Swish in', s.cardIn, sub: 'inkomster med kort'),
           row('Bank / kort ut', -s.bankOut, sub: 'utgifter betalda med bank eller kort'),
           row('Bank / kort netto', s.bankNet, strong: true),
           const SizedBox(height: 4),
           Text(
-              'Netto, inte saldo: appen har ingen ingående kassa, och kontantinsättningar, löner och uttag finns inte i den.${s.zDaysWithoutPayments > 0 ? ' ${s.zDaysWithoutPayments} Z-rapporter saknar kontant- och kortbelopp.' : ''}',
+              'Netto, inte saldo: appen har ingen ingående kassa, och kontantinsättningar, löner och uttag finns inte i den.${s.zDays > 0 ? ' ${s.zDaysWithPayments} av ${s.zDays} Z-rapporter har kontant och kort.' : ''}',
               style: t.bodySmall),
         ]),
       ),
@@ -308,7 +308,7 @@ class _CashCard extends StatelessWidget {
 class MonthlyTable extends StatelessWidget {
   final MonthData data;
 
-  /// What the last bank file said, for the "Z mot bank" chip.
+  /// What the last bank file said, for the "Mot bank" chip.
   final BankMatchFlags flags;
   const MonthlyTable({super.key, required this.data, this.flags = const BankMatchFlags()});
 
@@ -379,7 +379,7 @@ class MonthlyTable extends StatelessWidget {
           extraChips: [
             HeroStat('Kontant kvar', cash.cashLeft.format(compact: true)),
             HeroStat('Bank / kort netto', cash.bankNet.format(compact: true)),
-            HeroStat('Z mot bank', flags.zText(data.sales),
+            HeroStat('Mot bank', flags.zText(data.sales),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false)))),
           ],
         ),

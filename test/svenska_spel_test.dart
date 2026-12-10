@@ -10,6 +10,7 @@ import 'package:bokforing/domain/online_parser.dart';
 import 'package:bokforing/domain/reports.dart';
 import 'package:bokforing/domain/text_patterns.dart';
 import 'package:bokforing/domain/vat.dart';
+import 'package:bokforing/export/cash_report.dart';
 import 'package:bokforing/export/sie_export.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -171,5 +172,18 @@ AB SVENSKA SPEL''';
     expect(r.totalGames, const Money(6545));
     expect(r.gameCount, 1);
     expect(r.totalAllSales, const Money(106545));
+  });
+
+  test('Svenska Spel counts as income: cash in Kontant in, the settlement in Kort och Swish in, a row in the Kassarapport', () {
+    const meta = RecordMeta(source: RecordSource.manual);
+    final game = OnlineSale(
+        paymentDate: '2026-08-17', partner: 'Svenska Spel', documentNumber: 'Vecka 33', amount: const Money(6545),
+        cash: Money.kr(-4466), settlement: const Money(453150), meta: meta);
+    final s = CashSummary.of(const [], const [], online: [game]);
+    expect(s.cashIn, Money.kr(-4466));
+    expect(s.cardIn, const Money(453150));
+    expect(s.bankNet, const Money(453150));
+    final t = cashReportTable(const [], 'augusti 2026', online: [game]);
+    expect(t.rows.single.take(2), ['2026-08-17', 'Svenska Spel Vecka 33']);
   });
 }

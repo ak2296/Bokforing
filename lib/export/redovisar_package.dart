@@ -317,7 +317,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     );
   }
 
-  final cashDays = sales.where((s) => s.hasCashData).toList();
+  final cashDays = [...sales.where((s) => s.hasCashData), ...online.where((o) => o.isGame)];
   PackageItem ledgerItem(String id, String name, ReportTable Function(Ledger, String) build) =>
       PackageItem(id: id, title: name, detail: empty ? none : 'PDF + Excel', table: build(ledger, title), problem: empty ? 'Tom' : null);
 
@@ -332,8 +332,8 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     PackageItem(
       id: 'kassa',
       title: 'Kassarapport',
-      detail: cashDays.isEmpty ? 'Inga Z-rapporter med kontant och kort i perioden' : 'Kontant och kort per dag, PDF + Excel',
-      table: cashReportTable(sales, title),
+      detail: cashDays.isEmpty ? 'Ingen försäljning med kontant och kort i perioden' : 'Kontant och kort per dag, PDF + Excel',
+      table: cashReportTable(sales, title, online: online),
       problem: cashDays.isEmpty ? 'Tom' : null,
     ),
     ledgerItem('ver', 'Verifikationslista', voucherListTable),

@@ -1,5 +1,6 @@
-"""Makes the PDF files in dokument/ from their HTML sources with Microsoft
-Edge (headless), which is already on Windows. Nothing is installed.
+"""Makes the PDF files in dokument/ from their HTML sources with a headless browser
+already on Windows (Edge, or Firefox when Edge does not answer; see headless.py).
+Nothing is installed.
 
     python dokument/verktyg/make_docs.py
 
@@ -7,17 +8,14 @@ Run it after changing a design or the user guide, then commit both the HTML
 and the PDF. The guide is also cut into picture slices in assets/guide/ so the app carries it
 (a change there starts an app build).
 """
-import os
 import re
 import pathlib
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-EDGE_PATHS = [
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import headless  # noqa: E402
 DOCS = [
     "dokument/anvandarguide/anvandarguide-telefon.html",
     "dokument/anvandarguide/anvandarguide-A6-tryckfil.html",
@@ -29,10 +27,6 @@ DOCS = [
 
 
 def main() -> int:
-    edge = next((p for p in EDGE_PATHS if os.path.exists(p)), None)
-    if edge is None:
-        print("Microsoft Edge hittades inte.")
-        return 1
     # The print booklet is made from the guide first.
     subprocess.run([sys.executable, "-I", str(ROOT / "dokument/verktyg/make_booklet.py")], check=True)
     subprocess.run([sys.executable, "-I", str(ROOT / "dokument/verktyg/make_telefon.py")], check=True)
@@ -42,11 +36,7 @@ def main() -> int:
         if not src.exists():
             continue
         out = src.with_suffix(".pdf")
-        subprocess.run(
-            [edge, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=5000",
-             f"--print-to-pdf={out}", src.as_uri()],
-            check=True, capture_output=True,
-        )
+        headless.print_pdf(src.as_uri(), str(out))
         print(f"{rel} -> {out.name}")
     # The titles of the chapters, for the contents list in the app's guide reader.
     html = (ROOT / "dokument/anvandarguide/anvandarguide.html").read_text(encoding="utf-8")

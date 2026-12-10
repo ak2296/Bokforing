@@ -112,7 +112,7 @@ class _SalesPageState extends State<SalesPage> {
                 extraStats: [
                   HeroStat('Kontant', cash.cashIn.format(compact: true)),
                   HeroStat('Kort och Swish', cash.cardIn.format(compact: true)),
-                  HeroStat('Z mot bank', flags.zText(m.sales),
+                  HeroStat('Mot bank', flags.zText(m.sales),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false)))),
                 ],
                 corner: HarvestDays(year: _ym.year, month: _ym.month, scanned: {for (final d in m.sales) d.businessDate}, closed: closed), // HARVEST
@@ -144,12 +144,12 @@ class _SalesPageState extends State<SalesPage> {
                   side: BorderSide(color: AppTheme.sales, width: 1.5),
                 ),
                 icon: const Icon(AppIcons.file, size: 18),
-                label: const Text('Matcha Z-rapporter mot bankfil'),
+                label: const Text('Matcha försäljning mot bankfil'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false))),
               ),
               SectionTitle('Dagar', trailing: entries.isEmpty ? null : '${entries.length} st'),
               if (entries.isEmpty)
-                const _Empty(icon: AppIcons.register, text: 'Inga Z-rapporter eller onlineförsäljning den här månaden.')
+                const _Empty(icon: AppIcons.register, text: 'Ingen försäljning den här månaden.')
               else
                 ...weekCards(entries, color: AppTheme.sales),
             ],

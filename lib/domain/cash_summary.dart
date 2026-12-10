@@ -7,13 +7,11 @@ import 'pay_method.dart';
 /// were paid with. "Netto", not a balance: the app has no opening cash, and cash
 /// deposits, wages and withdrawals are not in it.
 class CashSummary {
-  /// Z-report cash and card/Swish, only from reports that carry those figures.
+  /// Income in cash and by card/Swish: the Z-reports' figures (only from reports that
+  /// carry them) and Svenska Spel's, whose cash is in [cashIn] and whose settlement
+  /// (Att erhålla plus, Att inbetala minus) goes through the bank, so is in [cardIn].
   final Money cashIn;
   final Money cardIn;
-
-  /// Svenska Spel's settlements: what it paid into the bank (plus) or took from it (minus).
-  /// The machine's cash is in [cashIn].
-  final Money gameBank;
 
   /// Expenses paid in cash from the till, with the company's bank or card, and with
   /// the owner's own money. The app cannot tell a card payment from a bank transfer:
@@ -28,7 +26,6 @@ class CashSummary {
   const CashSummary({
     required this.cashIn,
     required this.cardIn,
-    this.gameBank = Money.zero,
     required this.cashOut,
     required this.bankOut,
     required this.ownerOut,
@@ -40,7 +37,7 @@ class CashSummary {
   Money get cashLeft => cashIn - cashOut;
 
   /// Card and Swish takings minus what was paid from the bank or by card.
-  Money get bankNet => cardIn + gameBank - bankOut;
+  Money get bankNet => cardIn - bankOut;
 
   /// Z-reports without cash or card figures (older ones): the totals miss them.
   int get zDaysWithoutPayments => zDays - zDaysWithPayments;
@@ -55,8 +52,7 @@ class CashSummary {
     ]);
     return CashSummary(
       cashIn: sum([...sales.map((d) => d.cash ?? Money.zero), for (final o in online) o.cash ?? Money.zero]),
-      cardIn: sum(sales.map((d) => d.card ?? Money.zero)),
-      gameBank: sum([for (final o in online) o.settlement ?? Money.zero]),
+      cardIn: sum([...sales.map((d) => d.card ?? Money.zero), for (final o in online) o.settlement ?? Money.zero]),
       cashOut: paidWith(PayMethod.cash),
       bankOut: paidWith(PayMethod.bank),
       ownerOut: paidWith(PayMethod.owner),

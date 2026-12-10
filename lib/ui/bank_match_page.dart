@@ -49,7 +49,7 @@ Future<(List<ZBankLine>, List<(Invoice, bool)>, List<(OnlineSale, bool)>)> check
   );
 }
 
-/// "Z-rapporter mot bank" (from Försäljning) and "Utgifter mot bank" (from Utgifter):
+/// "Försäljning mot bank" (from Försäljning) and "Utgifter mot bank" (from Utgifter):
 /// reads a bank file the owner picks and checks it against what is registered. The
 /// file is read in memory. Only yes or no per Z-report day and per invoice is kept, so
 /// the count in the hero stays; no bank text, amount or balance is saved.
@@ -127,7 +127,7 @@ class _BankMatchPageState extends State<BankMatchPage> {
     final z = _zLines, inv = _invRows;
     final shown = z != null || inv != null;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.invoices ? 'Utgifter mot bank' : 'Z-rapporter mot bank')),
+      appBar: AppBar(title: Text(widget.invoices ? 'Utgifter mot bank' : 'Försäljning mot bank')),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
