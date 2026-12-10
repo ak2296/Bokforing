@@ -125,8 +125,9 @@ class TextPatterns {
       final iso = _iso(m.group(3)!, m.group(2)!, m.group(1)!);
       if (iso != null) found.add((m.start, iso));
     }
-    // Spaces instead of dashes on a giro slip: "2026 10 28".
-    for (final m in RegExp(r'(?<!\d)(20\d{2}) (\d{2}) (\d{2})(?!\d)').allMatches(row)) {
+    // Spaces instead of dashes on a giro slip: "2026 10 28", or a dash the camera
+    // lost on a faint receipt: "2026-12 08", "2026 12-08".
+    for (final m in RegExp(r'(?<!\d)(20\d{2})[ \-](\d{2})[ \-](\d{2})(?!\d)').allMatches(row)) {
       final iso = _iso(m.group(1)!, m.group(2)!, m.group(3)!);
       if (iso != null) found.add((m.start, iso));
     }

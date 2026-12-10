@@ -14,6 +14,11 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(39, '10 december 2026', 'Bättre avläsning', [
+    ('Svenska Spel:', 'redovisningen läses även när kameran delar ord, läser ATT ERHÁLLA med á eller ett O i stället för en nolla.'),
+    ('Svenska Spel:', 'kallas inte längre onlineförsäljning. Skanningen frågar om Svenska Spel-redovisning, och rapporterna visar en egen rad för Svenska Spel.'),
+    ('Z-rapport:', 'datumet hittas även när ett bindestreck saknas i "2026-12 08".'),
+  ]),
   ReleaseNote(38, '10 december 2026', 'Aktiveringen följer med', [
     ('Aktivering:', 'ändrar säljaren sista dagen för din aktivering, längre eller kortare, hämtar appen den nya koden själv. Den kontrollerar en gång om dagen när telefonen har internet.'),
   ]),

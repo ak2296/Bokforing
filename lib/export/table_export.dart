@@ -111,6 +111,7 @@ ReportTable monthlyTable(MonthlyReport r) {
           m(row.inputVat),
         ],
       if (r.onlineCount > 0) ['Onlineförsäljning', for (final _ in r.columns) '', m(r.totalOnline), '', m(r.onlineVat), ''],
+      if (r.gameCount > 0) ['Svenska Spel', for (final _ in r.columns) '', m(r.totalGames), '', m(Money.zero), ''],
     ],
     totals: [
       'Totalt',

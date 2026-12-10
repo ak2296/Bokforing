@@ -364,21 +364,26 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
   }
 }
 
-/// A month's payments behind the Onlineförsäljning row, to check, correct or
-/// delete a single one.
+/// A month's payments behind the Onlineförsäljning row (or, with [games], the
+/// Svenska Spel row), to check, correct or delete a single one.
 class OnlinePaymentsPage extends StatelessWidget {
   final YearMonth month;
-  const OnlinePaymentsPage({super.key, required this.month});
+  final bool games;
+  const OnlinePaymentsPage({super.key, required this.month, this.games = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('Onlineförsäljning, ${month.title.toLowerCase()}')),
+        appBar: AppBar(title: Text('${games ? 'Svenska Spel' : 'Onlineförsäljning'}, ${month.title.toLowerCase()}')),
         body: Reloading<List<OnlineSale>>(
           deps: month.title,
-          loader: (c) => c.repo.onlineSalesBetween(month.firstDay, month.lastDay),
+          loader: (c) async => [
+            for (final s in await c.repo.onlineSalesBetween(month.firstDay, month.lastDay))
+              if (s.isGame == games) s,
+          ],
           builder: (context, list) {
             if (list.isEmpty) {
-              return const EmptyState(icon: AppIcons.delivery, text: 'Ingen onlineförsäljning den här månaden.');
+              return EmptyState(
+                  icon: AppIcons.delivery, text: games ? 'Ingen Svenska Spel-redovisning den här månaden.' : 'Ingen onlineförsäljning den här månaden.');
             }
             return ListView(
               padding: const EdgeInsets.all(16),

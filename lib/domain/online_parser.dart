@@ -73,8 +73,9 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
   /// Svenska Spel's weekly Redovisning for a gaming machine ("Er andel", "Att
   /// erhålla" or "Att inbetala").
   static bool isSvenskaSpel(String text) {
-    final n = TextPatterns.normalize(text);
-    return n.contains('svenska spel') && n.contains('redovisning') && (n.contains('er andel') || n.contains('summa kontanter'));
+    // OCR splits words ("Redov isning", "kon tan ter"), so spaces are ignored.
+    final n = TextPatterns.normalize(text).replaceAll(' ', '');
+    return n.contains('svenskaspel') && n.contains('redovisning') && (n.contains('erandel') || n.contains('summakontanter'));
   }
 
   /// Words typical for a partner's payout paper.
@@ -167,11 +168,16 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
   /// Svenska Spel's Redovisning. The date is "Skapad"; the money moves in the bank on
   /// "Tillhanda". Er andel is printed twice, once with a minus: the last one counts.
   OnlineDraft _game(List<TextRow> rows, List<String> norm) {
+    norm = [for (final n in norm) n.replaceAll(' ', '')];
+    // OCR misreads on the slip: "4,531,5O" for 4.531,50.
+    String fix(String t) => t
+        .replaceAllMapped(RegExp(r'(\d)[oO]'), (m) => '${m[1]}0')
+        .replaceAllMapped(RegExp(r'(\d{1,3}),(\d{3}),(\d{2})(?!\d)'), (m) => '${m[1]}.${m[2]},${m[3]}');
     Money? last(bool Function(String) label, {bool signed = false}) {
       Money? out;
       for (var i = 0; i < rows.length; i++) {
         if (!label(norm[i])) continue;
-        final a = TextPatterns.amounts(rows[i].text);
+        final a = TextPatterns.amounts(fix(rows[i].text));
         if (a.isNotEmpty) out = signed ? a.last.value : a.last.value.abs();
       }
       return out;
@@ -187,10 +193,10 @@ class OnlineParser implements DocumentParser<OnlineDraft> {
       return null;
     }
 
-    final share = last((n) => n.contains('er andel'));
-    final cash = last((n) => n.contains('summa kontanter'), signed: true);
-    final receive = last((n) => !n.contains('beräkning') && RegExp('att erh[aå]l').hasMatch(n));
-    final pay = last((n) => !n.contains('beräkning') && n.contains('att inbetala'));
+    final share = last((n) => n.contains('erandel'));
+    final cash = last((n) => n.contains('summakontanter'), signed: true);
+    final receive = last((n) => !n.contains('beräkning') && RegExp('atterh[aåá]l').hasMatch(n));
+    final pay = last((n) => !n.contains('beräkning') && n.contains('attinbetala'));
     final settlement = receive ?? (pay == null ? null : -pay);
     final created = dateAt('skapad');
     final settleDate = dateAt('tillhanda');

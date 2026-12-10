@@ -53,6 +53,10 @@ class MonthlyReport {
   final Money onlineVat;
   final int onlineCount;
 
+  /// Svenska Spel's commission (Er andel), apart from online sales.
+  final Money totalGames;
+  final int gameCount;
+
   /// Every day of the month, also those without an entry (all cells zero).
   /// Exports use this; the in-app view shows [rows] only.
   List<MonthlyRow> get exportRows {
@@ -79,6 +83,8 @@ class MonthlyReport {
     this.totalOnline = Money.zero,
     this.onlineVat = Money.zero,
     this.onlineCount = 0,
+    this.totalGames = Money.zero,
+    this.gameCount = 0,
     required this.year,
     required this.month,
     required this.columns,
@@ -92,7 +98,7 @@ class MonthlyReport {
 
   /// Utgående moms − ingående moms. Positive: to pay; negative: to get back.
   /// Sales in the cash register plus online sales.
-  Money get totalAllSales => totalSales + totalOnline;
+  Money get totalAllSales => totalSales + totalOnline + totalGames;
 
   Money get vatDifference => totalOutputVat - totalInputVat;
 
@@ -189,9 +195,11 @@ class ReportGenerator {
     }
 
     return MonthlyReport(
-      totalOnline: Money.sum(monthOnline.map((o) => o.amount)),
+      totalOnline: Money.sum(monthOnline.where((o) => !o.isGame).map((o) => o.amount)),
       onlineVat: Money.sum(monthOnline.map((o) => o.vat)),
-      onlineCount: monthOnline.length,
+      onlineCount: monthOnline.where((o) => !o.isGame).length,
+      totalGames: Money.sum(monthOnline.where((o) => o.isGame).map((o) => o.amount)),
+      gameCount: monthOnline.where((o) => o.isGame).length,
       year: year,
       month: month,
       columns: columns,
@@ -216,10 +224,10 @@ class ReportGenerator {
       final s = sales.where((d) => d.businessDate.startsWith(prefix));
       final i = invoices.where((d) => d.bookingDate.startsWith(prefix));
       final onlineSales = online.where((o) => o.paymentDate.startsWith(prefix));
-      final monthOnline = Money.sum(onlineSales.map((o) => o.amount));
+      final monthOnline = Money.sum(onlineSales.where((o) => !o.isGame).map((o) => o.amount));
       rows.add(YearRow(
         m,
-        Money.sum(s.map((d) => d.detailedTotal)) + monthOnline,
+        Money.sum(s.map((d) => d.detailedTotal)) + Money.sum(onlineSales.map((o) => o.amount)),
         Money.sum(i.map((d) => d.total)),
         Money.sum(s.map((d) => d.outputVat)) + Money.sum(onlineSales.map((o) => o.vat)),
         Money.sum(i.map((d) => d.vatTotal)),

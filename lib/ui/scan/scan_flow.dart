@@ -525,12 +525,17 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         );
       case ScanState.mismatch:
         final toOnline = _mismatchType == DocumentType.onlineSale;
+        final game = toOnline && OnlineParser.isSvenskaSpel(_ocr?.text ?? '');
         body = _Panel(
           icon: AppIcons.help,
-          title: toOnline ? 'Det här ser ut som onlineförsäljning' : 'Det här ser ut som en Z-rapport',
+          title: game
+              ? 'Det här ser ut som en Svenska Spel-redovisning'
+              : toOnline
+                  ? 'Det här ser ut som onlineförsäljning'
+                  : 'Det här ser ut som en Z-rapport',
           primary: FilledButton(
             onPressed: () => _openReview(_mismatchType!),
-            child: Text(toOnline ? 'Ja, onlineförsäljning' : 'Ja, Z-rapport'),
+            child: Text(game ? 'Ja, Svenska Spel' : toOnline ? 'Ja, onlineförsäljning' : 'Ja, Z-rapport'),
           ),
           secondary: OutlinedButton(
             onPressed: () {
@@ -544,9 +549,11 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
             child: Text(toOnline ? 'Nej, fortsätt som vanligt' : 'Nej, onlineförsäljning'),
           ),
           children: [
-            Text(toOnline
-                ? 'Utbetalningar från en partner är försäljning, inte en utgift. Vill du registrera den som onlineförsäljning?'
-                : 'Du tryckte på Skanna onlineförsäljning. Vill du byta till Z-rapport?'),
+            Text(game
+                ? 'Redovisningen bokförs som spelprovision utan moms, under Försäljning.'
+                : toOnline
+                    ? 'Utbetalningar från en partner är försäljning, inte en utgift. Vill du registrera den som onlineförsäljning?'
+                    : 'Du tryckte på Skanna onlineförsäljning. Vill du byta till Z-rapport?'),
           ],
         );
       case ScanState.lowConfidence:

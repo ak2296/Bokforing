@@ -428,6 +428,19 @@ class MonthlyTable extends StatelessWidget {
                     trailing: AppIcons.chevronRight,
                   ),
                 ),
+                if (r.gameCount > 0)
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => OnlinePaymentsPage(month: YearMonth(r.year, r.month), games: true))),
+                    child: _band(
+                      'Svenska Spel (${r.gameCount} ${r.gameCount == 1 ? 'redovisning' : 'redovisningar'})',
+                      r.totalGames,
+                      background: AppTheme.onlineTint,
+                      color: AppTheme.online,
+                      icon: AppIcons.delivery,
+                      trailing: AppIcons.chevronRight,
+                    ),
+                  ),
                 _band('Total försäljning', r.totalAllSales, background: AppTheme.seed, color: Colors.white, strong: true),
               ],
             ),

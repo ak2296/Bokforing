@@ -7,6 +7,7 @@ import 'package:bokforing/domain/models.dart';
 import 'package:bokforing/domain/money.dart';
 import 'package:bokforing/domain/ocr_models.dart';
 import 'package:bokforing/domain/online_parser.dart';
+import 'package:bokforing/domain/reports.dart';
 import 'package:bokforing/domain/text_patterns.dart';
 import 'package:bokforing/domain/vat.dart';
 import 'package:bokforing/export/sie_export.dart';
@@ -126,5 +127,49 @@ void main() {
     final plain = (await repo.onlineSale(await repo.saveOnlineSale(OnlineSale(
         paymentDate: '2026-08-01', partner: 'Wolt', amount: Money.kr(100), meta: const RecordMeta(source: RecordSource.ocr)))))!;
     expect(plain.isGame, isFalse);
+  });
+
+  test('OCR misreads: split words, ERHÁLLA with á and 4,531,5O still read the slip in full', () {
+    const text = '''
+Redovisning
+Skapad: 2026-08-17 09:15:40
+Redovisn ing vecka: 33
+Per iod 2026-08-10 2026-08-16
+Kundnummer: 100200
+Beräkn ing av att inbetala /erhálla
+Kronor in   8.200,00Kr
+Inlösta värdebevis   -12.666,00Kr
+Summa kon tan terSKA S -4.466,00Kr
+Er andel   -65,45Kr
+Moms   0,00Kr
+Avrundning   -0,05Kr
+ATT ERHÁLLA   4,531,5OKr
+AB SVENSKA SPEL TILLHANDA   2026-08-20
+Beräkning av er ande ]
+Netto   187,00Kr
+Er andel VENSKA SPE 65,45Kr
+AB SVENSKA SPEL''';
+    expect(OnlineParser.isSvenskaSpel(text), isTrue);
+    final d = const OnlineParser().parse(OcrResult.fromPlainText(text));
+    expect(d.amount.value, const Money(6545));
+    expect(d.cash.value, Money.kr(-4466));
+    expect(d.settlement.value, const Money(453150));
+    expect(d.settleDate.value, '2026-08-20');
+    expect(d.documentNumber.value, 'Vecka 33');
+    expect(d.amount.confidence, Confidence.high);
+    expect(d.notes, isEmpty);
+  });
+
+  test('the month report keeps Svenska Spel apart from online sales', () {
+    const meta = RecordMeta(source: RecordSource.manual);
+    final r = const ReportGenerator().monthly(year: 2026, month: 8, categories: const [], sales: const [], invoices: const [], online: [
+      OnlineSale(paymentDate: '2026-08-17', partner: 'Svenska Spel', amount: const Money(6545), cash: Money.kr(-4466), settlement: const Money(453150), meta: meta),
+      OnlineSale(paymentDate: '2026-08-18', partner: 'Foodora', amount: Money.kr(1000), meta: meta),
+    ]);
+    expect(r.totalOnline, Money.kr(1000));
+    expect(r.onlineCount, 1);
+    expect(r.totalGames, const Money(6545));
+    expect(r.gameCount, 1);
+    expect(r.totalAllSales, const Money(106545));
   });
 }

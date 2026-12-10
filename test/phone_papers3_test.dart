@@ -287,6 +287,8 @@ void main() {
     test('short dates: the reading closest to today wins', () {
       expect(TextPatterns.dates('26.10.24'), ['2026-10-24']);
       expect(TextPatterns.dates('Betala senast 2026 10 28'), ['2026-10-28']);
+      expect(TextPatterns.dates('Från 2026-12 08 11:19:54'), ['2026-12-08']);
+      expect(TextPatterns.dates('Till 2026 12-08 22:08:39'), ['2026-12-08']);
     });
 
     test('two recent readings are marked as uncertain', () {

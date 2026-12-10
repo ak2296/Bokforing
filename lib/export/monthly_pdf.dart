@@ -88,6 +88,7 @@ Future<Uint8List> buildMonthlyPdf(MonthlyReport r, BusinessProfile profile, {Dat
         pw.SizedBox(height: 14),
         summaryLine('Försäljning i kassan', r.totalSales),
         if (r.onlineCount > 0) summaryLine('Onlineförsäljning (${r.onlineCount} st)', r.totalOnline),
+        if (r.gameCount > 0) summaryLine('Svenska Spel (${r.gameCount} st)', r.totalGames),
         summaryLine('Total försäljning', r.totalAllSales, bold: true),
         summaryLine('Totala utgifter', r.totalExpenses),
         summaryLine('Total utgående moms (försäljning)', r.totalOutputVat),

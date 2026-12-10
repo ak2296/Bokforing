@@ -44,6 +44,7 @@ class _SalesPageState extends State<SalesPage> {
           final categories = [
             for (final c in r.columns) (c.name, r.columnTotals[c.key] ?? Money.zero),
             if (!r.totalOnline.isZero) ('Online', r.totalOnline),
+            if (!r.totalGames.isZero) ('Svenska Spel', r.totalGames),
           ]..sort((a, b) => b.$2.ore.compareTo(a.$2.ore));
           final withDifference = m.sales.where((d) => d.hasDifference).length;
           // Z-reports and online payouts together, newest first.
@@ -67,7 +68,7 @@ class _SalesPageState extends State<SalesPage> {
                 o.paymentDate,
                 LedgerRow(
                   isoDate: o.paymentDate,
-                  title: o.partner.isEmpty ? 'Onlineförsäljning' : o.partner,
+                  title: o.partner.isEmpty ? (o.isGame ? 'Svenska Spel' : 'Onlineförsäljning') : o.partner,
                   subtitle: o.isGame
                       ? [
                           if (o.documentNumber.isNotEmpty) o.documentNumber,
