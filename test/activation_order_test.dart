@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bokforing/app/activation_service.dart';
 import 'package:bokforing/app/pin_lock.dart';
+import 'package:bokforing/app/settings_keys.dart';
 import 'package:bokforing/data/activation_cloud.dart';
 import 'package:bokforing/data/database.dart';
 import 'package:bokforing/data/repository.dart';
@@ -28,6 +29,10 @@ class _Server {
   bool trialTaken = false;
   String status = 'ny';
   String code = '';
+
+  /// What a list of this phone's own orders gives: (status, code, createdAt).
+  List<(String, String, String)> own = [];
+  int lists = 0;
   final writes = <Map<String, dynamic>>[];
 
   MockClient get client => MockClient((req) async {
@@ -43,6 +48,23 @@ class _Server {
             return http.Response(jsonEncode({'commitTime': '2026-11-16T20:00:00Z'}), 200);
           }
           return http.Response(jsonEncode({'commitTime': '2026-11-16T20:00:00Z'}), 200);
+        }
+        if (url.endsWith(':runQuery')) {
+          lists++;
+          return http.Response(
+              jsonEncode([
+                for (final o in own)
+                  {
+                    'document': {
+                      'fields': {
+                        'status': {'stringValue': o.$1},
+                        'code': {'stringValue': o.$2},
+                        'createdAt': {'timestampValue': o.$3},
+                      }
+                    }
+                  },
+              ]),
+              200);
         }
         if (url.contains('/requests/')) {
           return http.Response(
@@ -133,6 +155,35 @@ void main() {
       server.code = 'hej'; // not a valid code: refused, nothing changes
       expect((await service.collect()).activated, isFalse);
       expect((await repo.order()), isNotNull);
+    });
+  
+    test('an activated phone takes a new code with another last day, checking once a day', () async {
+      // Signed with the published RFC 8032 test key (see license_test), never the owner's.
+      const noEnd =
+          'BOK1.dGVzdC0xfHx8._3I1GjUaz1eme1Z_ENKtXVb_DwGnZlySl96xHfglvquXe03JoNY1JuO-LjYdwZ4LyuuRs3HjTGKOZ7LN6jobCQ';
+      const until2030 =
+          'BOK1.QzF8RXhlbXBlbCBBQnw1NTYwMDAtMDAwMHwyMDMwLTA2LTMw.dAfuPz-FoqJivZq4hzYiLKoSLFXILS82CH1qvOKSU3lwS1aaQCAA4puykDe_V_WeOI23Mip-aGTw67FQptY5BA';
+      final key = base64Url
+          .encode([
+            0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+            0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
+          ])
+          .replaceAll('=', '');
+      final checker = LicenseChecker(publicKey: key, revoked: const {});
+      service = ActivationService(repo, ActivationCloud(_Mem(), client: server.client, now: () => DateTime.utc(2026, 11, 16, 20)),
+          checker: checker);
+      await repo.setSetting(SettingsKeys.licenseCode, noEnd);
+      server.own = [('skickad', noEnd, '2026-10-01T10:00:00Z'), ('ny', '', '2026-11-20T10:00:00Z'), ('skickad', until2030, '2026-11-01T10:00:00Z')];
+      final day = DateTime(2026, 11, 16, 9);
+      expect((await service.collect(now: day)).changed, isTrue);
+      expect(await repo.setting(SettingsKeys.licenseCode), until2030);
+      expect((await repo.licenseState(checker: checker)).license!.until, '2030-06-30');
+      // Asked once a day only.
+      server.own = [('skickad', noEnd, '2026-12-01T10:00:00Z')];
+      expect((await service.collect(now: day)).changed, isFalse);
+      expect(server.lists, 1);
+      expect((await service.collect(now: day.add(const Duration(days: 1)))).changed, isTrue);
+      expect(await repo.setting(SettingsKeys.licenseCode), noEnd);
     });
   });
 }

@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(38, '10 december 2026', 'Aktiveringen följer med', [
+    ('Aktivering:', 'ändrar säljaren sista dagen för din aktivering, längre eller kortare, hämtar appen den nya koden själv. Den kontrollerar en gång om dagen när telefonen har internet.'),
+  ]),
   ReleaseNote(37, '10 december 2026', 'Svenska Spel och moms på onlineförsäljning', [
     ('Svenska Spel:', 'skanna veckans redovisning för spelautomaten med knappen för onlineförsäljning. Er andel räknas som försäljning utan moms, inte i Z-rapporten. Summa kontanter räknas i kassan och Att erhålla (plus) eller Att inbetala (minus) i banken. Datumet är Skapad, och dagen Tillhanda kontrolleras mot bankfilen under Z-rapporter mot bank.'),
     ('Onlineförsäljning:', 'välj momssatsen du säljer med (0, 6, 12 eller 25 %). Appen kommer ihåg den för varje partner till nästa gång. Visar pappret momsen används den som den står. Annars räknas momsen ur beloppet, som inte ändras: med 6 % är momsen 5,66 kr på 100 kr. Betalningar du redan har sparat ändras inte.'),

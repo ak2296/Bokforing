@@ -28,7 +28,7 @@ String licenseStatusText(LicenseState s) => switch (s.status) {
 Future<bool> collectActivation(BuildContext context) async {
   final controller = AppScope.read(context);
   final r = await ActivationService(controller.repo, ActivationCloud(SecureLockStore())).collect();
-  if (r.activated) controller.dataChanged();
+  if (r.activated || r.changed) controller.dataChanged();
   return r.activated;
 }
 

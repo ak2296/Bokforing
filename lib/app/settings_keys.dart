@@ -58,4 +58,7 @@ class SettingsKeys {
   static const orderId = 'order_id';
   static const orderName = 'order_name';
   static const orderOrg = 'order_org';
+
+  /// The day the phone last asked the server for a newer code (ISO date).
+  static const codeCheckedOn = 'code_checked_on';
 }

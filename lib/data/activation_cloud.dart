@@ -178,6 +178,39 @@ class ActivationCloud {
     }
   }
 
+  /// The newest code the owner has sent to this phone's orders, or null when there is
+  /// none or the server cannot be read. The owner may send an order a new code with
+  /// another last day; the phone finds it here after its order id is forgotten.
+  Future<String?> newestCode() async {
+    try {
+      final rows = await _send('POST', '$_docs:runQuery', token: await _token(), body: {
+        'structuredQuery': {
+          'from': [
+            {'collectionId': 'requests'}
+          ],
+          'where': {
+            'fieldFilter': {'field': {'fieldPath': 'uid'}, 'op': 'EQUAL', 'value': _s(await _uid())}
+          },
+        }
+      });
+      String? best;
+      DateTime? bestAt;
+      for (final row in (rows['list'] as List? ?? const [])) {
+        final doc = (row as Map)['document'] as Map?;
+        final f = (doc?['fields'] as Map?) ?? const {};
+        String v(String k) => ((f[k] as Map?)?['stringValue'] as String?) ?? '';
+        if (v('status') != 'skickad' || v('code').isEmpty) continue;
+        final at = DateTime.tryParse(((f['createdAt'] as Map?)?['timestampValue'] as String?) ?? '') ?? DateTime(2000);
+        if (bestAt == null || at.isAfter(bestAt)) (best, bestAt) = (v('code'), at);
+      }
+      return best;
+    } on _CloudHttp {
+      return null;
+    } on CloudException {
+      return null;
+    }
+  }
+
   /// What the owner has done with the order; null when it cannot be read.
   Future<OrderAnswer?> answer(String id) async {
     try {

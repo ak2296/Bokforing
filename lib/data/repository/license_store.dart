@@ -70,14 +70,14 @@ mixin _LicenseStore on _RepositoryBase, _CompanyStore {
 
   /// Stores a valid code and returns null, or returns why it was refused. A
   /// customer's code also sets the company name and org number.
-  Future<String?> activateLicense(String code, {LicenseChecker checker = const LicenseChecker()}) async {
+  Future<String?> activateLicense(String code, {LicenseChecker checker = const LicenseChecker(), bool allowExpired = false}) async {
     final license = await checker.read(code);
     if (license == null) return 'Koden stämmer inte. Kontrollera att hela koden kom med.';
     switch (checker.statusOf(license, await _licenseToday())) {
       case LicenseStatus.revoked:
         return 'Den här koden är avslutad och kan inte användas.';
       case LicenseStatus.expired:
-        return 'Koden gick ut ${license.until}.';
+        if (!allowExpired) return 'Koden gick ut ${license.until}.';
       case LicenseStatus.active:
       case LicenseStatus.missing:
       case LicenseStatus.mismatch:
