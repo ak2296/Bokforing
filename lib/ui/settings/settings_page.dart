@@ -46,6 +46,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// The group shown instead of the home list; null = home.
   String? _openGroup;
+  bool _searching = false;
   bool _loading = true;
   bool _keepImages = false;
   bool _roundExpenses = false;
@@ -142,7 +143,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final groups = <_Group>[
       _Group(AppIcons.settings, 'Utseende', 'Ljust, mörkt eller som telefonen', [
         _Entry(
-          'ljust mörkt dark mode tema utseende färg',
+          'utseende, ljust, mörkt läge, tema, färg, dark mode',
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: ValueListenableBuilder<ThemeMode>(
@@ -161,29 +162,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ]),
-      _Group(AppIcons.store, 'Företag', _profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name, [
+      _Group(AppIcons.store, 'Företag', 'Företagsuppgifter, redovisning, ingående balanser', [
         _Entry(
-          'redovisning redovisare revisor e-post sms period kvartal halvår år månad',
-          ListTile(
-            leading: const Icon(AppIcons.mail),
-            title: const Text('Redovisning'),
-            subtitle: const Text('Hur ofta du lämnar underlag och vem din redovisare är'),
-            trailing: const Icon(AppIcons.chevronRight),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountingPage())),
-          ),
-        ),
-        _Entry(
-          'ingående balanser bank tillgångar lån skulder balansräkning eget kapital',
-          ListTile(
-            leading: const Icon(AppIcons.report),
-            title: const Text('Ingående balanser'),
-            subtitle: const Text('Bank, tillgångar och lån. Behövs för balansräkningen.'),
-            trailing: const Icon(AppIcons.chevronRight),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BalancesPage())),
-          ),
-        ),
-        _Entry(
-          'företag namn organisationsnummer adress bolagsform',
+          'företagsnamn, organisationsnummer, adress, bolagsform, enskild firma, aktiebolag, uppskattad skatt, skattesats i procent, preliminärskatt, F-skatt, räkenskapsår, andra företagsnamn',
           ListTile(
             leading: const Icon(AppIcons.store),
             title: Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name),
@@ -199,29 +180,37 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         _Entry(
-          'aktivering licens kod',
+          'redovisare, revisor, redovisningsperiod, månad kvartal halvår år, e-post och sms till redovisaren',
           ListTile(
-            leading: const Icon(AppIcons.lock),
-            title: const Text('Aktivering'),
-            subtitle: Text(_license == null ? '' : licenseStatusText(_license!)),
-            onTap: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationPage()));
-              _load();
-            },
+            leading: const Icon(AppIcons.mail),
+            title: const Text('Redovisning'),
+            subtitle: const Text('Hur ofta du lämnar underlag och vem din redovisare är'),
+            trailing: const Icon(AppIcons.chevronRight),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountingPage())),
+          ),
+        ),
+        _Entry(
+          'ingående balanser, bankkonto och saldo, tillgångar, lån och skulder, eget kapital, balansräkning',
+          ListTile(
+            leading: const Icon(AppIcons.report),
+            title: const Text('Ingående balanser'),
+            subtitle: const Text('Bank, tillgångar och lån. Behövs för balansräkningen.'),
+            trailing: const Icon(AppIcons.chevronRight),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BalancesPage())),
           ),
         ),
       ]),
-      _Group(AppIcons.register, 'Försäljning', 'Kategorier och Z-rapportens fält', [
-        _Entry('stängda dagar veckodag helgdag stängt z-rapport saknas',
+      _Group(AppIcons.register, 'Försäljning', 'Stängda dagar, kategorier, fält på Z-rapport', [
+        _Entry('stängda dagar, helgdagar, veckodagar, semester, saknad Z-rapport',
             nav(AppIcons.calendar, 'Stängda dagar', 'Veckodagar och enstaka dagar utan Z-rapport', () => const ClosedDaysPage())),
-        _Entry('försäljningskategorier moms momssats kategori',
+        _Entry('försäljningskategorier, momssats per kategori, moms 6 12 25',
             nav(AppIcons.category, 'Försäljningskategorier', 'Namn och momssats per kategori', () => const CategoriesPage())),
-        _Entry('z-rapport fält rader',
+        _Entry('rader på Z-rapporten, kort, kontant, Swish, vad en rad räknas som',
             nav(AppIcons.rules, 'Fält på Z-rapport', 'Vad varje rad på Z-rapporten registreras som', () => const ZFieldsPage())),
       ]),
-      _Group(AppIcons.expenses, 'Utgifter och dokument', 'Avrunda, originalbilder, inlärda fält, lagring', [
+      _Group(AppIcons.expenses, 'Utgifter och skanning', 'Avrunda, kostnadstyper, inlärda fält, analys online', [
         _Entry(
-          'avrunda utgifter hela kronor',
+          'avrunda utgifter, hela kronor, ören',
           SwitchListTile(
             secondary: const Icon(AppIcons.payments),
             title: const Text('Avrunda utgifter till hela kronor'),
@@ -235,32 +224,19 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
         ),
-        _Entry(
-          'originalbilder behåll bild foto',
-          SwitchListTile(
-            secondary: const Icon(AppIcons.image),
-            title: const Text('Behåll originalbilder'),
-            subtitle: const Text('Av: bilden tas bort efter att du godkänt uppgifterna. Texten sparas ändå.'),
-            value: _keepImages,
-            onChanged: (v) async {
-              await controller.repo.setBoolSetting(SettingsKeys.keepImages, v);
-              setState(() => _keepImages = v);
-            },
-          ),
-        ),
-        _Entry('kostnadstyp egna typer lägg till konto bas',
+        _Entry('kostnadstyper, utgiftstyper, bokföringskonto, BAS-konto',
             nav(AppIcons.rules, 'Kostnadstyper', 'Lägg till egna typer för kostnader som inte passar någon standardtyp', () => const CostTypesPage())),
-        _Entry('inlärda fält leverantör summa moms nummer datum',
+        _Entry('leverantörer, inlärda fält, var appen läser summa moms nummer och datum',
             nav(AppIcons.rules, 'Inlärda fält', 'Var varje leverantör skriver summa, moms, nummer och datum', () => const HintsPage())),
-        _Entry('lagring plats frigör utrymme',
-            nav(AppIcons.backup, 'Lagring', 'Hur mycket plats appen tar och hur du frigör plats', () => const StoragePage())),
+        _Entry('analys online, AI, API-nyckel, Google, svårlästa dokument',
+            nav(AppIcons.ai, 'Förbättrad analys online', 'Av som standard. Skickar en bild till Google bara när du godkänner det.', () => const AiSettingsPage())),
       ]),
-      _Group(AppIcons.notifications, 'Påminnelser', _reminders ? 'På, $_reminderDays dagar före' : 'Av', [
-        _Entry('aviseringar tillstånd notis telefon blockerad', NotificationPermissionTile(onChanged: (ok) {
+      _Group(AppIcons.notifications, 'Påminnelser', _reminders ? 'Fakturor, saknad Z-rapport · $_reminderDays dagar före' : 'Av', [
+        _Entry('tillåt aviseringar, notiser, blockerade notiser', NotificationPermissionTile(onChanged: (ok) {
           if (mounted && ok != _notifAllowed) setState(() => _notifAllowed = ok);
         })),
         _Entry(
-          'påminnelser notis avisering förfallodag fakturor',
+          'påminnelser om fakturor, förfallodag, att betala, notiser',
           SwitchListTile(
             secondary: const Icon(AppIcons.notifications),
             title: const Text('Påminn om fakturor som ska betalas'),
@@ -278,7 +254,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (_reminders)
           _Entry(
-            'påminn z-rapport saknas kväll',
+            'påminnelse om saknad Z-rapport, kväll, tidpunkt',
             ListTile(
               leading: const Icon(AppIcons.notifications, color: Colors.transparent),
               title: const Text('Påminn om saknad Z-rapport'),
@@ -302,7 +278,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         if (_reminders)
           _Entry(
-            'påminn dagar före förfallodagen',
+            'påminnelse antal dagar före förfallodagen',
             ListTile(
               leading: const Icon(AppIcons.notifications, color: Colors.transparent),
               title: const Text('Påminn dagar före förfallodagen'),
@@ -321,10 +297,10 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
       ]),
-      if (pinLock != null)
-        _Group(AppIcons.lock, 'Säkerhet', pinLock.enabled ? 'PIN-kod på' : 'PIN-kod av', [
+      _Group(AppIcons.lock, 'Säkerhet', pinLock == null ? 'Integritet' : 'PIN-kod ${pinLock.enabled ? 'på' : 'av'}, fingeravtryck, integritet', [
+        if (pinLock != null)
           _Entry(
-            'pin pinkod lås fingeravtryck säkerhet biometri',
+            'PIN-kod, lösenord, lås appen, fingeravtryck, biometri',
             ListenableBuilder(
               listenable: pinLock,
               builder: (context, _) => Column(children: [
@@ -358,19 +334,93 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
             ),
           ),
-        ]),
-      _Group(AppIcons.backup, 'Data', 'Säkerhetskopia och historik', [
-        _Entry('säkerhetskopiering backup exportera importera',
-            nav(AppIcons.backup, 'Säkerhetskopiering', 'Exportera eller importera säkerhetskopia', () => const BackupPage())),
-        _Entry('historik registreringar status',
-            nav(AppIcons.history, 'Historik', 'Alla registreringar med status', () => const HistoryPage())),
+        _Entry('integritet, personuppgifter, GDPR, vad som skickas', nav(AppIcons.lock, 'Integritet', '', () => const PrivacyPage())),
       ]),
-      _Group(AppIcons.info, 'Mer', 'Analys online, integritet, guide, om appen', [
-        _Entry('förbättrad analys online google ai',
-            nav(AppIcons.ai, 'Förbättrad analys online', 'Av som standard. Skickar en bild till Google bara när du godkänner det.', () => const AiSettingsPage())),
+      _Group(AppIcons.backup, 'Data', 'Säkerhetskopia, historik, originalbilder, lagring', [
+        _Entry('säkerhetskopia, backup, exportera, importera, återställa, moln, byta telefon',
+            nav(AppIcons.backup, 'Säkerhetskopiering', 'Exportera eller importera säkerhetskopia', () => const BackupPage())),
+        _Entry('historik, alla registreringar, raderade, status',
+            nav(AppIcons.history, 'Historik', 'Alla registreringar med status', () => const HistoryPage())),
+        _Entry(
+          'originalbilder, foton, spara bilder',
+          SwitchListTile(
+            secondary: const Icon(AppIcons.image),
+            title: const Text('Behåll originalbilder'),
+            subtitle: const Text('Av: bilden tas bort efter att du godkänt uppgifterna. Texten sparas ändå.'),
+            value: _keepImages,
+            onChanged: (v) async {
+              await controller.repo.setBoolSetting(SettingsKeys.keepImages, v);
+              setState(() => _keepImages = v);
+            },
+          ),
+        ),
+        _Entry('lagring, utrymme, plats i telefonen, frigöra, rensa',
+            nav(AppIcons.backup, 'Lagring', 'Hur mycket plats appen tar och hur du frigör plats', () => const StoragePage())),
+      ]),
+      _Group(AppIcons.info, 'Hjälp', 'Användarguide, rundtur, nyheter, kontakt', [
+        _Entry(
+          'användarguide, hjälp, manual, hur gör jag, PDF',
+          ListTile(
+            leading: const Icon(AppIcons.text),
+            title: const Text('Användarguide'),
+            subtitle: const Text('Hela guiden, med innehåll du kan trycka på'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuideReaderPage())),
+          ),
+        ),
+        _Entry(
+          'rundtur, genomgång, introduktion, kom igång',
+          ListTile(
+            leading: const Icon(AppIcons.info),
+            title: const Text('Visa rundtur'),
+            subtitle: const Text('En kort genomgång av appens delar'),
+            onTap: () {
+              final controller = AppScope.read(context);
+              Navigator.of(context).pop();
+              controller.tourRequests.value++;
+            },
+          ),
+        ),
+        _Entry(
+          'nyheter, ändringar i varje version',
+          ListTile(
+            leading: const Icon(AppIcons.news),
+            title: const Text('Nyheter'),
+            subtitle: const Text('Vad som är nytt i varje version'),
+            trailing: _notesNew ? Icon(Icons.circle, size: 10, color: AppTheme.pumpkin) : const Icon(AppIcons.chevronRight),
+            onTap: () async {
+              await markNotesSeen(controller.repo);
+              if (mounted) setState(() => _notesNew = false);
+              if (!context.mounted) return;
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhatsNewPage()));
+            },
+          ),
+        ),
+        _Entry(
+          'kontakt, support, e-post, felanmälan',
+          ListTile(
+            leading: const Icon(AppIcons.mail),
+            title: const Text('Kontakt'),
+            subtitle: const Text('Quee.apps@gmail.com'),
+            onTap: () => launchUrl(Uri(scheme: 'mailto', path: 'Quee.apps@gmail.com', queryParameters: {'subject': 'Quee'})),
+          ),
+        ),
+      ]),
+      _Group(AppIcons.settings, 'Appen', kSelfUpdate ? 'Aktivering, uppdateringar, språk, om appen' : 'Aktivering, språk, om appen', [
+        _Entry(
+          'aktivering, aktiveringskod, licens, betala för appen',
+          ListTile(
+            leading: const Icon(AppIcons.lock),
+            title: const Text('Aktivering'),
+            subtitle: Text(_license == null ? '' : licenseStatusText(_license!)),
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationPage()));
+              _load();
+            },
+          ),
+        ),
         if (kSelfUpdate) ...[
           _Entry(
-            'uppdatera uppdatering ny version',
+            'automatisk uppdatering, ny version',
             SwitchListTile(
               secondary: const Icon(AppIcons.download),
               title: const Text('Sök efter uppdateringar'),
@@ -384,7 +434,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           _Entry(
-            'sök nu uppdatering ny version',
+            'sök efter uppdatering nu',
             ListTile(
               leading: const Icon(AppIcons.refresh),
               title: const Text('Sök efter uppdatering nu'),
@@ -402,58 +452,11 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
         const _Entry(
-          'språk svenska',
+          'språk, svenska',
           ListTile(leading: Icon(AppIcons.language), title: Text('Språk'), subtitle: Text('Svenska')),
         ),
-        _Entry('integritet personuppgifter', nav(AppIcons.lock, 'Integritet', '', () => const PrivacyPage())),
-        _Entry(
-          'rundtur genomgång introduktion hjälp',
-          ListTile(
-            leading: const Icon(AppIcons.info),
-            title: const Text('Visa rundtur'),
-            subtitle: const Text('En kort genomgång av appens delar'),
-            onTap: () {
-              final controller = AppScope.read(context);
-              Navigator.of(context).pop();
-              controller.tourRequests.value++;
-            },
-          ),
-        ),
-        _Entry(
-          'nyheter nytt vad är nytt ändringar version uppdatering',
-          ListTile(
-            leading: const Icon(AppIcons.news),
-            title: const Text('Nyheter'),
-            subtitle: const Text('Vad som är nytt i varje version'),
-            trailing: _notesNew ? Icon(Icons.circle, size: 10, color: AppTheme.pumpkin) : const Icon(AppIcons.chevronRight),
-            onTap: () async {
-              await markNotesSeen(controller.repo);
-              if (mounted) setState(() => _notesNew = false);
-              if (!context.mounted) return;
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhatsNewPage()));
-            },
-          ),
-        ),
-        _Entry(
-          'användarguide hjälp manual pdf',
-          ListTile(
-            leading: const Icon(AppIcons.text),
-            title: const Text('Användarguide'),
-            subtitle: const Text('Hela guiden, med innehåll du kan trycka på'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuideReaderPage())),
-          ),
-        ),
-        _Entry(
-          'kontakt e-post mejl hjälp support',
-          ListTile(
-            leading: const Icon(AppIcons.mail),
-            title: const Text('Kontakt'),
-            subtitle: const Text('Quee.apps@gmail.com'),
-            onTap: () => launchUrl(Uri(scheme: 'mailto', path: 'Quee.apps@gmail.com', queryParameters: {'subject': 'Quee'})),
-          ),
-        ),
         const _Entry(
-          'om appen version',
+          'om appen, versionsnummer',
           AboutListTile(
             icon: Icon(AppIcons.info),
             applicationName: 'Quee',
@@ -470,19 +473,24 @@ class _SettingsPageState extends State<SettingsPage> {
       ]),
     ];
 
-    final hits = [
-      for (final g in groups)
-        for (final e in g.entries)
-          if (query.isNotEmpty && ('${g.title} ${e.keywords}').toLowerCase().contains(query)) e.child,
+    // A long word also matches without its ending: "skatten" finds "skatt".
+    final words = [for (final w in query.split(RegExp(r'\s+'))) if (w.length > 5) w.substring(0, w.length - 2) else if (w.isNotEmpty) w];
+    final found = <({String group, List<String> phrases, Widget child})>[
+      if (_searching && words.isNotEmpty)
+        for (final g in groups)
+          for (final e in g.entries)
+            if (words.every('${g.title}, ${e.keywords}'.toLowerCase().contains))
+              (
+                group: g.title,
+                phrases: [for (final k in e.keywords.split(', ')) if (words.any(k.toLowerCase().contains)) k],
+                child: e.child,
+              ),
     ];
+    final hits = [...found.where((h) => h.phrases.isNotEmpty), ...found.where((h) => h.phrases.isEmpty)];
 
-    _Group? open;
-    for (final g in groups) {
-      if (g.title == _openGroup) open = g;
-    }
-    const verksamheten = ['Försäljning', 'Utgifter och dokument', 'Påminnelser'];
+    const verksamheten = ['Företag', 'Försäljning', 'Utgifter och skanning', 'Påminnelser'];
     const trygghet = ['Säkerhet', 'Data'];
-    const ovrigt = ['Mer'];
+    const ovrigt = ['Hjälp', 'Appen'];
     List<_Group> pick(List<String> titles) => [for (final g in groups) if (titles.contains(g.title)) g];
 
     Widget section(String title, List<_Group> gs) => gs.isEmpty
@@ -495,16 +503,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Text(title.toUpperCase(),
                     style: t.labelSmall?.copyWith(color: AppTheme.muted, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
               ),
-              Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: Column(children: [
-                  for (final (i, g) in gs.indexed) ...[
-                    if (i > 0) Divider(height: 1, indent: 72, color: AppTheme.hairline),
-                    _HomeRow(g, onTap: () => setState(() => _openGroup = g.title)),
-                  ],
-                ]),
-              ),
+              for (final (i, g) in gs.indexed)
+                Card(
+                  margin: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(children: [
+                    _HomeRow(g,
+                        open: g.title == _openGroup,
+                        onTap: () => setState(() => _openGroup = g.title == _openGroup ? null : g.title)),
+                    if (g.title == _openGroup) ...[
+                      Divider(height: 1, color: AppTheme.hairline),
+                      for (final e in g.entries) e.child,
+                    ],
+                  ]),
+                ),
             ]),
           );
 
@@ -516,32 +528,32 @@ class _SettingsPageState extends State<SettingsPage> {
         child: InkWell(
           onTap: () => setState(() => _openGroup = 'Företag'),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Row(children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 62,
+                height: 62,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: [AppTheme.seed, Color.lerp(AppTheme.seed, Colors.black, 0.3)!]),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(AppIcons.store, color: Colors.white),
+                child: const Icon(AppIcons.store, color: Colors.white, size: 30),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name, style: t.titleMedium),
+                  Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name, style: t.titleLarge),
                   Text(
                     [
                       if (_form != null) _form!.label,
                       if (_profile.orgNumber.isNotEmpty) 'Org.nr ${_profile.orgNumber}',
                     ].join(' · ').ifEmpty('Tryck för att fylla i'),
-                    style: t.bodySmall,
+                    style: t.bodyMedium,
                   ),
                   if (_license != null) ...[
                     const SizedBox(height: 6),
                     Text(licenseStatusText(_license!),
-                        style: t.bodySmall?.copyWith(color: AppTheme.seed, fontWeight: FontWeight.w500)),
+                        style: t.bodyMedium?.copyWith(color: AppTheme.seed, fontWeight: FontWeight.w500)),
                   ],
                 ]),
               ),
@@ -550,97 +562,83 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ),
-      // Bright or dark: one row with a sliding switch (sun / moon).
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: ValueListenableBuilder<ThemeMode>(
-              valueListenable: controller.themeMode,
-              builder: (context, mode, _) {
-                final dark = mode == ThemeMode.dark || (mode == ThemeMode.system && AppTheme.dark);
-                return Row(children: [
-                  Icon(dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, size: 22, color: AppTheme.seed),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Utseende', style: t.titleSmall),
-                      if (mode == ThemeMode.system)
-                        Text('Följer telefonen', style: t.bodySmall)
-                      else
-                        GestureDetector(
-                          onTap: () => controller.setThemeMode(ThemeMode.system),
-                          child: Text('Följ telefonen', style: t.bodySmall?.copyWith(color: AppTheme.seed, fontWeight: FontWeight.w500)),
-                        ),
-                    ]),
-                  ),
-                  _ThemeSwitch(dark: dark, onChanged: (d) => controller.setThemeMode(d ? ThemeMode.dark : ThemeMode.light)),
-                ]);
-              },
-            ),
-          ),
-        ),
-      ),
       section('Verksamheten', pick(verksamheten)),
       section('Trygghet', pick(trygghet)),
       section('Övrigt', pick(ovrigt)),
     ];
 
+    void closeSearch() => setState(() {
+          _searching = false;
+          _search.clear();
+        });
+
     return PopScope(
-      canPop: open == null,
+      canPop: !_searching,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _openGroup = null);
+        if (!didPop) closeSearch();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(open?.title ?? 'Inställningar'),
-          leading: open == null
-              ? null
-              : IconButton(icon: const Icon(AppIcons.back), onPressed: () => setState(() => _openGroup = null)),
-        ),
+        appBar: _searching
+            ? AppBar(
+                leading: IconButton(tooltip: 'Stäng sökningen', icon: const Icon(AppIcons.back), onPressed: closeSearch),
+                title: TextField(
+                  controller: _search,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(hintText: 'Vad vill du ändra?', border: InputBorder.none, filled: false),
+                ),
+                actions: [
+                  if (query.isNotEmpty)
+                    IconButton(tooltip: 'Rensa', icon: const Icon(AppIcons.close), onPressed: () => setState(_search.clear)),
+                ],
+              )
+            : AppBar(
+                title: const Text('Inställningar'),
+                actions: [
+                  IconButton(
+                      tooltip: 'Sök i inställningar',
+                      icon: const Icon(AppIcons.search),
+                      onPressed: () => setState(() => _searching = true)),
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: controller.themeMode,
+                    builder: (context, mode, _) => PopupMenuButton<ThemeMode>(
+                      tooltip: 'Utseende',
+                      icon: Icon(mode == ThemeMode.dark || (mode == ThemeMode.system && AppTheme.dark)
+                          ? Icons.dark_mode_outlined
+                          : Icons.light_mode_outlined),
+                      initialValue: mode,
+                      onSelected: controller.setThemeMode,
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: ThemeMode.system, child: Text('Följ telefonen')),
+                        PopupMenuItem(value: ThemeMode.light, child: Text('Ljust')),
+                        PopupMenuItem(value: ThemeMode.dark, child: Text('Mörkt')),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                 children: [
-                  if (open == null) ...[
-                    TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Sök i inställningar',
-                        prefixIcon: const Icon(AppIcons.search),
-                        suffixIcon: query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Rensa',
-                                icon: const Icon(AppIcons.close),
-                                onPressed: () => setState(_search.clear),
-                              ),
+                  if (!_searching)
+                    ...home
+                  else if (words.isEmpty)
+                    Text('Skriv med egna ord, till exempel skatt, moms, lösenord eller backup.', style: t.bodySmall)
+                  else if (hits.isEmpty)
+                    const EmptyState(
+                        icon: AppIcons.search, text: 'Inget hittades. Prova ett annat ord, till exempel skatt eller backup.')
+                  else
+                    for (final h in hits) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+                        child: Text([h.group, if (h.phrases.isNotEmpty) h.phrases.join(', ')].join(' · '),
+                            style: t.bodySmall?.copyWith(color: AppTheme.muted)),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (open == null && query.isNotEmpty)
-                    if (hits.isEmpty)
-                      const EmptyState(icon: AppIcons.search, text: 'Ingen inställning matchar sökningen.')
-                    else
-                      Card(child: Column(children: hits))
-                  else if (open != null) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                      child: Text(open.summary, style: t.bodySmall),
-                    ),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(children: [for (final e in open.entries) e.child]),
-                    ),
-                  ] else
-                    ...home,
+                      Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: h.child),
+                    ],
                 ],
               ),
       ),
@@ -651,15 +649,17 @@ class _SettingsPageState extends State<SettingsPage> {
 /// A row on the settings home: a tinted icon, the name, what is set now, and an arrow.
 class _HomeRow extends StatelessWidget {
   final _Group group;
+  final bool open;
   final VoidCallback onTap;
-  const _HomeRow(this.group, {required this.onTap});
+  const _HomeRow(this.group, {required this.open, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Container(
+        color: open ? AppTheme.seed.withValues(alpha: 0.08) : null,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
           IconTile(group.icon),
@@ -667,10 +667,10 @@ class _HomeRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(group.title, style: t.titleSmall),
-              Text(group.summary, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(group.summary, style: t.bodySmall),
             ]),
           ),
-          Icon(AppIcons.chevronRight, color: AppTheme.muted, size: 20),
+          Icon(open ? AppIcons.collapse : AppIcons.expand, color: AppTheme.muted, size: 20),
         ]),
       ),
     );
@@ -686,7 +686,8 @@ class _Group {
 }
 
 class _Entry {
-  /// What the search looks in, besides the group's name.
+  /// What can be set here, comma separated phrases. Searched, and the matching
+  /// ones are shown above a search result.
   final String keywords;
   final Widget child;
   const _Entry(this.keywords, this.child);
@@ -1020,60 +1021,4 @@ class PrivacyPage extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// A sliding switch with a sun on the left and a moon on the right: tap to flip
-/// between bright and dark.
-class _ThemeSwitch extends StatelessWidget {
-  final bool dark;
-  final ValueChanged<bool> onChanged;
-  const _ThemeSwitch({required this.dark, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    const w = 84.0, h = 40.0, knob = 32.0;
-    return Semantics(
-      toggled: dark,
-      label: 'Mörkt utseende',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!dark),
-        child: SizedBox(
-          height: 48,
-          child: Center(
-            child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: w,
-          height: h,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(h / 2),
-            color: AppTheme.switchTrack(dark),
-            border: Border.all(color: AppTheme.hairline),
-          ),
-          child: Stack(alignment: Alignment.center, children: [
-            Positioned(left: 10, child: Icon(Icons.light_mode, size: 17, color: dark ? AppTheme.switchIdle : AppTheme.switchSun)),
-            Positioned(right: 10, child: Icon(Icons.dark_mode, size: 17, color: dark ? AppTheme.switchMoon : AppTheme.switchIdle)),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              left: dark ? w - knob - 4 : 4,
-              child: Container(
-                width: knob,
-                height: knob,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dark ? AppTheme.switchKnobDark : Colors.white,
-                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 1))],
-                ),
-                child: Icon(dark ? Icons.dark_mode : Icons.light_mode, size: 18, color: dark ? Colors.white : AppTheme.switchSun),
-              ),
-            ),
-          ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

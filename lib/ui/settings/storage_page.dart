@@ -164,7 +164,7 @@ class _StoragePageState extends State<StoragePage> {
                   'Tar bort tillfälliga filer, gör sparade bilder mindre (texten går fortfarande att läsa) och packar '
                   'databasen. Inga belopp, datum eller registreringar tas bort.\n\n'
                   'Sparar du dokumenten behövs inga bilder i appen: stäng av "Behåll originalbilder" under '
-                  'Inställningar → Dokument, så tas varje bild bort när du har godkänt uppgifterna.',
+                  'Inställningar → Data, så tas varje bild bort när du har godkänt uppgifterna.',
                   style: t.bodySmall,
                 ),
               ],

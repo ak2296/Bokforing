@@ -14,6 +14,11 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(43, '11 december 2026', 'Inställningar', [
+    ('Sök och utseende:', 'två ikoner uppe till höger. Sök med egna ord, till exempel skatt eller lösenord.'),
+    ('Korten:', 'varje kort visar vad det innehåller och öppnas på samma sida när du trycker på det.'),
+    ('Nya platser:', 'originalbilder och lagring ligger under Data, analys online under Utgifter och skanning, integritet under Säkerhet och aktivering under Appen. Mer är delat i Hjälp och Appen.'),
+  ]),
   ReleaseNote(42, '11 december 2026', 'Bankfil i camt.053', [
     ('Bankfil:', 'förutom CSV kan du nu välja en camt.053-fil (XML), kontoutdraget som många banker har för företag. Gäller Mot bank, Matcha betalningar och Hämta från bankfil.'),
   ]),

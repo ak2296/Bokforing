@@ -89,7 +89,7 @@ class NoteItems extends StatelessWidget {
   }
 }
 
-/// Inställningar → Mer → Nyheter: every release, newest first.
+/// Inställningar → Hjälp → Nyheter: every release, newest first.
 class WhatsNewPage extends StatelessWidget {
   const WhatsNewPage({super.key});
 

@@ -11,7 +11,7 @@ class SettingsKeys {
   /// Set when the setup is finished: the first start shows the tour once.
   static const tourPending = 'tour_pending';
 
-  /// The highest release note the owner has seen (Inställningar → Mer → Nyheter).
+  /// The highest release note the owner has seen (Inställningar → Hjälp → Nyheter).
   static const notesSeen = 'notes_seen';
 
   /// The opening balances the owner entered: JSON, see OpeningBalances.encode.
