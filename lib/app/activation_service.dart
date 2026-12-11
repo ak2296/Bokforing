@@ -14,7 +14,7 @@ class ActivationService {
   ActivationService(this.repo, this.cloud, {this.checker = const LicenseChecker()});
 
   static String? companyProblem(String name, String org) => name.trim().isEmpty || !CompanyPair.orgValid(org)
-      ? 'Fyll i företagsnamn och ett giltigt organisationsnummer under Inställningar → Företag.'
+      ? 'Fyll i företagsnamn och ett giltigt organisationsnummer under Inställningar → Företagsuppgifter.'
       : null;
 
   /// Sends the order for the company in Företag. Null when sent, else why not.

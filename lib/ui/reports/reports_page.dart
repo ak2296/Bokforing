@@ -445,6 +445,8 @@ class MonthlyTable extends StatelessWidget {
               ],
             ),
           ),
+        const SizedBox(height: 8),
+        FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: AppTheme.seed, foregroundColor: Colors.white), onPressed: () => printMonthly(context, data), icon: const Icon(AppIcons.print, size: 18), label: const Text('Skriv ut')),
         const SizedBox(height: 16),
         ResultSummaryCard(
           title: 'Resultat',
@@ -696,6 +698,8 @@ class _YearView extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: AppTheme.sales, foregroundColor: Colors.white), onPressed: () => printTable(context, yearTable(y), profile), icon: const Icon(AppIcons.print, size: 18), label: const Text('Skriv ut')),
                     const SizedBox(height: 8),
                     Text('Momsskillnad = utgående moms − ingående moms. Tryck på en månad för att öppna den.',
                         style: Theme.of(context).textTheme.bodySmall),

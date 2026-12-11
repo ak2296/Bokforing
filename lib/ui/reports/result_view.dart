@@ -344,17 +344,7 @@ class _Step extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppTheme.accounting, shape: BoxShape.circle),
-            child: Text('$number', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, style: t.titleMedium)),
-        ]),
+        Text(title, style: t.titleMedium),
         if (text != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(text!, style: t.bodySmall)),
       ]),
     );
@@ -379,7 +369,7 @@ class _ActionRow extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(color: AppTheme.accounting.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
-              child: Icon(icon, size: 18, color: AppTheme.accounting),
+              child: Icon(icon, size: 18, color: AppTheme.accountingInk),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -388,7 +378,7 @@ class _ActionRow extends StatelessWidget {
                 if (subtitle != null) Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
-            Icon(AppIcons.chevronRight, size: 18, color: AppTheme.accounting),
+            Icon(AppIcons.chevronRight, size: 18, color: AppTheme.accountingInk),
           ]),
         ),
       );
@@ -404,32 +394,32 @@ class _ExportRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(String text, VoidCallback onTap) => Padding(
-          padding: const EdgeInsets.only(left: 6),
-          child: Material(
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10), side: BorderSide(color: AppTheme.accounting.withValues(alpha: 0.45))),
-            child: InkWell(
-              customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              onTap: onTap,
-              child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                alignment: Alignment.center,
-                child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.accounting)),
+    return InkWell(
+      onTap: () => showBlurSheet<void>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
+            for (final (icon, text, go) in [(AppIcons.pdf, 'PDF', onPdf), (AppIcons.table, 'Excel', onExcel), (AppIcons.print, 'Skriv ut', onPrint)])
+              ListTile(
+                leading: Icon(icon, color: AppTheme.accountingInk),
+                title: Text(text),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  go();
+                },
               ),
-            ),
-          ),
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Row(children: [
-        Expanded(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
-        chip('PDF', onPdf),
-        chip('Excel', onExcel),
-        chip('Skriv ut', onPrint),
-      ]),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(children: [
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
+          Icon(AppIcons.more, size: 20, color: AppTheme.accountingInk),
+        ]),
+      ),
     );
   }
 }
@@ -564,13 +554,15 @@ class _AccountingBody extends StatelessWidget {
           color: AppTheme.accounting,
           label: 'Redovisning ${p.title}',
           value: noVouchers ? 'Inget att skicka än' : (incomplete > 0 ? 'Kontrollera först' : 'Redo att skicka'),
-          chips: [('Verifikationer', '${ledger.vouchers.length}'), ('Saknar uppgift', '$incomplete')],
+          extraChips: [
+            HeroStat('Verifikationer', '${ledger.vouchers.length}'),
+            HeroStat(incomplete > 0 ? 'Rätta saknade uppgifter' : 'Saknar uppgift', '$incomplete', onTap: incomplete == 0
+                ? null
+                : () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => IncompletePage(from: p.from, to: p.to, period: p.title)))),
+          ],
         ),
         const SizedBox(height: 12),
-        if (incomplete > 0) ...[
-          IncompleteNotice(count: incomplete, from: p.from, to: p.to, period: p.title),
-          const SizedBox(height: 12),
-        ],
         Material(
           color: AppTheme.accounting,
           borderRadius: BorderRadius.circular(16),
@@ -578,17 +570,11 @@ class _AccountingBody extends StatelessWidget {
           child: InkWell(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackagePage(ym: ym))),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               child: Row(children: [
-                const Icon(AppIcons.report, color: Colors.white, size: 24),
+                const Icon(AppIcons.report, color: Colors.white, size: 20),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Redovisarpaket', style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
-                    Text('Rapporter och SIE-fil i en mapp, e-post eller sms',
-                        style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
-                  ]),
-                ),
+                Expanded(child: Text('Redovisarpaket', style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600))),
                 const Icon(AppIcons.chevronRight, color: Colors.white),
               ]),
             ),
@@ -693,6 +679,7 @@ class _AccountingBody extends StatelessWidget {
             text: data.balances.isEmpty
                 ? 'Balansräkningen behöver dina ingående balanser: bank, tillgångar och lån den första dagen på räkenskapsåret.'
                 : 'Dina ingående balanser gäller från ${data.balances.date}, efter den här perioden. Välj en period från det datumet.',
+            below: const _OpeningBalances(),
           )
         else
           LedgerCard(children: [
@@ -718,14 +705,7 @@ class _AccountingBody extends StatelessWidget {
               ),
           ]),
         const SizedBox(height: 8),
-        LedgerCard(children: [
-          _ActionRow(
-            icon: AppIcons.edit,
-            title: 'Ingående balanser',
-            subtitle: 'Bank, tillgångar och lån',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BalancesPage())),
-          ),
-        ]),
+        if (balanceOk) const _OpeningBalances(),
         const SizedBox(height: 8),
         Text('Utkast, baserat på uppgifter du lagt in. Inte en officiell balansräkning.', style: t.bodySmall),
       ],
@@ -739,13 +719,29 @@ String _countText(ResultCost c) => c.costType == CostType.salaries.key || c.cost
     ? '${c.count} lönebesked, utan moms'
     : '${c.count} ${c.count == 1 ? 'faktura' : 'fakturor'}, exkl. moms';
 
+/// The way to the opening balances.
+class _OpeningBalances extends StatelessWidget {
+  const _OpeningBalances();
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(children: [
+        _ActionRow(
+          icon: AppIcons.edit,
+          title: 'Ingående balanser',
+          subtitle: 'Bank, tillgångar och lån',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BalancesPage())),
+        ),
+      ]);
+}
+
 /// A report that needs something from the owner: says what, and where to fill it in.
 class _NeedsCard extends StatelessWidget {
   final IconData icon;
   final String text;
   final String? button;
   final VoidCallback? onPressed;
-  const _NeedsCard({required this.icon, required this.text, this.button, this.onPressed});
+  final Widget? below;
+  const _NeedsCard({required this.icon, required this.text, this.button, this.onPressed, this.below});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -766,6 +762,7 @@ class _NeedsCard extends StatelessWidget {
             const SizedBox(height: 10),
             FilledButton(onPressed: onPressed, child: Text(button!)),
           ],
+          if (below != null) ...[const SizedBox(height: 10), below!],
         ]),
       );
 }

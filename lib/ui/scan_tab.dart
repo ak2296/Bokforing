@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import 'app_icons.dart';
+import 'history_page.dart';
 import 'record_details.dart';
 import 'review/invoice_review_page.dart';
 import 'review/online_review_page.dart';
@@ -81,8 +82,11 @@ class ScanTab extends StatelessWidget {
                   ? const SizedBox.shrink()
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-                        child: Text('Senast registrerat', style: t.titleSmall),
+                        padding: const EdgeInsets.fromLTRB(4, 6, 0, 0),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Text('Senast registrerat', style: t.titleSmall),
+                          TextButton(onPressed: () => _open(context, const HistoryPage()), child: const Text('Visa alla')),
+                        ]),
                       ),
                       Card(
                         margin: EdgeInsets.zero,

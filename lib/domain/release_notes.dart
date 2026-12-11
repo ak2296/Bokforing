@@ -14,6 +14,13 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(44, '11 december 2026', 'Redovisning, Jämför år och Inställningar', [
+    ('Redovisning:', 'ny plommonfärg, mindre knapp för Redovisarpaket, och en rad per rapport. Tryck på raden för PDF, Excel eller Skriv ut.'),
+    ('Jämför år:', 'nya diagram: staplar per månad och skillnaden mot året före.'),
+    ('Inställningar:', 'företagskortet överst öppnar företagets val, sök öppnas i en ruta och utseende väljs med tre ikoner.'),
+    ('Skanna och Översikt:', 'Visa alla finns vid Senast registrerat på Skanna. Listan på Översikt är borttagen.'),
+    ('Period:', 'en Skriv ut-knapp under tabellen.'),
+  ]),
   ReleaseNote(43, '11 december 2026', 'Inställningar', [
     ('Sök och utseende:', 'två ikoner uppe till höger. Sök med egna ord, till exempel skatt eller lösenord.'),
     ('Korten:', 'varje kort visar vad det innehåller och öppnas på samma sida när du trycker på det.'),

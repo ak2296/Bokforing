@@ -69,7 +69,10 @@ class AppTheme {
   /// violet, Bokslut pumpkin (Resultat) and graphite (Balans), Redovisning petrol.
   static Color get compare => dark ? const Color(0xFF8A6FF0) : const Color(0xFF7C5CFF);
   static Color get balance => dark ? const Color(0xFF5F7771) : const Color(0xFF4B5F5A);
-  static Color get accounting => dark ? const Color(0xFF2B9DB8) : const Color(0xFF0E7490);
+  static Color get accounting => const Color(0xFF8E2F6B);
+
+  /// [accounting] as text and icons: lighter on dark surfaces.
+  static Color get accountingInk => dark ? const Color(0xFFE08BC0) : accounting;
 
   static ThemeData light() => _build(false);
   static ThemeData darkTheme() => _build(true);

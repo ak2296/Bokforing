@@ -62,8 +62,8 @@ CSS = """/* ---------- Skisser som i appen (skisser.py) ---------- */
 .dots .t { background: #fff; } .dots .f { background: rgba(255,255,255,.16); }
 .dots .x { height: 0.25mm; margin-top: 0.45mm; border-radius: 0.2mm; background: rgba(255,255,255,.35); }
 .tabs.five div { font-size: 3.7pt; }
-.pkg { display: flex; align-items: center; gap: 1.4mm; background: #0E7490; color: #fff; border-radius: 2.2mm; padding: 1.8mm; margin-bottom: 1.2mm; font-size: 4.4pt; } .pkg b { font-size: 5.6pt; font-weight: 500; } .pkg .vatic { border-color: #fff; }
-.stp { display: flex; align-items: center; gap: 1mm; font-weight: 500; margin: 1.2mm 0 0.8mm; } .stp i { font-style: normal; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #0E7490; color: #fff; font-size: 3.8pt; text-align: center; line-height: 2.6mm; }
+.pkg { display: flex; align-items: center; gap: 1.4mm; background: #8E2F6B; color: #fff; border-radius: 2.2mm; padding: 1.8mm; margin-bottom: 1.2mm; font-size: 4.4pt; } .pkg b { font-size: 5.6pt; font-weight: 500; } .pkg .vatic { border-color: #fff; }
+.stp { display: flex; align-items: center; gap: 1mm; font-weight: 500; margin: 1.2mm 0 0.8mm; } .stp i { font-style: normal; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #8E2F6B; color: #fff; font-size: 3.8pt; text-align: center; line-height: 2.6mm; }
 .hr { display: flex; align-items: center; gap: 1.6mm; } .cl { color: #0B6B4E; font-size: 6pt; }
 .rkrow { display: flex; justify-content: flex-end; margin-bottom: 1.2mm; }
 .rk { background: #FFF6E5; border: 0.25mm solid #F4E2BC; color: #8A5300; border-radius: 3mm; padding: 0.5mm 1.4mm; font-weight: 500; } .rk b { background: #8A5300; color: #fff; border-radius: 2mm; padding: 0 1mm; margin-left: 0.8mm; }

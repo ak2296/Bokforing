@@ -154,6 +154,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
 
 
 
+
 /* ---------- Skisser som i appen (skisser.py) ---------- */
 .screen .body { padding: 0 2.2mm; }
 .two-c { display: flex; gap: 1.2mm; margin-bottom: 1.2mm; }
@@ -204,8 +205,8 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
 .dots .t { background: #fff; } .dots .f { background: rgba(255,255,255,.16); }
 .dots .x { height: 0.25mm; margin-top: 0.45mm; border-radius: 0.2mm; background: rgba(255,255,255,.35); }
 .tabs.five div { font-size: 3.7pt; }
-.pkg { display: flex; align-items: center; gap: 1.4mm; background: #0E7490; color: #fff; border-radius: 2.2mm; padding: 1.8mm; margin-bottom: 1.2mm; font-size: 4.4pt; } .pkg b { font-size: 5.6pt; font-weight: 500; } .pkg .vatic { border-color: #fff; }
-.stp { display: flex; align-items: center; gap: 1mm; font-weight: 500; margin: 1.2mm 0 0.8mm; } .stp i { font-style: normal; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #0E7490; color: #fff; font-size: 3.8pt; text-align: center; line-height: 2.6mm; }
+.pkg { display: flex; align-items: center; gap: 1.4mm; background: #8E2F6B; color: #fff; border-radius: 2.2mm; padding: 1.8mm; margin-bottom: 1.2mm; font-size: 4.4pt; } .pkg b { font-size: 5.6pt; font-weight: 500; } .pkg .vatic { border-color: #fff; }
+.stp { display: flex; align-items: center; gap: 1mm; font-weight: 500; margin: 1.2mm 0 0.8mm; } .stp i { font-style: normal; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: #8E2F6B; color: #fff; font-size: 3.8pt; text-align: center; line-height: 2.6mm; }
 .hr { display: flex; align-items: center; gap: 1.6mm; } .cl { color: #0B6B4E; font-size: 6pt; }
 .rkrow { display: flex; justify-content: flex-end; margin-bottom: 1.2mm; }
 .rk { background: #FFF6E5; border: 0.25mm solid #F4E2BC; color: #8A5300; border-radius: 3mm; padding: 0.5mm 1.4mm; font-weight: 500; } .rk b { background: #8A5300; color: #fff; border-radius: 2mm; padding: 0 1mm; margin-left: 0.8mm; }
@@ -282,7 +283,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
     <li><b>Öppna filen</b> när nedladdningen är klar (Quee.apk).</li>
     <li><b>Tillåt installation.</b> Frågar telefonen: välj <span class="kbd">Inställningar</span> → slå på <span class="kbd">Tillåt från den här källan</span> → gå tillbaka.</li>
     <li><b>Tryck på Installera.</b> Appen heter <b>Quee</b>.</li>
-    <li><b>Aktivera.</b> Fyll först i företagsnamn och organisationsnummer under <span class="kbd">Inställningar</span> → <span class="kbd">Företag</span>. Gå sedan till <span class="kbd">Inställningar</span> → <span class="kbd">Appen</span> → <span class="kbd">Aktivering</span> och tryck på <b>Beställ aktivering</b>. Du får en veckas provperiod direkt. När betalningen är registrerad kommer koden till appen, som aktiverar sig själv nästa gång du öppnar den. Ändras sista dagen senare hämtar appen den nya koden själv. Har du fått en kod på annat sätt, håll in fältet, välj <b>Klistra in</b> och tryck <b>Aktivera</b>.</li>
+    <li><b>Aktivera.</b> Fyll först i företagsnamn och organisationsnummer under <span class="kbd">Inställningar</span> → företagskortet överst → <span class="kbd">Företagsuppgifter</span>. Gå sedan till <span class="kbd">Inställningar</span> → <span class="kbd">Appen</span> → <span class="kbd">Aktivering</span> och tryck på <b>Beställ aktivering</b>. Du får en veckas provperiod direkt. När betalningen är registrerad kommer koden till appen, som aktiverar sig själv nästa gång du öppnar den. Ändras sista dagen senare hämtar appen den nya koden själv. Har du fått en kod på annat sätt, håll in fältet, välj <b>Klistra in</b> och tryck <b>Aktivera</b>.</li>
   </ol>
   <div class="detail">
     <div class="flow">
@@ -327,7 +328,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
       <p style="margin:0"><span class="num">3</span> Stora eller små bokstäver spelar ingen roll: "ÖL" på Z-rapporten blir Öl.</p>
     </div>
   </div>
-  <div class="tip"><b>Räkenskapsår:</b> börjar ditt räkenskapsår inte i januari, välj startmånad under Inställningar → Företag. Årsrapporten och resultatet följer det.</div>
+  <div class="tip"><b>Räkenskapsår:</b> börjar ditt räkenskapsår inte i januari, välj startmånad under Inställningar → Företagsuppgifter. Årsrapporten och resultatet följer det.</div>
   <div class="folio"><span>Kom igång</span><span>4</span></div>
 </section>
 
@@ -339,7 +340,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
     <div>
       <p class="lead">Längst ner finns fem flikar. Kugghjulet uppe till höger öppnar Inställningar.</p>
       <table class="t">
-        <tr><td><b>Översikt</b></td><td>Månadens resultat med beräknad moms längst ner i det gröna kortet (ett minus betyder att du får tillbaka), ett diagram (månader eller veckodag) och de senaste registreringarna. Ovanför dem finns knappen <b>Jämför år</b>. Uppe till höger: knappen Att betala och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange. I januari visar ett kort förra året i korthet.</td></tr>
+        <tr><td><b>Översikt</b></td><td>Månadens resultat med beräknad moms längst ner i det gröna kortet (ett minus betyder att du får tillbaka), ett diagram (månader eller veckodag) och knappen <b>Jämför år</b>. Uppe till höger: knappen Att betala och två ikoner: ett lås för aktiveringen och ett moln för säkerhetskopian (grön = i ordning, röd = kontrollera; tryck för detaljer och knappar). Diagrammet Veckodag visar snittförsäljningen i kronor per veckodag de senaste 12 veckorna; den starkaste dagen är orange. I januari visar ett kort förra året i korthet.</td></tr>
         <tr><td><b>Försäljning</b></td><td>Z-rapporter och onlineförsäljning, dag för dag. Prickarna uppe till höger i det gröna kortet är månadens dagar: orange prick har Z-rapport, ring saknar, streck är stängd.</td></tr>
         <tr><td><b>Skanna</b></td><td>Den gröna knappen i mitten. Här börjar allt nytt.</td></tr>
         <tr><td><b>Utgifter</b></td><td>Fakturor och kvitton med sökfält, och kortet <b>Att betala</b> under det gröna kortet.</td></tr>
@@ -559,12 +560,12 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
   <div class="month">‹ &nbsp; ▦ November 2026 &nbsp; ›</div>
   <div class="hero sales"><div class="dots"><i class="x"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="x"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="m"></i><i class="b"></i><i class="b"></i><i class="x"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="t"></i><i class="f"></i><i class="x"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="x"></i><i class="f"></i></div><div>Försäljning</div><div class="big2">42 460 kr</div>
     <div class="stats"><div>Utgående moms<b>5 126</b></div><div>Z-rapporter<b>15 av 16</b></div><div>Online<b>3 120</b></div></div>
-    <div class="stats"><div>Kontant<b>6 410</b></div><div>Kort och Swish<b>32 930</b></div><div>Mot bank<b>14 av 15</b></div></div></div>
+    <div class="stats"><div>Kontant<b>6 410</b></div><div>Kort och Swish<b>32 930</b></div><div>Z mot bank<b>14 av 15</b></div></div></div>
   <div class="card amb row2"><span class="vatic"></span><div><b class="am">Z-rapport saknas för 12 nov. 2026.</b></div><span class="am">›</span></div>
   <div class="sec">Per kategori</div>
   <div class="card"><div class="share"><s style="flex:48;background:#0B6B4E"></s><s style="flex:30;background:#2FA07A"></s><s style="flex:22;background:#8FD1B5"></s></div>
     <div class="legend"><i style="background:#0B6B4E"></i>Mat<b>48 %</b></div><div class="legend"><i style="background:#2FA07A"></i>Öl<b>30 %</b></div></div>
-  <div class="outl">Matcha försäljning mot bankfil</div>
+  <div class="outl">Matcha Z-rapporter mot bankfil</div>
 </div><div class="pill-nav"><div class=""><i class="ni"></i>Översikt</div><div class="on"><i class="ni"></i>Försälj.</div><div class=" sc"><i class="ni"></i>Skanna</div><div class=""><i class="ni"></i>Utgifter</div><div class=""><i class="ni"></i>Rapporter</div></div></div></div>
     </div>
     <div>
@@ -595,9 +596,9 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
         <tr><td><b>Moms</b></td><td>Moms att betala för perioden, per sats, knappen <b>Momsfil till Skatteverket</b>, <b>Egna uppgifter</b> och Momsunderlag. Mätaren <b>Klar för Skatteverket</b> visar vad som saknas innan du lämnar momsen. Violett flik.</td></tr>
         <tr><td><b>Kontroll</b></td><td>Allt du bör se över före du lämnar något till redovisaren, i en lista: Z-rapporter som saknas eller skiljer sig, fakturor att fylla i, förfallna fakturor och försäljning mot bank. Grön: klart. Gul: något saknas, till exempel en Z-rapport eller bankfil. Lila: fyll i. Röd: något stämmer inte. Tryck på en rad för att öppna den. Bärnstensfärgad flik.</td></tr>
         <tr><td><b>Bokslut</b></td><td>Två delar, som du väljer överst: <b>Resultat</b> (orange) med diagram från intäkter till resultat, sedan intäkter, kostnader per typ och resultat, utan moms, och en lila ruta med fakturor att rätta. <b>Balans</b> (grågrön) visar balansräkningen som utkast: tillgångar till vänster i summan, eget kapital och skulder därunder, och en etikett som säger att den balanserar. Balans kräver att du lagt in ingående balanser.</td></tr>
-        <tr><td><b>Redovisning</b></td><td>Allt för din redovisare på ett ställe, i den ordning du använder det: den stora knappen <b>Redovisarpaket</b>, <b>SIE-fil</b> och förhandsvisning, <b>Bokföringsrapporter</b> (Månadsrapport eller Årsrapport, Momsunderlag, Verifikationslista, Huvudbok, Saldobalans och Resultaträkning (BAS)) och <b>Balansunderlag</b> (Balansräkning, Avskrivningsplan och Lånplan) med länk till Ingående balanser. Petrolfärgad flik.</td></tr>
+        <tr><td><b>Redovisning</b></td><td>Allt för din redovisare på ett ställe, i den ordning du använder det: den stora knappen <b>Redovisarpaket</b>, <b>SIE-fil</b> och förhandsvisning, <b>Bokföringsrapporter</b> (Månadsrapport eller Årsrapport, Momsunderlag, Verifikationslista, Huvudbok, Saldobalans och Resultaträkning (BAS)) och <b>Balansunderlag</b> (Balansräkning, Avskrivningsplan och Lånplan) med länk till Ingående balanser. Plommonfärgad flik.</td></tr>
       </table>
-      <p>Varje rapport har <span class="kbd">PDF</span>, <span class="kbd">Excel</span> och <span class="kbd">Skriv ut</span>. Varje flik börjar med en stor ruta med det viktigaste talet, och fliken har samma färg som rutan.</p>
+      <p>Rapporterna går att få som <span class="kbd">PDF</span>, <span class="kbd">Excel</span> och <span class="kbd">Skriv ut</span>; under <b>Redovisning</b> trycker du på raden. Varje flik börjar med en stor ruta med det viktigaste talet, och fliken har samma färg som rutan.</p>
       <h2>Redovisarpaket</h2>
       <p>Den stora knappen <b>Redovisarpaket</b> överst under fliken <b>Redovisning</b> samlar allt din redovisare behöver för perioden du valt: månadsrapport (eller periodrapport), kassarapport, momsunderlag (rutorna 05, 10–12, 48 och 49), verifikationslista, huvudbok, saldobalans, resultaträkning, SIE-fil, balansräkning (utkast) och en kontrollrapport. Varje rad visar om den är klar eller vad som saknas, till exempel ingående balanser eller Z-rapporter.</p>
       <p>En <b>gul rad</b> betyder att något behöver ses över eller fyllas i. Tryck på den: du får en lista med allt som är gult, och en tryckning på en punkt öppnar dokumentet så att du kan rätta det. När det är rättat blir raden grön igen. Kan eller vill du inte rätta, till exempel när en Z-rapport skiljer på grund av rabatter, bockar du i att du har tagit del av punkterna och godkänner att de skickas som de är, och trycker <b>Godkänn och ta med</b>. Då kommer raden med i mappen. En rad som ännu inte är godkänd följer inte med.</p>
@@ -605,17 +606,17 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
       <p>Under listan finns ett <b>meddelande till redovisaren</b>. Appen skriver texten själv, med det som är öppet, och du kan ändra den fritt. Den följer med i mejlet och i läsmig-filen. <b>Skriv om automatiskt</b> tar tillbaka appens text.</p>
       <p>Tre val: <b>Skapa mapp och spara</b> (en ZIP-fil med en mapp i), <b>Skicka filerna med e-post</b> eller <b>Välj papper att skriva ut</b> där du bockar för de rapporter du vill lämna på papper och ser antal sidor.</p>
       <h2>Jämför år</h2>
-      <p>Knappen <b>Jämför år</b> på startsidan, ovanför Senaste registreringar, jämför två till fyra år månad för månad eller kvartal för kvartal: försäljning, utgifter, resultat eller moms. Du ser diagram, tabell och en mening om hur det senaste året ligger mot året före.</p>
+      <p>Knappen <b>Jämför år</b> på startsidan jämför två till fyra år månad för månad eller kvartal för kvartal: försäljning, utgifter, resultat eller moms. Du ser linjer, staplar, skillnaden mot året före (grönt mer, rött mindre) och en tabell.</p>
       <h2>Kassa och bank</h2>
       <p>Försäljning, Utgifter och Månad visar kontant och kort. Tryck på <b>Mot bank</b> på Försäljning eller Utgifter och välj bankens CSV- eller camt.053-fil. Du ser vilka Z-rapporter och fakturor som finns i banken, till exempel 3 av 4. Filen sparas inte.</p>
       <h2>Momsfil till Skatteverket</h2>
       <p>Under <b>Moms</b>, och under <b>Redovisning</b>, finns <b>Momsfil till Skatteverket</b> för en månad, ett kvartal eller ett år. Appen visar rutorna 05, 10–12, 42, 48 och 49 och gör en XML-fil. Du sparar filen, loggar in hos Skatteverket, väljer <i>Lämna momsdeklaration</i> och <i>Deklarera via fil</i>, kontrollerar uppgifterna där och skriver under med e-legitimation. Appen skickar inget. Företagets organisationsnummer måste vara ifyllt.</p>
       <p>Det appen inte kan veta, som EU-handel, import och köp med omvänd skattskyldighet, kan du skriva in själv under <b>Lägg till egna uppgifter</b>, om du har siffrorna. De markeras <b>DINA</b> och kontrolleras inte av appen. De finns inte i SIE-filen, så berätta om dem för din redovisare. Säljer du varor till företag i andra EU-länder behöver du också lämna en periodisk sammanställning hos Skatteverket, och det gör inte appen.</p>
       <h2>Perioder och din redovisare</h2>
-      <p>Kontroll, Moms, Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → Företag → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
+      <p>Kontroll, Moms, Bokslut, Redovisning och Redovisarpaket delar period och kan visa en <b>månad, ett kvartal, ett halvår eller ett år</b>. Under Inställningar → företagskortet → <b>Redovisning</b> väljer du vad du brukar lämna; det blir förvalet, och du kan byta direkt på sidan. Moms redovisas per månad, kvartal eller år, inte per halvår. Skatteverket bestämmer vilken period just ditt företag har.</p>
       <p>Samma sida har din redovisares namn, e-post och mobilnummer, och din egen e-post. Då öppnar <b>Skicka till …</b> din e-postapp med mottagare, ämne, text och alla filer bifogade. Du trycker själv på skicka. Efteråt erbjuds ett färdigt sms till redovisaren: sms-appen öppnas med texten, och du trycker själv på skicka. Uppgifterna finns bara i din telefon.</p>
       <h2>Ingående balanser</h2>
-      <p>Under Inställningar → Företag lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
+      <p>Under Inställningar → företagskortet → <b>Ingående balanser</b> lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
       <p><b>Tillgångar</b> (det företaget äger):</p>
       <ul>
         <li><b>Bankkonto:</b> pengarna på företagets bankkonto den dagen. Tryck <span class="kbd">Hämta från bankfil</span> och välj bankens CSV- eller camt.053-fil, så fylls saldot i. Filen sparas inte.</li>
@@ -683,10 +684,10 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
   <p style="font-size:7.6pt;color:var(--muted);margin-top:-1mm"><span class="num">1</span>Kugghjulet uppe till höger, på alla flikar, öppnar Inställningar.</p>
   <table class="t">
     <tr><th style="width:34mm">Del</th><th>Vad den gör</th></tr>
-    <tr><td><b>Sök</b></td><td>Förstoringsglaset uppe till höger. Skriv med egna ord, t.ex. "skatt", "lösenord" eller "backup"; ovanför varje träff står var den finns.</td></tr>
-    <tr><td><b>Utseende</b></td><td>Solen eller månen uppe till höger: välj Ljust, Mörkt eller Följ telefonen.</td></tr>
+    <tr><td><b>Sök</b></td><td>Förstoringsglaset uppe till höger öppnar en sökruta. Skriv med egna ord, t.ex. "skatt", "lösenord" eller "backup"; ovanför varje träff står var den finns. Stäng med krysset.</td></tr>
+    <tr><td><b>Utseende</b></td><td>Solen eller månen uppe till höger: välj A (följ telefonen), solen (ljust) eller månen (mörkt).</td></tr>
     <tr><td><b>Korten</b></td><td>Under namnet på varje kort står vad det innehåller. Tryck på kortet för att öppna det och igen för att stänga det.</td></tr>
-    <tr><td><b>Företag</b></td><td>Företagsuppgifter (namn, företagsform, organisationsnummer, adress, räkenskapsårets startmånad, uppskattad skatt, andra namn på dokument), <b>Redovisning</b> och <b>Ingående balanser</b>.</td></tr>
+    <tr><td><b>Företagskortet</b></td><td>Det gröna kortet överst. Tryck på det så öppnas Företagsuppgifter (namn, företagsform, organisationsnummer, adress, räkenskapsårets startmånad, uppskattad skatt, andra namn på dokument), <b>Redovisning</b> och <b>Ingående balanser</b>.</td></tr>
     <tr><td><b>Försäljning</b></td><td>Kategorier med momssats (dra för ordning), vad varje rad på Z-rapporten registreras som och <b>Stängda dagar</b>: veckodagar som alltid är stängda och enstaka dagar.</td></tr>
     <tr><td><b>Utgifter och skanning</b></td><td>Kostnadstyper (lägg till egna), avrunda utgifter (hela kronor i listor och rapporter), inlärda fält och förbättrad analys online (av som standard).</td></tr>
     <tr><td><b>Påminnelser</b></td><td>Avisering före förfallodagen, och en kvällspåminnelse kl 18 när en Z-rapport saknas (samma kväll, nästa kväll eller två kvällar efter; stängda dagar hoppas över). Överst står om telefonen tillåter aviseringar från Quee. Är de blockerade trycker du på <b>Tillåt</b>: Android frågar, eller öppnar telefonens inställningar. Vill du stänga av dem trycker du på <b>Inställningar</b>; Android låter bara dig göra det där.</td></tr>
@@ -706,7 +707,7 @@ table.t th { font-weight: 500; color: var(--muted); font-size: 7.8pt; }
   <h3>Appen läste fel belopp eller datum.</h3>
   <p>Tryck i fältet och rätta, eller välj ett annat värde bland knapparna under fältet. Vid många fel: <span class="kbd">Skanna igen</span> i bättre ljus och med hela dokumentet i bild.</p>
   <h3>Leverantören blev mitt eget företags namn.</h3>
-  <p>Fyll i organisationsnummer och adress under Inställningar → Företag, och svara "Mitt företag" när appen frågar. Då lär den sig.</p>
+  <p>Fyll i organisationsnummer och adress under Inställningar → Företagsuppgifter, och svara "Mitt företag" när appen frågar. Då lär den sig.</p>
   <h3>Jag sparade samma dokument två gånger.</h3>
   <p>Appen varnar för dubbletter innan du sparar. Har det ändå hänt: öppna registreringen och ta bort den.</p>
   <h3>En Z-rapport har "Skillnad".</h3>

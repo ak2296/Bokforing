@@ -17,7 +17,6 @@ import '../../notify/reminders.dart';
 import '../history_page.dart';
 import '../lock/pin_screens.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
 import 'accounting_page.dart';
 import 'activation_page.dart';
 import 'ai_settings_page.dart';
@@ -167,12 +166,9 @@ class _SettingsPageState extends State<SettingsPage> {
           'företagsnamn, organisationsnummer, adress, bolagsform, enskild firma, aktiebolag, uppskattad skatt, skattesats i procent, preliminärskatt, F-skatt, räkenskapsår, andra företagsnamn',
           ListTile(
             leading: const Icon(AppIcons.store),
-            title: Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name),
-            subtitle: Text([
-              if (_form != null) _form!.label,
-              if (_profile.orgNumber.isNotEmpty) 'Org.nr ${_profile.orgNumber}',
-              if (_profile.address.isNotEmpty) _profile.address,
-            ].join(' · ').ifEmpty('Tryck för att ändra')),
+            title: const Text('Företagsuppgifter'),
+            subtitle: const Text('Namn, org.nr, adress, bolagsform och preliminär skatt'),
+            trailing: const Icon(AppIcons.chevronRight),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CompanyPage()));
               _load();
@@ -488,7 +484,7 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
     final hits = [...found.where((h) => h.phrases.isNotEmpty), ...found.where((h) => h.phrases.isEmpty)];
 
-    const verksamheten = ['Företag', 'Försäljning', 'Utgifter och skanning', 'Påminnelser'];
+    const verksamheten = ['Försäljning', 'Utgifter och skanning', 'Påminnelser'];
     const trygghet = ['Säkerhet', 'Data'];
     const ovrigt = ['Hjälp', 'Appen'];
     List<_Group> pick(List<String> titles) => [for (final g in groups) if (titles.contains(g.title)) g];
@@ -521,47 +517,64 @@ class _SettingsPageState extends State<SettingsPage> {
           );
 
     final home = <Widget>[
-      // The company and the activation at a glance.
-      Card(
-        margin: EdgeInsets.zero,
+      // The company and the activation at a glance; unfolds the company entries.
+      Container(
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _openGroup = 'Företag'),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(children: [
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [AppTheme.seed, Color.lerp(AppTheme.seed, Colors.black, 0.3)!]),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(AppIcons.store, color: Colors.white, size: 30),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name, style: t.titleLarge),
-                  Text(
-                    [
-                      if (_form != null) _form!.label,
-                      if (_profile.orgNumber.isNotEmpty) 'Org.nr ${_profile.orgNumber}',
-                    ].join(' · ').ifEmpty('Tryck för att fylla i'),
-                    style: t.bodyMedium,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.seed, Color.lerp(AppTheme.seed, Colors.black, 0.28)!]),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => setState(() => _openGroup = _openGroup == 'Företag' ? null : 'Företag'),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+                    child: const Icon(AppIcons.store, color: Colors.white, size: 28),
                   ),
-                  if (_license != null) ...[
-                    const SizedBox(height: 6),
-                    Text(licenseStatusText(_license!),
-                        style: t.bodyMedium?.copyWith(color: AppTheme.seed, fontWeight: FontWeight.w500)),
-                  ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name,
+                          style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+                      Text(
+                        [
+                          if (_form != null) _form!.label,
+                          if (_profile.orgNumber.isNotEmpty) 'Org.nr ${_profile.orgNumber}',
+                        ].join(' · ').ifEmpty('Tryck för att fylla i'),
+                        style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
+                      ),
+                    ]),
+                  ),
+                  Icon(_openGroup == 'Företag' ? AppIcons.collapse : AppIcons.expand, color: Colors.white),
                 ]),
-              ),
-              Icon(AppIcons.chevronRight, color: AppTheme.muted),
-            ]),
+                if (_license != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+                    child: Text(licenseStatusText(_license!), style: t.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ]),
+            ),
           ),
         ),
       ),
+      if (_openGroup == 'Företag')
+        Card(
+          margin: const EdgeInsets.only(top: 8),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [for (final g in pick(['Företag'])) for (final e in g.entries) e.child]),
+        ),
       section('Verksamheten', pick(verksamheten)),
       section('Trygghet', pick(trygghet)),
       section('Övrigt', pick(ovrigt)),
@@ -578,22 +591,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (!didPop) closeSearch();
       },
       child: Scaffold(
-        appBar: _searching
-            ? AppBar(
-                leading: IconButton(tooltip: 'Stäng sökningen', icon: const Icon(AppIcons.back), onPressed: closeSearch),
-                title: TextField(
-                  controller: _search,
-                  autofocus: true,
-                  onChanged: (_) => setState(() {}),
-                  textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(hintText: 'Vad vill du ändra?', border: InputBorder.none, filled: false),
-                ),
-                actions: [
-                  if (query.isNotEmpty)
-                    IconButton(tooltip: 'Rensa', icon: const Icon(AppIcons.close), onPressed: () => setState(_search.clear)),
-                ],
-              )
-            : AppBar(
+        appBar: AppBar(
                 title: const Text('Inställningar'),
                 actions: [
                   IconButton(
@@ -609,10 +607,31 @@ class _SettingsPageState extends State<SettingsPage> {
                           : Icons.light_mode_outlined),
                       initialValue: mode,
                       onSelected: controller.setThemeMode,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: ThemeMode.system, child: Text('Följ telefonen')),
-                        PopupMenuItem(value: ThemeMode.light, child: Text('Ljust')),
-                        PopupMenuItem(value: ThemeMode.dark, child: Text('Mörkt')),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppTheme.hairline)),
+                      color: AppTheme.surface,
+                      position: PopupMenuPosition.under,
+                      constraints: const BoxConstraints(minWidth: 60, maxWidth: 60),
+                      itemBuilder: (_) => [
+                        for (final (value, label, icon, bg, fg) in [
+                          (ThemeMode.system, 'Följ telefonen', Icons.brightness_auto, AppTheme.tint, AppTheme.seed),
+                          (ThemeMode.light, 'Ljust', Icons.light_mode, const Color(0xFFFFE6A8), AppTheme.switchSun),
+                          (ThemeMode.dark, 'Mörkt', Icons.dark_mode, const Color(0xFF26364F), AppTheme.switchMoon),
+                        ])
+                          PopupMenuItem(
+                            value: value,
+                            padding: EdgeInsets.zero,
+                            child: Center(
+                              child: Tooltip(
+                                message: label,
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(color: bg, shape: BoxShape.circle, border: value == mode ? Border.all(color: AppTheme.seed, width: 2.5) : null),
+                                  child: Icon(icon, size: 21, color: fg),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -620,27 +639,65 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                children: [
-                  if (!_searching)
-                    ...home
-                  else if (words.isEmpty)
-                    Text('Skriv med egna ord, till exempel skatt, moms, lösenord eller backup.', style: t.bodySmall)
-                  else if (hits.isEmpty)
-                    const EmptyState(
-                        icon: AppIcons.search, text: 'Inget hittades. Prova ett annat ord, till exempel skatt eller backup.')
-                  else
-                    for (final h in hits) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                        child: Text([h.group, if (h.phrases.isNotEmpty) h.phrases.join(', ')].join(' · '),
-                            style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+            : Stack(children: [
+                ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: home),
+                if (_searching) ...[
+                  Positioned.fill(child: GestureDetector(onTap: closeSearch, child: const ColoredBox(color: Colors.black45))),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    top: 12,
+                    bottom: 24,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Material(
+                        color: AppTheme.background,
+                        borderRadius: BorderRadius.circular(22),
+                        clipBehavior: Clip.antiAlias,
+                        elevation: 8,
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
+                            child: Row(children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _search,
+                                  autofocus: true,
+                                  onChanged: (_) => setState(() {}),
+                                  textInputAction: TextInputAction.search,
+                                  decoration: const InputDecoration(hintText: 'Vad vill du ändra?', prefixIcon: Icon(AppIcons.search), isDense: true),
+                                ),
+                              ),
+                              IconButton(tooltip: 'Stäng sökningen', icon: const Icon(AppIcons.close), onPressed: closeSearch),
+                            ]),
+                          ),
+                          Flexible(
+                            child: ListView(
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+                              children: [
+                                if (words.isEmpty)
+                                  Text('Skriv med egna ord, till exempel skatt, moms, lösenord eller backup.', style: t.bodySmall)
+                                else if (hits.isEmpty)
+                                  Text('Inget hittades. Prova ett annat ord, till exempel skatt eller backup.', style: t.bodySmall)
+                                else
+                                  for (final h in hits) ...[
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                                      child: Text([h.group, if (h.phrases.isNotEmpty) h.phrases.join(', ')].join(' · '),
+                                          style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+                                    ),
+                                    Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: h.child),
+                                  ],
+                              ],
+                            ),
+                          ),
+                        ]),
                       ),
-                      Card(margin: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: h.child),
-                    ],
+                    ),
+                  ),
                 ],
-              ),
+              ]),
       ),
     );
   }

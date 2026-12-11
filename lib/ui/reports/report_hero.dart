@@ -34,20 +34,23 @@ class ReportHero extends StatelessWidget {
                 onTap: c.onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(c.label, maxLines: 1, style: t.labelSmall?.copyWith(color: on.withValues(alpha: 0.85))),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(c.value, maxLines: 1, style: t.titleSmall?.merge(moneyStyle).copyWith(color: on, fontWeight: FontWeight.w600)),
-                        if (c.onTap != null) Icon(AppIcons.chevronRight, size: 16, color: on.withValues(alpha: 0.85)),
+                  // The arrow of a tappable chip sits at the right edge, clear of the figure.
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(c.label, maxLines: 1, style: t.labelSmall?.copyWith(color: on.withValues(alpha: 0.85))),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(c.value, maxLines: 1, style: t.titleSmall?.merge(moneyStyle).copyWith(color: on, fontWeight: FontWeight.w600)),
+                        ),
                       ]),
                     ),
+                    if (c.onTap != null) Icon(AppIcons.chevronRight, size: 18, color: on.withValues(alpha: 0.85)),
                   ]),
                 ),
               ),

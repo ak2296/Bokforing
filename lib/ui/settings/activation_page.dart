@@ -20,7 +20,7 @@ String licenseStatusText(LicenseState s) => switch (s.status) {
       LicenseStatus.expired => 'Koden gick ut ${s.license?.until ?? ''}',
       LicenseStatus.revoked => 'Koden är avslutad',
       LicenseStatus.mismatch =>
-        'Företagsnamn eller organisationsnummer har ändrats. Ändra tillbaka under Inställningar → Företag.',
+        'Företagsnamn eller organisationsnummer har ändrats. Ändra tillbaka under Inställningar → Företagsuppgifter.',
     };
 
 /// Asks the server whether the owner has sent the code and, when it has come,

@@ -62,6 +62,7 @@ class AppIcons {
   static const IconData filter = TablerIcons.filter;
   static const IconData expand = TablerIcons.chevron_down;
   static const IconData collapse = TablerIcons.chevron_up;
+  static const IconData more = TablerIcons.dots;
   static const IconData settings = TablerIcons.settings;
   static const IconData store = TablerIcons.building_store;
   static const IconData table = TablerIcons.table;

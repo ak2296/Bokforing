@@ -122,10 +122,10 @@ class PayMethodChoice extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: 10, bottom: 2),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(AppIcons.swap, size: 18, color: AppTheme.accounting),
+                Icon(AppIcons.swap, size: 18, color: AppTheme.accountingInk),
                 const SizedBox(width: 6),
                 Text('Dela upp betalningen',
-                    style: TextStyle(color: AppTheme.accounting, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                    style: TextStyle(color: AppTheme.accountingInk, fontWeight: FontWeight.w600, fontSize: 13.5)),
               ]),
             ),
           ),

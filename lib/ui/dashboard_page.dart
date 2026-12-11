@@ -15,9 +15,7 @@ import '../domain/money.dart';
 import '../domain/reports.dart';
 import 'app_icons.dart';
 import 'harvest.dart'; // HARVEST
-import 'history_page.dart';
 import 'incomplete_page.dart';
-import 'record_details.dart';
 import 'settings/activation_page.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
@@ -41,7 +39,7 @@ class DashboardPage extends StatelessWidget {
       deps: ym.title,
       loader: (c) async => (
         await MonthData.load(c, ym),
-        await c.repo.recentRegistrations(limit: 5),
+        await c.repo.recentRegistrations(limit: 1),
         await c.repo.documentCount(fromIso: ym.firstDay, toIso: ym.lastDay),
         await c.repo.unpaidInvoices(),
         await c.repo.licenseState(),
@@ -122,26 +120,8 @@ class DashboardPage extends StatelessWidget {
               ),
             ),
             HarvestYearReview(lastYear, folded: true), // HARVEST
-            const SizedBox(height: 18),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Senaste registreringar', style: t.titleMedium),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryPage())),
-                child: const Text('Visa alla'),
-              ),
-            ]),
             if (recent.isEmpty)
-              const EmptyState(icon: AppIcons.inbox, text: 'Börja med att skanna ditt första dokument: tryck på Skanna längst ner.')
-            else
-              Card(
-                margin: EdgeInsets.zero,
-                child: Column(children: [
-                  for (final (i, e) in recent.indexed) ...[
-                    if (i > 0) Divider(height: 1, indent: 64, color: AppTheme.hairline),
-                    _RecentRow(e),
-                  ],
-                ]),
-              ),
+              const EmptyState(icon: AppIcons.inbox, text: 'Börja med att skanna ditt första dokument: tryck på Skanna längst ner.'),
           ],
         );
       },
@@ -487,31 +467,6 @@ class _TrendPanelState extends State<_TrendPanel> {
   }
 }
 
-/// One line in the latest registrations: what it is, when, and the amount.
-class _RecentRow extends StatelessWidget {
-  final RegistrationSummary entry;
-  const _RecentRow(this.entry);
-
-  @override
-  Widget build(BuildContext context) {
-    final e = entry;
-    final title = e.title.isEmpty ? e.typeLabel : (e.kind == 'z' ? 'Z-rapport ${e.title}' : e.title);
-    return ListTile(
-      leading: IconTile(switch (e.kind) {
-        'invoice' => AppIcons.expenses,
-        'online' => AppIcons.delivery,
-        'payslip' => AppIcons.payments,
-        _ => AppIcons.register,
-      }),
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${SwedishDates.shortDay(e.date)} · ${e.typeLabel}'),
-      trailing: Text(e.amount.format(compact: true), style: moneyStyle),
-      onTap: () => openRecord(context, e.kind, e.id),
-    );
-  }
-}
-
-/// What the overview panels need beyond the month's report.
 class DashboardExtras {
   /// Average sales per weekday (Monday first) over the last 12 weeks, in kr.
   final List<double> weekdayAverages;

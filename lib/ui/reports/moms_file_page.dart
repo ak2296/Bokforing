@@ -153,7 +153,7 @@ class _MomsFilePageState extends State<MomsFilePage> {
                       border: i == 0 ? null : Border(top: BorderSide(color: AppTheme.hairline)),
                     ),
                     child: Row(children: [
-                      SizedBox(width: 36, child: Text(b.$1, style: t.titleSmall?.copyWith(color: AppTheme.accounting, fontWeight: FontWeight.w700))),
+                      SizedBox(width: 36, child: Text(b.$1, style: t.titleSmall?.copyWith(color: AppTheme.accountingInk, fontWeight: FontWeight.w700))),
                       Expanded(
                         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                           Text(b.$2, style: b.$1 == '49' ? t.titleSmall : t.bodyMedium),

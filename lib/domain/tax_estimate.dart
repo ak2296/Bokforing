@@ -50,5 +50,5 @@ class TaxEstimate {
 
   String get note => _ab
       ? 'Skatten är en uppskattning att lägga undan. Den räknas egentligen på hela årets resultat.'
-      : 'Din egen uppskattning (Inställningar → Företag). Inte en skatteberäkning.';
+      : 'Din egen uppskattning (Inställningar → Företagsuppgifter). Inte en skatteberäkning.';
 }

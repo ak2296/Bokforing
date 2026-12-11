@@ -100,10 +100,35 @@ class _ComparePageState extends State<ComparePage> {
               const SizedBox(height: 14),
               Text('SIFFRA', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
               const SizedBox(height: 6),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final m in _Metric.values)
-                  ChoiceChip(label: Text(m.label), selected: _metric == m, onSelected: (_) => setState(() => _metric = m)),
-              ]),
+              for (var row = 0; row < 2; row++) ...[
+                if (row > 0) const SizedBox(height: 8),
+                Row(children: [
+                  for (final (i, m) in _Metric.values.sublist(row * 2, row * 2 + 2).indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Material(
+                        color: _metric == m ? AppTheme.tint : Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: _metric == m ? AppTheme.seed : AppTheme.fieldBorder, width: 1.5)),
+                        child: InkWell(
+                          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          onTap: () => setState(() => _metric = m),
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(m.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: _metric == m ? AppTheme.seed : AppTheme.ink)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              ],
               const SizedBox(height: 12),
               SegmentedButton<bool>(
                 segments: const [ButtonSegment(value: false, label: Text('Månad')), ButtonSegment(value: true, label: Text('Kvartal'))],
@@ -127,6 +152,42 @@ class _ComparePageState extends State<ComparePage> {
                   ),
                 ),
               ),
+              const SizedBox(height: 10),
+              _chartCard(
+                context,
+                title: _quarters ? 'Staplar per kvartal' : 'Staplar per månad',
+                semantics: '${_metric.label}, staplar för ${years.join(', ')}',
+                painter: _BarsPainter(
+                  series: [
+                    for (final (j, r) in reports.indexed) [for (var i = 0; i < slots; i++) i * per < monthsOf(r) ? values[j][i].ore : null],
+                  ].reversed.toList(),
+                  colors: [for (final r in reports.reversed) _color(r.year)],
+                  labels: [for (var i = 0; i < slots; i++) label(i)],
+                ),
+                legend: [for (final r in reports.reversed) (_color(r.year), '${r.year}')],
+              ),
+              if (reports.length > 1) ...[
+                const SizedBox(height: 10),
+                _chartCard(
+                  context,
+                  title: 'Skillnad: ${reports[0].year} mot ${reports[1].year}',
+                  text: 'Grönt = mer än ${reports[1].year}, rött = mindre (tkr)',
+                  semantics: '${_metric.label}, skillnad ${reports[0].year} mot ${reports[1].year}',
+                  painter: _BarsPainter(
+                    series: [
+                      // Only slots both years have in full, so a half month is not shown as a drop.
+                      [
+                        for (var i = 0; i < slots; i++)
+                          (i + 1) * per <= (reports[0].year == nowYear ? _now.month - 1 : 12) ? values[0][i].ore - values[1][i].ore : null,
+                      ],
+                    ],
+                    colors: [AppTheme.seed],
+                    negative: AppTheme.danger,
+                    figures: true,
+                    labels: [for (var i = 0; i < slots; i++) label(i)],
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               Card(
                 margin: EdgeInsets.zero,
@@ -178,6 +239,34 @@ class _ComparePageState extends State<ComparePage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _chartCard(BuildContext context,
+      {required String title, String? text, required String semantics, required CustomPainter painter, List<(Color, String)> legend = const []}) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: t.titleSmall),
+          if (text != null) Text(text, style: t.bodySmall),
+          const SizedBox(height: 8),
+          SizedBox(height: 130, child: Semantics(label: semantics, child: CustomPaint(size: Size.infinite, painter: painter))),
+          if (legend.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 14, children: [
+              for (final (color, label) in legend)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 9, height: 9, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+                  const SizedBox(width: 4),
+                  Text(label, style: t.bodySmall),
+                ]),
+            ]),
+          ],
+        ]),
       ),
     );
   }
@@ -249,4 +338,55 @@ class _LinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinesPainter old) => old.values != values || old.colors != colors;
+}
+
+/// Bars per slot, one per series side by side; null is a month not reached yet.
+/// With [negative] set, bars below zero take that colour. [figures] prints each
+/// value in thousands at the end of its bar.
+class _BarsPainter extends CustomPainter {
+  final List<List<int?>> series;
+  final List<Color> colors;
+  final Color? negative;
+  final bool figures;
+  final List<String> labels;
+  _BarsPainter({required this.series, required this.colors, this.negative, this.figures = false, required this.labels});
+
+  void _text(Canvas canvas, String s, Offset centre, Color color) {
+    final tp = TextPainter(textDirection: TextDirection.ltr, text: TextSpan(text: s, style: TextStyle(fontFamily: 'Inter', fontSize: 9, color: color)))
+      ..layout();
+    tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final all = [for (final s in series) ...s.whereType<int>()];
+    final high = all.fold<int>(0, (a, v) => v > a ? v : a);
+    final low = all.fold<int>(0, (a, v) => v < a ? v : a);
+    final room = figures ? 11.0 : 0.0;
+    final span = (high - low) == 0 ? 1 : high - low;
+    final h = size.height - 14 - 2 * room;
+    final zero = room + high / span * h;
+    final slot = size.width / labels.length;
+    final bar = (slot - 5) / series.length;
+    canvas.drawLine(Offset(0, zero), Offset(size.width, zero), Paint()..color = AppTheme.fieldBorder);
+    for (var i = 0; i < labels.length; i++) {
+      // Every other month label when there is no room for all twelve.
+      if (slot >= 22 || i.isEven) _text(canvas, labels[i], Offset((i + 0.5) * slot, size.height - 5), AppTheme.muted);
+      for (var j = 0; j < series.length; j++) {
+        final v = series[j][i];
+        if (v == null) continue;
+        final color = v < 0 && negative != null ? negative! : colors[j];
+        final top = zero - v / span * h;
+        final x = i * slot + 2.5 + j * bar;
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromPoints(Offset(x, zero), Offset(x + bar - 1, top)), const Radius.circular(2)), Paint()..color = color);
+        if (figures && v != 0) {
+          final thousands = (v.abs() / 100000).round();
+          _text(canvas, '${v > 0 ? '+' : '−'}$thousands', Offset((i + 0.5) * slot, v > 0 ? top - 6 : top + 6), color);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) => old.series != series || old.colors != colors;
 }
