@@ -295,7 +295,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
 @page c8 { size: 70mm 546mm; margin: 0; } section.page:nth-of-type(9) { page: c8; }
 @page c9 { size: 70mm 422mm; margin: 0; } section.page:nth-of-type(10) { page: c9; }
 @page c10 { size: 70mm 584mm; margin: 0; } section.page:nth-of-type(11) { page: c10; }
-@page c11 { size: 70mm 1656mm; margin: 0; } section.page:nth-of-type(12) { page: c11; }
+@page c11 { size: 70mm 1667mm; margin: 0; } section.page:nth-of-type(12) { page: c11; }
 @page c12 { size: 70mm 340mm; margin: 0; } section.page:nth-of-type(13) { page: c12; }
 @page c13 { size: 70mm 538mm; margin: 0; } section.page:nth-of-type(14) { page: c13; }
 @page c14 { size: 70mm 369mm; margin: 0; } section.page:nth-of-type(15) { page: c14; }
@@ -646,7 +646,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       </ul>
       <h3>Att betala, saknade uppgifter och bankfil</h3>
       <p>Kortet <b>Att betala</b> listar obetalda fakturor med bankgiro och OCR; påminnelser kommer före och på förfallodagen. Den lila rutan listar fakturor som saknar uppgifter.</p>
-      <p><span class="kbd">Matcha betalningar från bankfil</span>: välj en CSV-fil från internetbanken. Bocka i de <b>obetalda</b> fakturor som är betalda och bekräfta; de får betalsättet Bank / kort och betaldatum från banken. En gul rad säger varför en betalning inte är förbockad. Filen sparas inte.</p>
+      <p><span class="kbd">Matcha betalningar från bankfil</span>: välj en CSV- eller camt.053-fil (XML) från internetbanken. Bocka i de <b>obetalda</b> fakturor som är betalda och bekräfta; de får betalsättet Bank / kort och betaldatum från banken. En gul rad säger varför en betalning inte är förbockad. Filen sparas inte.</p>
     </div>
   </div>
   <div class="folio"><span>Försäljning och utgifter</span><span>11</span></div>
@@ -675,7 +675,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <h2>Jämför år</h2>
       <p>Knappen <b>Jämför år</b> på startsidan, ovanför Senaste registreringar, jämför två till fyra år månad för månad eller kvartal för kvartal: försäljning, utgifter, resultat eller moms. Du ser diagram, tabell och en mening om hur det senaste året ligger mot året före.</p>
       <h2>Kassa och bank</h2>
-      <p>Försäljning, Utgifter och Månad visar kontant och kort. Tryck på <b>Mot bank</b> på Försäljning eller Utgifter och välj bankens CSV-fil. Du ser vilka Z-rapporter och fakturor som finns i banken, till exempel 3 av 4. Filen sparas inte.</p>
+      <p>Försäljning, Utgifter och Månad visar kontant och kort. Tryck på <b>Mot bank</b> på Försäljning eller Utgifter och välj bankens CSV- eller camt.053-fil. Du ser vilka Z-rapporter och fakturor som finns i banken, till exempel 3 av 4. Filen sparas inte.</p>
       <h2>Momsfil till Skatteverket</h2>
       <p>Under <b>Moms</b>, och under <b>Redovisning</b>, finns <b>Momsfil till Skatteverket</b> för en månad, ett kvartal eller ett år. Appen visar rutorna 05, 10–12, 42, 48 och 49 och gör en XML-fil. Du sparar filen, loggar in hos Skatteverket, väljer <i>Lämna momsdeklaration</i> och <i>Deklarera via fil</i>, kontrollerar uppgifterna där och skriver under med e-legitimation. Appen skickar inget. Företagets organisationsnummer måste vara ifyllt.</p>
       <p>Det appen inte kan veta, som EU-handel, import och köp med omvänd skattskyldighet, kan du skriva in själv under <b>Lägg till egna uppgifter</b>, om du har siffrorna. De markeras <b>DINA</b> och kontrolleras inte av appen. De finns inte i SIE-filen, så berätta om dem för din redovisare. Säljer du varor till företag i andra EU-länder behöver du också lämna en periodisk sammanställning hos Skatteverket, och det gör inte appen.</p>
@@ -686,7 +686,7 @@ table.t td:first-child { color: var(--green); font-size: 9.4pt; margin-bottom: 0
       <p>Under Inställningar → Företag lägger du in vad företaget äger och är skyldigt på första dagen av räkenskapsåret. Eget kapital räknas ut. Då kan appen visa <b>Balans</b> under Bokslut och göra en balansräkning (utkast), en avskrivningsplan och en lånplan. De är utkast som din redovisare avgör.</p>
       <p><b>Tillgångar</b> (det företaget äger):</p>
       <ul>
-        <li><b>Bankkonto:</b> pengarna på företagets bankkonto den dagen. Tryck <span class="kbd">Hämta från bankfil</span> och välj bankens CSV-fil, så fylls saldot i. Filen sparas inte.</li>
+        <li><b>Bankkonto:</b> pengarna på företagets bankkonto den dagen. Tryck <span class="kbd">Hämta från bankfil</span> och välj bankens CSV- eller camt.053-fil, så fylls saldot i. Filen sparas inte.</li>
         <li><b>Kassa:</b> kontanter i kassan eller kassaskåpet.</li>
         <li><b>Inventarier och utrustning:</b> saker du köpt för att använda i flera år, till exempel ugn, kaffemaskin, möbler eller dator.</li>
         <li><b>Varulager:</b> varor eller råvaror du har kvar för att sälja eller använda, värderade den dagen.</li>

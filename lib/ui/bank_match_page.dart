@@ -72,7 +72,7 @@ class _BankMatchPageState extends State<BankMatchPage> {
 
   Future<void> _pick() async {
     final c = AppScope.read(context);
-    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt', 'xml']);
     final path = picked.firstOrNull?.path;
     if (path == null || !mounted) return;
     setState(() {
@@ -143,7 +143,7 @@ class _BankMatchPageState extends State<BankMatchPage> {
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   icon: const Icon(Icons.folder_open),
-                  label: Text(shown ? 'Välj en annan bankfil' : 'Välj bankfil (CSV)'),
+                  label: Text(shown ? 'Välj en annan bankfil' : 'Välj bankfil'),
                   onPressed: _pick,
                 ),
                 if (z != null) ...[

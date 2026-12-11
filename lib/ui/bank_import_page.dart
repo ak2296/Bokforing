@@ -13,7 +13,7 @@ import 'app_icons.dart';
 import 'bank_match_page.dart';
 import 'theme.dart';
 
-/// Reads a CSV file from the internet bank and offers to mark the unpaid
+/// Reads a bank file (CSV or camt.053) and offers to mark the unpaid
 /// invoices it pays as paid. The file is read in memory and nothing from it
 /// is saved; only the invoices the user ticks are changed.
 class BankImportPage extends StatefulWidget {
@@ -32,7 +32,7 @@ class _BankImportPageState extends State<BankImportPage> {
 
   Future<void> _pick() async {
     final controller = AppScope.read(context);
-    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt', 'xml']);
     final path = picked.firstOrNull?.path;
     if (path == null || !mounted) return;
     setState(() {
@@ -112,7 +112,7 @@ class _BankImportPageState extends State<BankImportPage> {
               children: [
                 if (result == null) ...[
                   Text(
-                    'Välj en CSV-fil du har hämtat från internetbanken (kontohändelser eller kontoutdrag). Appen '
+                    'Välj en CSV- eller camt.053-fil du har hämtat från internetbanken (kontohändelser eller kontoutdrag). Appen '
                     'letar efter betalningar som är exakt lika stora som obetalda fakturor och föreslår att de markeras '
                     'som betalda. Filen sparas inte i appen.',
                     style: t.bodyMedium,

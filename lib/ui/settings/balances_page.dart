@@ -242,7 +242,7 @@ class _EntrySheetState extends State<_EntrySheet> {
   /// The bank's balance on the balance date, from the Saldo column of the bank's CSV
   /// file. The file is read and forgotten; the owner checks the figure and saves.
   Future<void> _fromFile() async {
-    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt', 'xml']);
     final path = picked.firstOrNull?.path;
     if (path == null || !mounted) return;
     String note;

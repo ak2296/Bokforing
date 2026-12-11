@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(42, '11 december 2026', 'Bankfil i camt.053', [
+    ('Bankfil:', 'förutom CSV kan du nu välja en camt.053-fil (XML), kontoutdraget som många banker har för företag. Gäller Mot bank, Matcha betalningar och Hämta från bankfil.'),
+  ]),
   ReleaseNote(41, '11 december 2026', 'Z-rapportens namn', [
     ('Z-rapport:', 'på ett lite snett foto hamnar varje namn ihop med sitt eget belopp, inte med raden under.'),
     ('Z-rapport:', 'en rad med säker kategori visas med kategorins namn (Drycka), inte med det otydligt lästa ("Dychu").'),

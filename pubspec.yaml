@@ -38,6 +38,7 @@ dependencies:
   app_settings: ^9.0.1
   flutter_email_sender: ^11.2.0
   url_launcher: ^6.3.3
+  xml: ^7.1.0
 
 dev_dependencies:
   flutter_test:

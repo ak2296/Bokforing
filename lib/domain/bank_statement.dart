@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'camt053.dart';
 import 'dates.dart';
 import 'money.dart';
 
@@ -25,7 +26,7 @@ class BankStatement {
   final List<String> warnings;
   const BankStatement(this.rows, this.warnings);
 
-  /// Reads a CSV export from an internet bank. Columns are found by their
+  /// Reads a camt.053 file (see [parseCamt053]) or a CSV export from an internet bank. Columns are found by their
   /// names, so banks that order them differently also work: a date column
   /// (Bokföringsdag, Transaktionsdag, Datum), Belopp, and optionally
   /// Beskrivning/Text, Referens and Saldo. A title line starting with `*`
@@ -34,6 +35,7 @@ class BankStatement {
   static BankStatement parse(List<int> bytes) {
     var text = _decode(bytes);
     if (text.startsWith('﻿')) text = text.substring(1);
+    if (text.trimLeft().startsWith('<')) return parseCamt053(text);
     final lines =
         text.split(RegExp(r'\r\n|\r|\n')).where((l) => l.trim().isNotEmpty && !l.startsWith('*')).toList();
     final headerAt = lines.indexWhere((l) => l.toLowerCase().contains('belopp'));
