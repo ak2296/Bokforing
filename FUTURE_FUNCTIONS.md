@@ -77,6 +77,7 @@ The owner has no company yet. Our rules for each, from Skatteverket's and Bolags
 
 ### 12. Payroll and AGI
 - Skatteverket has a file upload and an API for AGI; the API uses the same kind of agreement as the moms API.
+- The AGI file from scanned lönebesked is built (Redovisning). Benefits, absence and sick pay are not.
 - Payroll rules are large and risky. Better to read lönespecifikationer and record the cost than to calculate payroll.
 
 ### 13. Bolagsverket's digital årsredovisning

@@ -39,6 +39,7 @@ class AppIcons {
   static const IconData inbox = TablerIcons.inbox;
   static const IconData info = TablerIcons.info_circle;
   static const IconData language = TablerIcons.language;
+  static const IconData openOutside = TablerIcons.external_link;
   static const IconData lock = TablerIcons.lock;
   static const IconData mail = TablerIcons.mail;
   static const IconData cameraOff = TablerIcons.camera_off;

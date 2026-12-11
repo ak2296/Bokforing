@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_controller.dart';
 import '../../data/vat_manual_store.dart';
+import '../../domain/dates.dart';
 import '../../domain/ledger.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart';
@@ -94,7 +95,7 @@ class _MomsFilePageState extends State<MomsFilePage> {
   }
 
   Future<void> _save(VatReturn r) => _run(() async {
-        final saved = await FilePicker.saveFile(dialogTitle: 'Spara momsfil', fileName: r.fileName, bytes: r.toBytes());
+        final saved = await FilePicker.saveFile(dialogTitle: 'Spara momsfil', fileName: SwedishDates.datedFileName(r.fileName, DateTime.now()), bytes: r.toBytes());
         if (saved != null && mounted) {
           // HARVEST: was a SnackBar 'Momsfilen har sparats. Lämna in den hos Skatteverket.'
           showHarvestDone(context, HarvestDone.coins, title: 'Momsfilen är sparad', text: 'Lämna in den hos Skatteverket, under Deklarera via fil.');
@@ -103,7 +104,7 @@ class _MomsFilePageState extends State<MomsFilePage> {
 
   Future<void> _share(VatReturn r) => _run(() async {
         final dir = await getTemporaryDirectory();
-        final file = File(p.join(dir.path, r.fileName));
+        final file = File(p.join(dir.path, SwedishDates.datedFileName(r.fileName, DateTime.now())));
         await file.writeAsBytes(r.toBytes(), flush: true);
         final shared = await SharePlus.instance
             .share(ShareParams(files: [XFile(file.path, mimeType: 'application/xml')], subject: 'Momsfil ${widget.period.title}'));
@@ -207,7 +208,7 @@ class _MomsFilePageState extends State<MomsFilePage> {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              icon: const Icon(AppIcons.language, size: 18),
+              icon: const Icon(AppIcons.openOutside, size: 18),
               label: const Text('Öppna Skatteverkets sida'),
               onPressed: () => launchUrl(Uri.parse(_infoUrl), mode: LaunchMode.externalApplication),
             ),

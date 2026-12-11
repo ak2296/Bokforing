@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(45, '11 december 2026', 'Arbetsgivardeklaration', [
+    ('Ny fil:', 'under Redovisning räknar appen månadens arbetsgivaravgifter och skatt från lönebeskeden och gör filen till Skatteverket.'),
+    ('Filnamn:', 'momsfilen och arbetsgivarfilen har dagens datum i namnet.'),
+  ]),
   ReleaseNote(44, '11 december 2026', 'Redovisning, Jämför år och Inställningar', [
     ('Redovisning:', 'ny plommonfärg, mindre knapp för Redovisarpaket, och en rad per rapport. Tryck på raden för PDF, Excel eller Skriv ut.'),
     ('Jämför år:', 'nya diagram: staplar per månad och skillnaden mot året före.'),

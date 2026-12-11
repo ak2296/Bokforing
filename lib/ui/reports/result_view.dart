@@ -32,6 +32,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart';
 import '../widgets/result_charts.dart';
+import 'agi_page.dart';
 import 'moms_file_page.dart';
 import 'moms_kontroll.dart';
 import 'package_page.dart';
@@ -589,6 +590,12 @@ class _AccountingBody extends StatelessWidget {
             subtitle: VatReturn.supports(period.kind) ? 'Momsdeklarationen som fil att lämna in via e-tjänsten' : 'Välj månad, kvartal eller år för momsfilen',
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => MomsFilePage(period: period, ledger: ledger, profile: data.profile))),
+          ),
+          _ActionRow(
+            icon: AppIcons.cloudUpload,
+            title: 'Arbetsgivardeklaration',
+            subtitle: period.kind == PeriodKind.month ? 'Skatt och arbetsgivaravgifter från lönebeskeden' : 'Välj en månad',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgiPage(period: period, profile: data.profile))),
           ),
           _ActionRow(
             icon: AppIcons.search,

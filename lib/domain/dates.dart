@@ -12,6 +12,9 @@ class SwedishDates {
     'jul', 'aug', 'sep', 'okt', 'nov', 'dec',
   ];
 
+  /// A file's name with the day it was made, so the newest copy is easy to find.
+  static String datedFileName(String name, DateTime made) => name.replaceFirst(RegExp(r'(?=\.[^.]*$)'), '_${iso(made)}');
+
   static String iso(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
 
