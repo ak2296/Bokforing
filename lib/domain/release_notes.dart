@@ -14,6 +14,18 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(46, '12 december 2026', 'SKV: Skatteverket på ett ställe', [
+    ('Ny flik SKV:', 'ersätter Moms, bredvid Redovisning. Fyra knappar: Moms, Arbetsgivare, Övrigt och Betalningar.'),
+    ('Övrigt:', 'EU-försäljningen (periodisk sammanställning) som fil, och inkomstdeklarationen som SRU-filer: bilagan NE för enskild firma, INK2, INK2S och INK2R för aktiebolag. Aktiebolaget kan boka beräknad skatt på årets resultat (8910/2512). Allt är provat i Skatteverkets testtjänst, och du ser bara det som hör till din företagsform.'),
+    ('Översikt:', 'under månadens kort finns Att göra (förfallna räkningar, arbetsgivardeklaration, Z-rapporter som saknas, fakturor som saknar uppgifter) och Kommande betalningar för 30 dagar. De syns bara när något väntar.'),
+    ('Perioden:', 'ett band under flikarna för alla flikar: Månad och År på Period, och Månad, Kvartal, Halvår och År på de andra.'),
+    ('Arbetsgivare:', 'kontroller före filen, summor per anställd, månadens fil och ett arbetsgivarunderlag som PDF, Excel och utskrift.'),
+    ('Betalningar:', 'vad som ska betalas, Skatteverkets bankgiro, ditt OCR-nummer och beloppet att kopiera, och vad du har betalat, med rapport.'),
+    ('Markera som betald:', 'på moms och arbetsgivardeklaration, med datum och belopp du skriver själv. Betalningen bokförs från banken, så banksaldot och skulderna stämmer, och den finns i SIE-filen. Ta bort frågar först.'),
+    ('Bankfilen:', 'Betalningar från bank hittar betalningar till Skatteverket som är lika stora som det som ska betalas.'),
+    ('Redovisning:', 'moms- och arbetsgivarfilerna har flyttat från SIE-kortet till SKV. Redovisarpaketet får Arbetsgivarunderlag och Betalningar till Skatteverket.'),
+    ('Period:', 'raden Total försäljning är mörkare grön än Skriv ut-knappen. Sparade filer har datum i namnet.'),
+  ]),
   ReleaseNote(45, '11 december 2026', 'Arbetsgivardeklaration', [
     ('Ny fil:', 'under Redovisning räknar appen månadens arbetsgivaravgifter och skatt från lönebeskeden och gör filen till Skatteverket.'),
     ('Filnamn:', 'momsfilen och arbetsgivarfilen har dagens datum i namnet.'),

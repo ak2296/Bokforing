@@ -315,10 +315,13 @@ class HarvestReadyView extends StatelessWidget {
   final String from;
   final String to;
   final String title;
-  const HarvestReadyView(this.checks, {super.key, this.from = '', this.to = '', this.title = ''});
+
+  /// Own hints for checks that do not hold, by check text.
+  final Map<String, String> hints;
+  const HarvestReadyView(this.checks, {super.key, this.from = '', this.to = '', this.title = '', this.hints = const {}});
 
   /// What to do about a check that does not hold yet.
-  String _hint(String label) => switch (label) {
+  String _hint(String label) => hints[label] ?? switch (label) {
         'Perioden är slut' => 'Perioden slutar $to.',
         'Z-rapport för alla öppna dagar' => 'Skanna dagarna som saknas, eller markera dem som stängda. Se fliken Kontroll.',
         'Z-rapporterna stämmer med raderna' => 'Öppna rapporten under fliken Kontroll och rätta raderna.',

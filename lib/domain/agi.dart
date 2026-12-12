@@ -202,3 +202,50 @@ $person
   Uint8List toBytes({required String employer, required AgiContact contact, required Map<String, int> numbers, required DateTime created}) =>
       Uint8List.fromList(utf8.encode(toXml(employer: employer, contact: contact, numbers: numbers, created: created)));
 }
+
+/// The checks before an arbetsgivardeklaration goes in: each with whether it holds,
+/// and a hint for the ones that do not.
+class AgiChecks {
+  final List<(String, bool)> list;
+  final Map<String, String> hints;
+  const AgiChecks(this.list, this.hints);
+
+  /// [months] are the months of the period that have lönebesked; [before] is
+  /// each month's persons by personnummer (also the month before the period), to
+  /// find someone who was paid last month and not this one.
+  factory AgiChecks.of({
+    required List<AgiReturn> months,
+    required Map<String, Set<String>> before,
+    required bool periodOver,
+    required bool orgOk,
+    required AgiContact contact,
+    required DateTime today,
+  }) {
+    final noId = [for (final m in months) for (final p in m.persons) if (p.id == null) p.name];
+    final differs = [for (final m in months) for (final p in m.persons) if (p.feeDiffers) p.name];
+    final gone = <String>[];
+    for (final m in months) {
+      final end = DateTime(m.year, m.month + 1, 0);
+      if (!end.isBefore(DateTime(today.year, today.month, today.day))) continue;
+      final prev = DateTime(m.year, m.month - 1, 1);
+      final was = before['${prev.year}-${prev.month}'] ?? const <String>{};
+      final now = {for (final p in m.persons) if (p.id != null) p.id!};
+      gone.addAll(was.difference(now).map((id) => id));
+    }
+    return AgiChecks([
+      ('Perioden är slut', periodOver),
+      ('Personnummer finns för alla', noId.isEmpty),
+      ('Alla som fick lön förra månaden finns med', gone.isEmpty),
+      ('Arbetsgivaravgiften stämmer med beräkningen', differs.isEmpty),
+      ('Företagets organisationsnummer är ifyllt', orgOk),
+      ('Kontaktperson är ifylld', contact.complete),
+    ], {
+      'Perioden är slut': 'Filen lämnas efter att månaden har gått.',
+      'Personnummer finns för alla': noId.isEmpty ? '' : 'Saknas för ${noId.join(', ')}. Öppna lönebeskedet och fyll i det.',
+      'Alla som fick lön förra månaden finns med': 'Någon som fick lön förra månaden saknas. Skanna lönebeskedet, eller strunta i det om personen har slutat.',
+      'Arbetsgivaravgiften stämmer med beräkningen': differs.isEmpty ? '' : 'Pappret och Quee räknar olika för ${differs.join(', ')}. Filen följer Quees siffra.',
+      'Företagets organisationsnummer är ifyllt': 'Fyll i det under Inställningar, företagskortet.',
+      'Kontaktperson är ifylld': 'Skatteverket kräver namn, telefon och e-post. Fyll i dem under Kontaktperson.',
+    });
+  }
+}

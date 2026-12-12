@@ -14,13 +14,11 @@ import '../../domain/balances.dart';
 import '../../domain/ledger.dart';
 import '../../domain/report_period.dart';
 import '../settings/balances_page.dart';
-import 'period_picker.dart';
 import 'report_hero.dart';
 import '../../domain/dates.dart';
 import '../../domain/money.dart';
 import '../../domain/result_report.dart';
 import '../../export/cash_report.dart';
-import '../../export/moms_xml.dart';
 import '../../export/redovisar_package.dart';
 import '../../export/sie_export.dart';
 import '../../export/table_export.dart';
@@ -32,8 +30,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart';
 import '../widgets/result_charts.dart';
-import 'agi_page.dart';
-import 'moms_file_page.dart';
+import 'skv_tab.dart';
 import 'moms_kontroll.dart';
 import 'package_page.dart';
 import 'sie_preview_page.dart';
@@ -53,21 +50,22 @@ class _Period {
 }
 
 /// Which part of the period's figures a [ResultView] shows.
-enum ResultMode { resultat, balans, redovisning, moms, kontroll }
+enum ResultMode { resultat, balans, redovisning, skv, kontroll }
 
 /// The body of Bokslut (Resultat and Balans) and of Redovisning. The period is
 /// chosen on the reports page, so the three views always show the same one.
 class ResultView extends StatelessWidget {
   final ReportPeriod period;
-  final ValueChanged<ReportPeriod> onChanged;
   final ResultMode mode;
   final YearMonth ym;
-  const ResultView({super.key, required this.period, required this.onChanged, required this.mode, required this.ym});
+
+  /// Inside the SKV tab: which of its three parts to show.
+  final SkvPart skvPart;
+  const ResultView({super.key, required this.period, required this.mode, required this.ym, this.skvPart = SkvPart.moms});
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          PeriodPicker(value: period, onChanged: onChanged),
           Expanded(
             child: mode == ResultMode.kontroll
                 ? ControlTab(period: period)
@@ -78,7 +76,7 @@ class ResultView extends StatelessWidget {
                 ResultMode.resultat => _ResultBody(data: data),
                 ResultMode.balans => _BalanceBody(data: data),
                 ResultMode.redovisning => _AccountingBody(data: data, ym: ym, period: period),
-                ResultMode.moms => MomsTab(period: period, ledger: data.ledger(), profile: data.profile),
+                ResultMode.skv => SkvTab(period: period, ledger: data.ledger(), profile: data.profile, part: skvPart),
                 ResultMode.kontroll => const SizedBox.shrink(),
               },
             ),
@@ -95,11 +93,12 @@ class _Data {
   final List<Invoice> invoices;
   final List<OnlineSale> online;
   final List<Payslip> payslips;
+  final List<TaxPayment> taxPayments;
   final OpeningBalances balances;
 
   /// The company form decides the account for what the owner paid privately.
   final CompanyForm? form;
-  const _Data(this.period, this.report, this.profile, this.sales, this.invoices, this.online, this.payslips, this.balances,
+  const _Data(this.period, this.report, this.profile, this.sales, this.invoices, this.online, this.payslips, this.taxPayments, this.balances,
       {this.form});
 
   /// The balance sheet on the last day of the period: the opening balances plus
@@ -115,6 +114,7 @@ class _Data {
       invoices: await c.repo.invoicesBetween('2000-01-01', period.to),
       online: await c.repo.onlineSalesBetween(from, period.to),
       payslips: await c.repo.payslipsBetween(from, period.to),
+      taxPayments: await c.repo.taxPaymentsBetween(from, period.to),
       form: form,
     ));
     return BalanceSheet.build(balances, ledger, period.to);
@@ -130,7 +130,7 @@ class _Data {
     final report = ResultReport.build(
         title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online);
     final payslips = await c.repo.payslipsBetween(p.from, p.to);
-    return _Data(p, report, await c.repo.profile(), sales, upToEnd, online, payslips, await loadBalances(c.repo),
+    return _Data(p, report, await c.repo.profile(), sales, upToEnd, online, payslips, await c.repo.taxPaymentsBetween(p.from, p.to), await loadBalances(c.repo),
         form: await c.repo.companyForm());
   }
 
@@ -142,6 +142,7 @@ class _Data {
         invoices: invoices,
         online: online,
         payslips: payslips,
+        taxPayments: taxPayments,
         form: form,
       ));
 
@@ -179,6 +180,7 @@ Future<void> _exportSie(BuildContext context, _Data data) async {
       invoices: data.invoices,
       online: data.online,
       payslips: data.payslips,
+      taxPayments: data.taxPayments,
       form: data.form,
     );
     final bytes = SieExport.encode(text);
@@ -585,19 +587,6 @@ class _AccountingBody extends StatelessWidget {
         LedgerCard(children: [
           _ActionRow(icon: AppIcons.file, title: 'SIE-fil till redovisaren', onTap: () => _exportSie(context, data)),
           _ActionRow(
-            icon: AppIcons.cloudUpload,
-            title: 'Momsfil till Skatteverket',
-            subtitle: VatReturn.supports(period.kind) ? 'Momsdeklarationen som fil att lämna in via e-tjänsten' : 'Välj månad, kvartal eller år för momsfilen',
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => MomsFilePage(period: period, ledger: ledger, profile: data.profile))),
-          ),
-          _ActionRow(
-            icon: AppIcons.cloudUpload,
-            title: 'Arbetsgivardeklaration',
-            subtitle: period.kind == PeriodKind.month ? 'Skatt och arbetsgivaravgifter från lönebeskeden' : 'Välj en månad',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgiPage(period: period, profile: data.profile))),
-          ),
-          _ActionRow(
             icon: AppIcons.search,
             title: 'Förhandsvisa SIE',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -610,6 +599,7 @@ class _AccountingBody extends StatelessWidget {
                   invoices: data.invoices,
                   online: data.online,
                   payslips: data.payslips,
+                  taxPayments: data.taxPayments,
                   form: data.form,
                 ),
               ),

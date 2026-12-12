@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 13;
+  static const version = 14;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -64,6 +64,11 @@ class AppDatabase {
           if (oldVersion < 13) {
             final batch = db.batch();
             _v13Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 14) {
+            final batch = db.batch();
+            _v14Tables(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -200,6 +205,7 @@ class AppDatabase {
     _v11Changes(batch);
     _v12Changes(batch);
     _v13Changes(batch);
+    _v14Tables(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -269,6 +275,23 @@ class AppDatabase {
   /// v11: what a Z-report says about payments and the till (null when it does not say).
   /// v12: a payment can be split (part cash, part card): the parts as JSON, null when not split.
   /// v13: Svenska Spel's weekly Redovisning, kept with the online sales.
+  /// v14: payments to skattekontot (AGI and moms), one per kind and period.
+  static void _v14Tables(Batch batch) {
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS tax_payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        period_tag TEXT NOT NULL,
+        paid_date TEXT NOT NULL,
+        amount_ore INTEGER NOT NULL,
+        tax_ore INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'manual',
+        created_at TEXT NOT NULL,
+        UNIQUE (kind, period_tag)
+      )''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_tax_payments_date ON tax_payments(paid_date)');
+  }
+
   static void _v13Changes(Batch batch) {
     batch.execute('ALTER TABLE online_sales ADD COLUMN cash_ore INTEGER');
     batch.execute('ALTER TABLE online_sales ADD COLUMN settle_ore INTEGER');

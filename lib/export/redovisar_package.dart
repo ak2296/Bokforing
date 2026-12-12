@@ -18,6 +18,8 @@ import '../app/month_data.dart';
 import 'cash_report.dart';
 import 'monthly_pdf.dart';
 import 'pdf_footer.dart';
+import 'skv_tables.dart';
+import '../domain/agi.dart';
 import 'sie_export.dart';
 import 'table_export.dart';
 
@@ -164,12 +166,14 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final sales = month?.sales ?? await repo.dailySalesBetween(from, to);
   final online = month?.online ?? await repo.onlineSalesBetween(from, to);
   final payslips = month?.payslips ?? await repo.payslipsBetween(from, to);
+  final taxPayments = await repo.taxPaymentsBetween(from, to);
+  final payments = [for (final p in taxPayments) if (p.kind != TaxPayment.yearTax) p];
   final upToEnd = await repo.invoicesBetween('2000-01-01', to);
   final inPeriod = [for (final i in upToEnd) if (i.bookingDate.compareTo(from) >= 0 && i.bookingDate.compareTo(to) <= 0) i];
 
   final form = await repo.companyForm();
   final vouchers =
-      SieExport.vouchers(fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, payslips: payslips, form: form);
+      SieExport.vouchers(fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, payslips: payslips, taxPayments: taxPayments, form: form);
   final ledger = Ledger.of(vouchers);
   final title = period.title;
   final empty = vouchers.isEmpty;
@@ -204,6 +208,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       invoices: upToEnd,
       online: await repo.onlineSalesBetween(balances.date, to),
       payslips: await repo.payslipsBetween(balances.date, to),
+      taxPayments: await repo.taxPaymentsBetween(balances.date, to),
       form: form,
     ));
     final sheet = BalanceSheet.build(balances, bl, to);
@@ -262,6 +267,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     invoices: upToEnd,
     online: online,
     payslips: payslips,
+    taxPayments: taxPayments,
     form: form,
   );
 
@@ -335,6 +341,23 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       detail: cashDays.isEmpty ? 'Ingen försäljning med kontant och kort i perioden' : 'Kontant och kort per dag, PDF + Excel',
       table: cashReportTable(sales, title, online: online),
       problem: cashDays.isEmpty ? 'Tom' : null,
+    ),
+    PackageItem(
+      id: 'agi',
+      title: 'Arbetsgivarunderlag',
+      detail: payslips.isEmpty ? 'Inga lönebesked i perioden' : 'Lön, skatt och avgift per anställd och månad, PDF + Excel',
+      table: agiUnderlag(title, [
+        for (final (y, m) in period.months)
+          AgiReturn.fromPayslips(y, m, [for (final p in payslips) if (p.payoutDate.startsWith('$y-${m.toString().padLeft(2, '0')}')) p]),
+      ]),
+      problem: payslips.isEmpty ? 'Tom' : null,
+    ),
+    PackageItem(
+      id: 'skvbet',
+      title: 'Betalningar till Skatteverket',
+      detail: payments.isEmpty ? 'Inga betalningar markerade i perioden' : 'Moms och arbetsgivardeklaration, PDF + Excel',
+      table: taxPaymentsTable(title, payments, taxPaymentLabel),
+      problem: payments.isEmpty ? 'Tom' : null,
     ),
     ledgerItem('ver', 'Verifikationslista', voucherListTable),
     ledgerItem('huvudbok', 'Huvudbok', generalLedgerTable),

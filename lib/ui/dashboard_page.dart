@@ -15,7 +15,7 @@ import '../domain/money.dart';
 import '../domain/reports.dart';
 import 'app_icons.dart';
 import 'harvest.dart'; // HARVEST
-import 'incomplete_page.dart';
+import 'dashboard_todo.dart';
 import 'settings/activation_page.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
@@ -35,7 +35,7 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ym = YearMonth.now();
-    return Reloading<(MonthData, List<RegistrationSummary>, int, List<Invoice>, LicenseState, YearReport, YearReport, DashboardExtras, MonthData)>(
+    return Reloading<(MonthData, List<RegistrationSummary>, int, List<Invoice>, LicenseState, YearReport, YearReport, DashboardExtras, MonthData, DashboardTodo)>(
       deps: ym.title,
       loader: (c) async => (
         await MonthData.load(c, ym),
@@ -48,9 +48,10 @@ class DashboardPage extends StatelessWidget {
         await DashboardExtras.load(c),
         // Last month up to the same day, so the hero compares like with like.
         await MonthData.load(c, ym.previous, upToDay: DateTime.now().day),
+        await DashboardTodo.load(c),
       ),
       builder: (context, data) {
-        final (month, recent, count, unpaid, license, thisYear, lastYear, extras, previousToDate) = data;
+        final (month, recent, count, unpaid, license, thisYear, lastYear, extras, previousToDate, todo) = data;
         final r = month.report;
         final t = Theme.of(context).textTheme;
         // The last six months, oldest first, across the turn of the year.
@@ -76,21 +77,15 @@ class DashboardPage extends StatelessWidget {
               ),
             const _UpdateCard(),
             _RakningarPill(unpaid),
-            HarvestBillsCleared(unpaid.length), // HARVEST
             const HarvestMonthDone(), // HARVEST
             _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
             HarvestYearReview(lastYear), // HARVEST
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            TodoCard(unpaid: unpaid, todo: todo, incomplete: month.invoices.where((i) => i.isIncomplete).length, ym: ym),
+            UpcomingCard(unpaid: unpaid, todo: todo),
+            const SizedBox(height: 20),
             _TrendPanel(months: months, weekdays: extras.weekdayAverages),
             Text('Beräknad moms. Ersätter inte momsdeklarationen.', style: t.bodySmall),
-            if (month.invoices.any((i) => i.isIncomplete)) ...[
-              const SizedBox(height: 8),
-              IncompleteNotice(
-                  count: month.invoices.where((i) => i.isIncomplete).length,
-                  from: ym.firstDay,
-                  to: ym.lastDay,
-                  period: ym.title),
-            ],
             const SizedBox(height: 14),
             Material(
               color: AppTheme.surface,
@@ -347,22 +342,20 @@ class _MonthHero extends StatelessWidget {
             Expanded(child: _HeroFigure('Utgifter', r.totalExpenses, previous.totalExpenses, higherIsGood: false)),
           ]),
           const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                Expanded(child: Text('Moms (beräknad)', style: t.bodyMedium?.copyWith(color: white))),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(vat.format(), style: t.titleMedium?.merge(moneyStyle).copyWith(color: white, fontWeight: FontWeight.w600)),
-                ),
+          Divider(height: 1, color: Colors.white.withValues(alpha: 0.25)),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Moms (beräknad)', style: t.bodySmall?.copyWith(color: soft)),
+                Text('$documents dokument${vat.isNegative ? ' · tillbaka' : ''}', style: t.bodySmall?.copyWith(color: soft)),
               ]),
-              const SizedBox(height: 2),
-              Text('$documents dokument${vat.isNegative ? ' · tillbaka' : ''}', style: t.bodySmall?.copyWith(color: soft)),
-            ]),
-          ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(vat.format(), style: t.titleMedium?.merge(moneyStyle).copyWith(color: white, fontWeight: FontWeight.w600)),
+            ),
+          ]),
         ]),
       ),
     );
@@ -400,7 +393,7 @@ class _HeroFigure extends StatelessWidget {
               size: 14, color: good ? Colors.white : const Color(0xFFFFC98F)),
           const SizedBox(width: 4),
           Flexible(
-            child: Text('${formatChange(change)} mot förra mån.',
+            child: Text(formatChange(change),
                 style: t.bodySmall?.copyWith(color: good ? soft : const Color(0xFFFFC98F)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),

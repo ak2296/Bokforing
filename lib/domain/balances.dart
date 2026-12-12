@@ -166,8 +166,9 @@ class BalanceSheet {
 
   bool get balances => totalAssets == totalEquityDebts;
 
-  factory BalanceSheet.build(OpeningBalances opening, Ledger movements, String asOf) {
-    // Per account: what the owner entered plus what the verifications did.
+  /// Per balance account: what the owner entered plus what the verifications did. Debit
+  /// is positive, credit negative.
+  static Map<int, Money> accountBalances(OpeningBalances opening, Ledger movements) {
     final bal = <int, Money>{};
     for (final e in opening.entries) {
       final sign = e.kind.isAsset ? 1 : -1;
@@ -177,6 +178,11 @@ class BalanceSheet {
       if (a.number >= 3000) continue;
       bal[a.number] = (bal[a.number] ?? Money.zero) + a.balance;
     }
+    return bal;
+  }
+
+  factory BalanceSheet.build(OpeningBalances opening, Ledger movements, String asOf) {
+    final bal = accountBalances(opening, movements);
     Money sum(bool Function(int) test, {bool credit = false}) {
       final s = Money.sum([for (final e in bal.entries) if (test(e.key)) e.value]);
       return credit ? -s : s;

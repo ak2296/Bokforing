@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_controller.dart';
+import '../../data/agi_contact_store.dart';
 import '../../data/repository.dart';
 import '../../domain/agi.dart';
 import '../../domain/dates.dart';
@@ -19,10 +20,10 @@ import '../../domain/report_period.dart';
 import '../app_icons.dart';
 import '../harvest.dart'; // HARVEST
 import '../theme.dart';
+import '../widgets/tax_payment_card.dart';
 import 'report_hero.dart';
 
 const _infoUrl = 'https://skatteverket.se/foretag/arbetsgivare/lamnaarbetsgivardeklaration.4.2cf1b5cd163796a5c8bf20e.html';
-const _contactKey = 'agi_contact';
 const _numbersKey = 'agi_numbers';
 
 String _kr(int v) => Money.kr(v).format(unit: false, compact: true);
@@ -55,12 +56,7 @@ class _AgiPageState extends State<AgiPage> {
     final repo = _repo;
     final from = widget.period.fromDate;
     final slips = await repo.payslipsBetween(widget.period.from, widget.period.to);
-    final raw = await repo.setting(_contactKey);
-    var contact = const AgiContact();
-    if (raw != null && raw.isNotEmpty) {
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      contact = AgiContact(name: '${j['name'] ?? ''}', phone: '${j['phone'] ?? ''}', email: '${j['email'] ?? ''}');
-    }
+    final contact = await loadAgiContact(repo);
     if (mounted) {
       setState(() {
         _r = AgiReturn.fromPayslips(from.year, from.month, slips);
@@ -70,31 +66,9 @@ class _AgiPageState extends State<AgiPage> {
   }
 
   Future<void> _editContact() async {
-    final name = TextEditingController(text: _contact.name);
-    final phone = TextEditingController(text: _contact.phone);
-    final email = TextEditingController(text: _contact.email);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Kontaktperson'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Namn')),
-            const SizedBox(height: 8),
-            TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Telefon')),
-            const SizedBox(height: 8),
-            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-post')),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Avbryt')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Spara')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final c = AgiContact(name: name.text.trim(), phone: phone.text.trim(), email: email.text.trim());
-    await _repo.setSetting(_contactKey, jsonEncode({'name': c.name, 'phone': c.phone, 'email': c.email}));
+    final c = await showAgiContactDialog(context, _contact);
+    if (c == null || !mounted) return;
+    await saveAgiContact(_repo, c);
     if (mounted) setState(() => _contact = c);
   }
 
@@ -175,6 +149,13 @@ class _AgiPageState extends State<AgiPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                if (monthly)
+                  TaxPaymentCard(
+                    kind: TaxPayment.agi,
+                    tag: '${period.fromDate.year}-${period.fromDate.month.toString().padLeft(2, '0')}',
+                    expected: Money.kr(r.toPay),
+                    expectedTax: Money.kr(r.totalTax),
+                  ),
                 if (!monthly)
                   const _Notice('Arbetsgivardeklarationen lämnas varje månad. Välj Månad högst upp på rapportsidan.')
                 else if (r.persons.isEmpty)
@@ -261,4 +242,32 @@ class _Notice extends StatelessWidget {
           Expanded(child: Text(text, style: TextStyle(color: AppTheme.warning, fontSize: 13.5, height: 1.35))),
         ]),
       );
+}
+
+/// The contact person the file asks for. Returns the new one, or null when cancelled.
+Future<AgiContact?> showAgiContactDialog(BuildContext context, AgiContact current) async {
+  final name = TextEditingController(text: current.name);
+  final phone = TextEditingController(text: current.phone);
+  final email = TextEditingController(text: current.email);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Kontaktperson'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Namn')),
+          const SizedBox(height: 8),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Telefon')),
+          const SizedBox(height: 8),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-post')),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Avbryt')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Spara')),
+      ],
+    ),
+  );
+  if (ok != true) return null;
+  return AgiContact(name: name.text.trim(), phone: phone.text.trim(), email: email.text.trim());
 }

@@ -1,134 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../app/app_controller.dart';
 import '../../data/bank_match_store.dart';
-import '../../data/vat_manual_store.dart';
-import '../../domain/ledger.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart';
 import '../../domain/report_period.dart';
-import '../../export/moms_xml.dart';
 import '../../export/redovisar_package.dart';
-import '../../export/table_export.dart';
 import '../app_icons.dart';
-import '../export_actions.dart';
-import '../harvest.dart'; // HARVEST
 import '../theme.dart';
 import '../unpaid_page.dart';
 import '../widgets/common.dart';
-import 'moms_file_page.dart';
 import 'package_page.dart';
 import 'report_hero.dart';
-
-/// The Moms tab: moms to pay for the period (from what is registered plus the owner's own
-/// figures), per rate, the file for Skatteverket and the Momsunderlag report.
-class MomsTab extends StatefulWidget {
-  final ReportPeriod period;
-  final Ledger ledger;
-  final BusinessProfile profile;
-  const MomsTab({super.key, required this.period, required this.ledger, required this.profile});
-
-  @override
-  State<MomsTab> createState() => _MomsTabState();
-}
-
-class _MomsTabState extends State<MomsTab> {
-  Map<int, int>? _manual;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(MomsTab old) {
-    super.didUpdateWidget(old);
-    if (old.period.fileTag != widget.period.fileTag) _load();
-  }
-
-  Future<void> _load() async {
-    final m = await loadVatManual(AppScope.read(context).repo, widget.period.fileTag);
-    if (mounted) setState(() => _manual = m);
-  }
-
-  Future<void> _editManual() async {
-    final result = await Navigator.of(context).push<Map<int, int>>(MaterialPageRoute(builder: (_) => VatManualPage(initial: _manual ?? {})));
-    if (result == null || !mounted) return;
-    await saveVatManual(AppScope.read(context).repo, widget.period.fileTag, result);
-    if (mounted) setState(() => _manual = result);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final manual = _manual;
-    if (manual == null) return const Center(child: CircularProgressIndicator());
-    final period = widget.period;
-    final r = VatReturn.fromLedger(widget.ledger, period, '', manual: manual);
-    final out = r.toPay + r.input;
-    String kr(int v) => Money.kr(v).format(compact: true);
-    Widget row(String label, int v) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [Expanded(child: Text(label)), Text(kr(v), style: moneyStyle)]),
-        );
-    final table = vatBasisTable(widget.ledger, period.title);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-      children: [
-        ReportHero(
-          color: AppTheme.compare,
-          label: '${r.toPay < 0 ? 'Moms att få tillbaka' : 'Moms att betala'}, ${period.title} (beräknad)',
-          value: Money.kr(r.toPay.abs()).format(),
-          chips: [('Utgående moms', kr(out)), ('Ingående moms', kr(r.input))],
-        ),
-        const SizedBox(height: 12),
-        HarvestReadyMeter(months: period.months, from: period.from, to: period.to, title: period.title), // HARVEST
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('PER SATS', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-              row('Utgående 25 %', r.outHigh),
-              row('Utgående 12 %', r.outMid),
-              row('Utgående 6 %', r.outLow),
-              if (out - r.outHigh - r.outMid - r.outLow != 0) row('Utgående, dina egna uppgifter', out - r.outHigh - r.outMid - r.outLow),
-              row('Ingående moms', -r.input),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (VatReturn.supports(period.kind))
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppTheme.compare),
-            icon: const Icon(AppIcons.cloudUpload, size: 18),
-            label: const Text('Momsfil till Skatteverket'),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => MomsFilePage(period: period, ledger: widget.ledger, profile: widget.profile))),
-          )
-        else
-          Text('Momsfilen görs för en månad, ett kvartal eller ett år. Välj en av dem ovan.', style: t.bodySmall),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          icon: const Icon(AppIcons.edit, size: 18),
-          label: Text(manual.isEmpty ? 'Egna uppgifter (EU-handel m.m.)' : 'Egna uppgifter (${manual.length} rutor)'),
-          onPressed: _editManual,
-        ),
-        const SizedBox(height: 14),
-        Text('MOMSUNDERLAG, RUTOR 05–49', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-        const SizedBox(height: 6),
-        ExportButtons(
-          onPdf: () => exportTablePdf(context, table, widget.profile),
-          onExcel: () => exportTableCsv(context, table),
-          onPrint: () => printTable(context, table, widget.profile),
-        ),
-        const SizedBox(height: 12),
-        Text('Beräknad moms från det som är registrerat i Quee. Ersätter inte momsdeklarationen.', style: t.bodySmall),
-      ],
-    );
-  }
-}
 
 /// The Kontroll tab: everything to look at before the period is handed over, in one list.
 /// Each point opens where it is fixed.

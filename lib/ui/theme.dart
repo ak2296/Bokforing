@@ -11,6 +11,8 @@ class AppTheme {
   /// Slate blue for the Försäljning page (hero and accents): a cool third colour
   /// next to the green of the overview and the pumpkin of the costs. Mid
   /// saturation like the green, so white text keeps its contrast in both themes.
+  /// A deeper green, to set a band apart from buttons in [seed].
+  static Color get seedDeep => dark ? const Color(0xFF1F7A5B) : const Color(0xFF064B36);
   static Color get sales => dark ? const Color(0xFF4A6FA8) : const Color(0xFF3A5A8C);
 
   /// The Utseende switch: track, idle icon, sun, moon and the dark knob.

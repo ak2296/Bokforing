@@ -25,6 +25,7 @@ part 'repository/sales_store.dart';
 part 'repository/invoice_store.dart';
 part 'repository/online_store.dart';
 part 'repository/payslip_store.dart';
+part 'repository/tax_payment_store.dart';
 part 'repository/overview_store.dart';
 
 String _now() => DateTime.now().toIso8601String();
@@ -197,6 +198,7 @@ class Repository extends _RepositoryBase
         _ScanStore,
         _SalesStore,
         _PayslipStore,
+        _TaxPaymentStore,
         _InvoiceStore,
         _OnlineStore,
         _OverviewStore {

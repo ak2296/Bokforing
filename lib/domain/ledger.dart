@@ -63,8 +63,8 @@ class Ledger {
   /// Sales (3xxx) as a positive amount.
   List<LedgerAccount> get incomeAccounts => [for (final a in accounts) if (a.number >= 3000 && a.number < 4000) a];
 
-  /// Costs (4xxx to 7xxx) as a positive amount.
-  List<LedgerAccount> get costAccounts => [for (final a in accounts) if (a.number >= 4000 && a.number < 8000) a];
+  /// Costs (4xxx to 8xxx: also interest and tax) as a positive amount.
+  List<LedgerAccount> get costAccounts => [for (final a in accounts) if (a.number >= 4000 && a.number < 9000) a];
 
   Money get income => -Money.sum(incomeAccounts.map((a) => a.balance));
   Money get costs => Money.sum(costAccounts.map((a) => a.balance));

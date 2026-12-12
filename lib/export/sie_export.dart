@@ -23,6 +23,9 @@ class SieExport {
   static const rounding = 3740;
   static const personalTax = 2710;
   static const socialFeesDebt = 2731;
+  static const vatSettlement = 2650;
+  static const taxCost = 8910;
+  static const taxDebt = 2512;
 
   static const _accountNames = {
     1510: 'Kundfordringar',
@@ -31,6 +34,9 @@ class SieExport {
     1930: 'Företagskonto',
     2710: 'Personalskatt',
     2731: 'Avräkning lagstadgade sociala avgifter',
+    2650: 'Redovisningskonto för moms',
+    8910: 'Skatt som belastar årets resultat',
+    2512: 'Beräknad skatt på årets resultat',
     7010: 'Löner',
     7510: 'Lagstadgade sociala avgifter',
     2018: 'Egen insättning',
@@ -71,6 +77,7 @@ class SieExport {
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
     List<Payslip> payslips = const [],
+    List<TaxPayment> taxPayments = const [],
     CompanyForm? form,
   }) {
     bool inPeriod(String? d) => d != null && d.compareTo(fromIso) >= 0 && d.compareTo(toIso) <= 0;
@@ -172,6 +179,29 @@ class SieExport {
         ..add(bank, -(p.gross - p.tax)));
     }
 
+    // What was paid to skattekontot, from the bank, on the day it was paid. The
+    // moms stays on its own accounts; the payment goes against 2650, so the
+    // debt shrinks by what was paid. For AGI the withheld tax and the fee are
+    // paid off. A refund (negative amount) runs the other way.
+    for (final t in taxPayments.where((t) => inPeriod(t.paidDate))) {
+      if (t.kind == TaxPayment.yearTax) {
+        // Not a payment: the estimated tax of the year, booked as a cost and a debt.
+        vers.add(_Ver('F', t.paidDate, 'Beräknad skatt på årets resultat ${t.tag}')
+          ..add(taxCost, t.amount)
+          ..add(taxDebt, -t.amount));
+        continue;
+      }
+      final v = _Ver('E', t.paidDate, t.kind == TaxPayment.agi ? 'Betalning arbetsgivardeklaration ${t.tag}' : 'Betalning moms ${t.tag}');
+      if (t.kind == TaxPayment.agi) {
+        v.add(personalTax, t.tax);
+        v.add(socialFeesDebt, t.amount - t.tax);
+      } else {
+        v.add(vatSettlement, t.amount);
+      }
+      v.add(bank, -t.amount);
+      vers.add(v);
+    }
+
     vers.sort((a, b) => a.date.compareTo(b.date));
     final numbers = <String, int>{};
     return [
@@ -198,11 +228,12 @@ class SieExport {
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
     List<Payslip> payslips = const [],
+    List<TaxPayment> taxPayments = const [],
     DateTime? generated,
     CompanyForm? form,
   }) {
     final vouchers = SieExport.vouchers(
-        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, payslips: payslips, form: form);
+        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, payslips: payslips, taxPayments: taxPayments, form: form);
     final names = <int, String>{};
     for (final v in vouchers) {
       for (final r in v.rows) {

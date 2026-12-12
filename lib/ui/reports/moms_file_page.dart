@@ -20,6 +20,7 @@ import '../app_icons.dart';
 import '../harvest.dart'; // HARVEST
 import '../settings/settings_page.dart';
 import '../theme.dart';
+import '../widgets/tax_payment_card.dart';
 import 'report_hero.dart';
 
 const _infoUrl = 'https://skatteverket.se/foretag/moms/deklareramoms/lamnamomsdeklarationviafilietjansten.4.2fb39afe18dabf1e4d223cc.html';
@@ -133,6 +134,10 @@ class _MomsFilePageState extends State<MomsFilePage> {
             value: period.title,
             chips: [('Org.nr', org ?? 'saknas'), ('Period', r?.period ?? '–')],
           ),
+          if (supported) ...[
+            const SizedBox(height: 10),
+            TaxPaymentCard(kind: TaxPayment.moms, tag: period.fileTag, expected: Money.kr(r?.toPay ?? 0)),
+          ],
           if (!supported) ...[
             const SizedBox(height: 10),
             const _Notice('Momsdeklarationen lämnas per månad, kvartal eller år. Välj en av dem högst upp på rapportsidan.'),

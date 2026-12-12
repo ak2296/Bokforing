@@ -7,7 +7,10 @@ import '../app_icons.dart';
 class PeriodPicker extends StatelessWidget {
   final ReportPeriod value;
   final ValueChanged<ReportPeriod> onChanged;
-  const PeriodPicker({super.key, required this.value, required this.onChanged});
+
+  /// Which kinds the ribbon offers; Period offers only month and year.
+  final List<PeriodKind> kinds;
+  const PeriodPicker({super.key, required this.value, required this.onChanged, this.kinds = PeriodKind.values});
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +22,8 @@ class PeriodPicker extends StatelessWidget {
           expandedInsets: EdgeInsets.zero,
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: [for (final k in PeriodKind.values) ButtonSegment(value: k, label: Text(k.label))],
-          selected: {value.kind},
+          segments: [for (final k in kinds) ButtonSegment(value: k, label: Text(k.label))],
+          selected: {kinds.contains(value.kind) ? value.kind : kinds.first},
           onSelectionChanged: (s) => onChanged(value.inKind(s.first)),
         ),
       ),

@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+
+import '../app/app_controller.dart';
+import '../app/month_data.dart';
+import '../domain/agi.dart';
+import '../domain/closed_days.dart';
+import '../domain/dates.dart';
+import '../domain/models.dart';
+import '../domain/money.dart';
+import '../domain/report_period.dart';
+import 'app_icons.dart';
+import 'incomplete_page.dart';
+import 'reports/agi_page.dart';
+import 'reports/moms_kontroll.dart';
+import 'theme.dart';
+import 'unpaid_page.dart';
+
+/// A month's arbetsgivardeklaration that is not marked as paid.
+class AgiDue {
+  final DateTime month;
+  final AgiReturn agi;
+  const AgiDue(this.month, this.agi);
+  DateTime get due => agi.dueDate;
+}
+
+/// What the overview needs besides the month's figures: the arbetsgivardeklaration still
+/// to pay and the days without a Z-report.
+class DashboardTodo {
+  final List<AgiDue> agi;
+  final List<String> missingZ;
+  const DashboardTodo(this.agi, this.missingZ);
+
+  static Future<DashboardTodo> load(AppController c, {DateTime? now}) async {
+    final today = now ?? DateTime.now();
+    final paid = await c.repo.taxPaymentsOf(TaxPayment.agi);
+    final agi = <AgiDue>[];
+    for (final back in [1, 0]) {
+      final m = DateTime(today.year, today.month - back, 1);
+      final tag = '${m.year}-${m.month.toString().padLeft(2, '0')}';
+      if (paid.containsKey(tag)) continue;
+      final slips = await c.repo.payslipsBetween(SwedishDates.iso(m), SwedishDates.iso(DateTime(m.year, m.month + 1, 0)));
+      if (slips.isEmpty) continue;
+      final r = AgiReturn.fromPayslips(m.year, m.month, slips);
+      if (r.toPay > 0) agi.add(AgiDue(m, r));
+    }
+    final key = SwedishDates.monthKey(today.year, today.month);
+    final sales = await c.repo.dailySalesBetween('$key-01', '$key-31');
+    final cover = ZCoverage.of(year: today.year, month: today.month, today: today, scannedDates: {for (final s in sales) s.businessDate}, closed: await c.repo.closedDays());
+    return DashboardTodo(agi, cover.missing);
+  }
+}
+
+String _kr(int v) => Money.kr(v).format(compact: true);
+
+class _Item {
+  final int rank;
+  final IconData icon;
+  final Color tone;
+  final Color tint;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+  const _Item(this.rank, this.icon, this.tone, this.tint, this.title, this.sub, this.onTap);
+}
+
+/// "Att göra": what needs the owner now, most urgent first. A green line when nothing does.
+class TodoCard extends StatelessWidget {
+  final List<Invoice> unpaid;
+  final DashboardTodo todo;
+  final int incomplete;
+  final YearMonth ym;
+  const TodoCard({super.key, required this.unpaid, required this.todo, required this.incomplete, required this.ym});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final today = DateTime.now();
+    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    final late = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 1) < 0) i];
+    final soon = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 99) >= 0 && (daysUntil(i.dueDate) ?? 99) <= 3) i];
+    final items = <_Item>[
+      if (late.isNotEmpty)
+        _Item(0, AppIcons.warning, AppTheme.danger, AppTheme.dangerTint, '${late.length} ${late.length == 1 ? 'räkning har' : 'räkningar har'} förfallit',
+            'Tillsammans ${_kr(late.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
+      for (final a in todo.agi)
+        if (a.due.isBefore(DateTime(today.year, today.month, today.day)) || a.due.difference(today).inDays <= 7)
+          _Item(
+              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
+              AppIcons.people,
+              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
+              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
+              'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}',
+              'Senast ${SwedishDates.mediumDay(SwedishDates.iso(a.due))} · ${_kr(a.agi.toPay)}',
+              () => open(_agiLoader(a.month))),
+      if (soon.isNotEmpty)
+        _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
+            'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
+      if (todo.missingZ.isNotEmpty)
+        _Item(2, AppIcons.scan, AppTheme.warning, AppTheme.warningTint, '${todo.missingZ.length} ${todo.missingZ.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport',
+            'Äldst: ${SwedishDates.shortDay(todo.missingZ.first)}', () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p))))),
+      if (incomplete > 0)
+        _Item(2, AppIcons.edit, AppTheme.fix, AppTheme.fixTint, '$incomplete ${incomplete == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter', 'Tryck för att fylla i det som saknas',
+            () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title))),
+    ]..sort((a, b) => a.rank.compareTo(b.rank));
+
+    // Nothing to do: the card is not shown, like the bills pill.
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+          child: Row(children: [
+            Expanded(child: Text('Att göra', style: t.titleSmall)),
+            Text('${items.length}', style: t.labelLarge?.copyWith(color: AppTheme.muted)),
+          ]),
+        ),
+        for (final i in items.take(4))
+          InkWell(
+            onTap: i.onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(children: [
+                Container(width: 34, height: 34, decoration: BoxDecoration(color: i.tint, borderRadius: BorderRadius.circular(11)), child: Icon(i.icon, size: 18, color: i.tone)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(i.title, style: t.titleSmall),
+                    Text(i.sub, style: t.bodySmall),
+                  ]),
+                ),
+                Icon(AppIcons.chevronRight, size: 18, color: AppTheme.muted),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 6),
+      ]),
+    );
+  }
+}
+
+/// Opens a page for a month with the period that month is in.
+class _PeriodLoader extends StatelessWidget {
+  final DateTime month;
+  final Widget Function(ReportPeriod period, BusinessProfile profile) builder;
+  const _PeriodLoader({required this.month, required this.builder});
+
+  Future<(int, BusinessProfile)> _load(AppController c) async => (await c.repo.fiscalStartMonth(), await c.repo.profile());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(int, BusinessProfile)>(
+        future: _load(AppScope.read(context)),
+        builder: (context, s) => s.data == null
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : builder(ReportPeriod.containing(PeriodKind.month, month, s.data!.$1), s.data!.$2),
+      );
+}
+
+Widget _agiLoader(DateTime month) => _PeriodLoader(month: month, builder: (p, profile) => AgiPage(period: p, profile: profile));
+
+/// "Kommande betalningar": bills and arbetsgivardeklaration due in the next 30 days
+/// (and anything late), soonest first, with the total.
+class UpcomingCard extends StatelessWidget {
+  final List<Invoice> unpaid;
+  final DashboardTodo todo;
+  const UpcomingCard({super.key, required this.unpaid, required this.todo});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final today = DateTime.now();
+    final day0 = DateTime(today.year, today.month, today.day);
+    final rows = <(DateTime, String, String, int, VoidCallback)>[];
+    for (final i in unpaid) {
+      final d = i.dueDate == null ? null : SwedishDates.parseIso(i.dueDate!);
+      if (d == null || d.difference(day0).inDays > 30) continue;
+      rows.add((d, i.supplier.isEmpty ? 'Faktura' : i.supplier, 'Faktura', i.total.ore ~/ 100, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))));
+    }
+    for (final a in todo.agi) {
+      if (a.due.difference(day0).inDays > 30) continue;
+      rows.add((a.due, 'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}', 'Skattekontot', a.agi.toPay, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _agiLoader(a.month)))));
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    rows.sort((a, b) => a.$1.compareTo(b.$1));
+    final total = rows.fold(0, (s, r) => s + r.$4);
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+          child: Row(children: [
+            Expanded(child: Text('Kommande betalningar', style: t.titleSmall)),
+            Text(_kr(total), style: t.titleSmall?.merge(moneyStyle)),
+          ]),
+        ),
+        for (final r in rows.take(5))
+          InkWell(
+            onTap: r.$5,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              child: Row(children: [
+                SizedBox(
+                  width: 46,
+                  child: Column(children: [
+                    Text('${r.$1.day}', style: t.titleMedium?.copyWith(color: r.$1.isBefore(day0) ? AppTheme.danger : null)),
+                    Text(SwedishDates.shortMonths[r.$1.month - 1], style: t.bodySmall?.copyWith(color: r.$1.isBefore(day0) ? AppTheme.danger : AppTheme.muted)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                    Text(r.$1.isBefore(day0) ? 'Förfallen · ${r.$3}' : r.$3, style: t.bodySmall?.copyWith(color: r.$1.isBefore(day0) ? AppTheme.danger : null)),
+                  ]),
+                ),
+                Text(_kr(r.$4), style: t.titleSmall?.merge(moneyStyle)),
+              ]),
+            ),
+          ),
+        if (rows.length > 5) Padding(padding: const EdgeInsets.fromLTRB(14, 2, 14, 8), child: Text('+ ${rows.length - 5} till', style: t.bodySmall)),
+        const SizedBox(height: 4),
+      ]),
+    );
+  }
+}

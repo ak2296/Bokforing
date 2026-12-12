@@ -22,8 +22,10 @@ import '../widgets/report_charts.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart' show HeroStat;
 import 'report_hero.dart';
+import 'period_picker.dart';
 import 'result_card.dart';
 import 'result_view.dart';
+import 'skv_tab.dart';
 import '../widgets/blur_overlay.dart';
 
 class ReportsPage extends StatefulWidget {
@@ -36,21 +38,31 @@ class ReportsPage extends StatefulWidget {
 class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStateMixin {
   // Kontroll, Period (Månad | År), Moms, Bokslut, Redovisning. Jämför är en knapp på startsidan.
   late final TabController _tabs = TabController(length: 5, vsync: this)..addListener(_changed);
-  YearMonth _ym = YearMonth.now();
-  int _year = DateTime.now().year;
-
-  /// One period for Resultat, Balans and Redovisning, so they always agree.
+  /// One period for every tab, so they always agree. Period shows only months and years.
   ReportPeriod? _period;
+
+  /// The month the period starts in, for the redovisarpaket.
+  YearMonth get _ym {
+    final d = _period?.anchor ?? _period?.fromDate ?? DateTime.now();
+    return YearMonth(d.year, d.month);
+  }
 
   /// Inside Bokslut: 0 Resultat, 1 Balans.
   int _resBal = 0;
 
-  /// Inside Period: 0 Månad, 1 År.
-  int _monthYear = 0;
+  /// Inside SKV: 0 Moms, 1 Arbetsgivare, 2 Övrigt (EU-försäljning), 3 Betalningar.
+  int _skv = 0;
+
   bool _started = false;
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Period has only Månad and År.
+    final p = _period;
+    if (_tabs.index == 1 && p != null && p.kind != PeriodKind.month && p.kind != PeriodKind.year) {
+      _period = p.inKind(PeriodKind.month);
+    }
+    setState(() {});
   }
 
   @override
@@ -100,26 +112,22 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
         ]),
       );
 
-  Widget _periodView() => Column(children: [
-        _switchRow([('Månad', AppTheme.seed), ('År', AppTheme.sales)], _monthYear, (i) => setState(() => _monthYear = i)),
-        Expanded(
-          child: _monthYear == 0
-              ? _MonthView(ym: _ym, onChanged: (v) => setState(() => _ym = v))
-              : _YearView(
-                  year: _year,
-                  onYear: (y) => setState(() => _year = y),
-                  onMonth: (m) => setState(() {
-                    _ym = YearMonth(_year, m);
-                    _monthYear = 0;
-                  }),
-                ),
-        ),
-      ]);
+  Widget _periodView() {
+    final period = _period;
+    if (period == null) return const Center(child: CircularProgressIndicator());
+    if (period.kind == PeriodKind.year) {
+      return _YearView(
+        year: period.fromDate.year,
+        onMonth: (m) => setState(() => _period = ReportPeriod.containing(PeriodKind.month, DateTime(period.fromDate.year, m, 1), period.startMonth)),
+      );
+    }
+    return _MonthView(ym: YearMonth(period.fromDate.year, period.fromDate.month));
+  }
 
   Widget _periodTab(ResultMode mode) {
     final period = _period;
     if (period == null) return const Center(child: CircularProgressIndicator());
-    return ResultView(period: period, onChanged: (v) => setState(() => _period = v), mode: mode, ym: _ym);
+    return ResultView(period: period, mode: mode, ym: _ym);
   }
 
   Widget _resBalView() {
@@ -130,9 +138,26 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
       Expanded(
         child: ResultView(
           period: period,
-          onChanged: (v) => setState(() => _period = v),
           mode: _resBal == 0 ? ResultMode.resultat : ResultMode.balans,
           ym: _ym,
+        ),
+      ),
+    ]);
+  }
+
+  Widget _skvView() {
+    final period = _period;
+    if (period == null) return const Center(child: CircularProgressIndicator());
+    return Column(children: [
+      // Two and two, like the figures on Jämför år.
+      _switchRow([('Moms', AppTheme.compare), ('Arbetsgivare', AppTheme.compare)], _skv < 2 ? _skv : -1, (i) => setState(() => _skv = i)),
+      _switchRow([('Övrigt', AppTheme.compare), ('Betalningar', AppTheme.compare)], _skv >= 2 ? _skv - 2 : -1, (i) => setState(() => _skv = i + 2)),
+      Expanded(
+        child: ResultView(
+          period: period,
+          mode: ResultMode.skv,
+          ym: _ym,
+          skvPart: SkvPart.values[_skv],
         ),
       ),
     ]);
@@ -143,7 +168,6 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     if (period == null) return const Center(child: CircularProgressIndicator());
     return ResultView(
       period: period,
-      onChanged: (v) => setState(() => _period = v),
       mode: ResultMode.redovisning,
       ym: _ym,
     );
@@ -156,6 +180,12 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: _ReportTabBar(controller: _tabs),
           ),
+          if (_period != null)
+            PeriodPicker(
+              value: _period!,
+              onChanged: (v) => setState(() => _period = v),
+              kinds: _tabs.index == 1 ? const [PeriodKind.month, PeriodKind.year] : PeriodKind.values,
+            ),
           Expanded(
             // The pages swipe, so these tabs change by tap only.
             child: TabBarView(
@@ -164,8 +194,8 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
               children: [
                 _periodTab(ResultMode.kontroll),
                 _periodView(),
-                _periodTab(ResultMode.moms),
                 _resBalView(),
+                _skvView(),
                 _accountingView(),
               ],
             ),
@@ -186,8 +216,8 @@ class _ReportTabBar extends StatelessWidget {
     final tabs = <(String, Color, int)>[
       ('Kontroll', AppTheme.warning, 12),
       ('Period', AppTheme.seed, 10),
-      ('Moms', AppTheme.compare, 9),
       ('Bokslut', AppTheme.pumpkin, 11),
+      ('SKV', AppTheme.compare, 8),
       ('Redovisning', AppTheme.accounting, 16),
     ];
     return Container(
@@ -240,13 +270,11 @@ class _ReportTabBar extends StatelessWidget {
 
 class _MonthView extends StatelessWidget {
   final YearMonth ym;
-  final ValueChanged<YearMonth> onChanged;
-  const _MonthView({required this.ym, required this.onChanged});
+  const _MonthView({required this.ym});
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          MonthSwitcher(value: ym, onChanged: onChanged),
           Expanded(
             child: Reloading<(MonthData, BankMatchFlags)>(
               deps: ym.title,
@@ -441,7 +469,7 @@ class MonthlyTable extends StatelessWidget {
                       trailing: AppIcons.chevronRight,
                     ),
                   ),
-                _band('Total försäljning', r.totalAllSales, background: AppTheme.seed, color: Colors.white, strong: true),
+                _band('Total försäljning', r.totalAllSales, background: AppTheme.seedDeep, color: Colors.white, strong: true),
               ],
             ),
           ),
@@ -599,23 +627,12 @@ class _YearCharts extends StatelessWidget {
 
 class _YearView extends StatelessWidget {
   final int year;
-  final ValueChanged<int> onYear;
   final ValueChanged<int> onMonth;
-  const _YearView({required this.year, required this.onYear, required this.onMonth});
+  const _YearView({required this.year, required this.onMonth});
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                  tooltip: 'Föregående år', icon: const Icon(AppIcons.chevronLeft), onPressed: () => onYear(year - 1)),
-              Text('$year', style: Theme.of(context).textTheme.titleMedium),
-              IconButton(
-                  tooltip: 'Nästa år', icon: const Icon(AppIcons.chevronRight), onPressed: () => onYear(year + 1)),
-            ],
-          ),
           Expanded(
             child: Reloading<(YearReport, BusinessProfile)>(
               deps: year,
