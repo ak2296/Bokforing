@@ -451,6 +451,34 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     }
   }
 
+  /// A soft first photo gets up to two more right after it, and the sharpest whole photo
+  /// is kept; the others are deleted. Not with the flash on Auto or På, which would fire
+  /// each time. Any fault keeps the first photo.
+  Future<XFile> _sharpestOf(CameraController c, XFile first) async {
+    if (_flash == FlashMode.auto || _flash == FlashMode.always) return first;
+    try {
+      final shots = [first];
+      final scores = [await compute(jpegSharpness, await first.readAsBytes())];
+      while (needsMoreFrames(scores.reduce((a, b) => a > b ? a : b)) && shots.length < 3 && mounted) {
+        final next = await c.takePicture();
+        shots.add(next);
+        scores.add(await compute(jpegSharpness, await next.readAsBytes()));
+      }
+      final best = pickSharpest(scores);
+      for (var i = 0; i < shots.length; i++) {
+        if (i == best) continue;
+        try {
+          await File(shots[i].path).delete();
+        } on FileSystemException {
+          // Camera temp file; the cache is cleaned at start anyway.
+        }
+      }
+      return shots[best];
+    } catch (_) {
+      return first;
+    }
+  }
+
   Future<void> _capture() async {
     final c = _controller;
     if (c == null || _busy || !c.value.isInitialized) return;
@@ -459,7 +487,8 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     try {
       final seen = _growFrame(_quad);
       await _stopStream();
-      final file = await c.takePicture();
+      var file = await c.takePicture();
+      file = await _sharpestOf(c, file);
       if (!mounted) return;
       // The user places the corners on the photo itself; only the paper
       // inside them is read.

@@ -7,6 +7,7 @@ import '../app/settings_keys.dart';
 import '../domain/category_templates.dart';
 import '../domain/models.dart';
 import '../domain/vat.dart';
+import 'theme.dart';
 import 'settings/backup_page.dart';
 import 'settings/category_editor.dart';
 
@@ -25,6 +26,8 @@ class _SetupWizardState extends State<SetupWizard> {
   final _name = TextEditingController();
   final _org = TextEditingController();
   final _address = TextEditingController();
+  final _postCode = TextEditingController();
+  final _city = TextEditingController();
   CompanyForm? _form;
   final List<CategoryDraft> _drafts = [];
   List<VatRate> _rates = VatRuleSet.current.rates;
@@ -34,6 +37,7 @@ class _SetupWizardState extends State<SetupWizard> {
   final List<_ZRuleDraft> _zRules = [];
 
   static const _stepCount = 6;
+  static const _stepLabels = ['Välkommen', 'Företag', 'Kategorier', 'Moms', 'Z-rapport', 'Klart'];
 
   bool get _canContinue => switch (_step) {
         1 => _name.text.trim().isNotEmpty && _form != null,
@@ -68,22 +72,31 @@ class _SetupWizardState extends State<SetupWizard> {
 
   Future<void> _finish() async {
     setState(() => _saving = true);
-    final repo = AppScope.read(context).repo;
-    for (final r in _addedRates) {
-      await repo.addVatRate(r);
+    try {
+      final repo = AppScope.read(context).repo;
+      for (final r in _addedRates) {
+        await repo.addVatRate(r);
+      }
+      await repo.saveProfile(BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
+      await repo.setCompanyForm(_form!);
+      await repo.saveCategories([for (var i = 0; i < _drafts.length; i++) _drafts[i].toCategory(i)]);
+      // Categories now have ids; they are saved in the same order as drafts.
+      final saved = await repo.categories();
+      for (final r in _zRules) {
+        if (r.label.text.trim().isEmpty) continue;
+        final idx = r.target == null ? -1 : _drafts.indexOf(r.target!);
+        await repo.setZLabelRule(r.label.text, idx < 0 || idx >= saved.length ? null : saved[idx].id);
+      }
+      await repo.setBoolSetting(SettingsKeys.tourPending, true);
+      await repo.setBoolSetting(SettingsKeys.setupDone, true);
+    } catch (e) {
+      // Stay on the last step with the button alive, so nothing typed is lost.
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Det gick inte att spara ($e). Tryck på knappen igen.')));
+      }
+      return;
     }
-    await repo.saveProfile(BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text));
-    await repo.setCompanyForm(_form!);
-    await repo.saveCategories([for (var i = 0; i < _drafts.length; i++) _drafts[i].toCategory(i)]);
-    // Categories now have ids; they are saved in the same order as drafts.
-    final saved = await repo.categories();
-    for (final r in _zRules) {
-      if (r.label.text.trim().isEmpty) continue;
-      final idx = r.target == null ? -1 : _drafts.indexOf(r.target!);
-      await repo.setZLabelRule(r.label.text, idx < 0 || idx >= saved.length ? null : saved[idx].id);
-    }
-    await repo.setBoolSetting(SettingsKeys.tourPending, true);
-    await repo.setBoolSetting(SettingsKeys.setupDone, true);
     widget.onDone();
   }
 
@@ -193,13 +206,23 @@ class _SetupWizardState extends State<SetupWizard> {
             TextField(
               controller: _org,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Organisationsnummer (valfritt)'),
+              decoration: const InputDecoration(labelText: 'Organisationsnummer'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _address,
-              decoration: const InputDecoration(labelText: 'Gatuadress (valfritt)', hintText: 'Storgatan 1'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Gatuadress', hintText: 'Storgatan 1'),
             ),
+            const SizedBox(height: 12),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 120,
+                child: TextField(controller: _postCode, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Postnummer', hintText: '123 45')),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
+            ]),
             const SizedBox(height: 8),
             Text('Med organisationsnummer och adress känner appen igen ditt företag på dokumenten.', style: t.bodySmall),
           ],
@@ -297,9 +320,16 @@ class _SetupWizardState extends State<SetupWizard> {
     };
 
     final last = _step == _stepCount - 1;
-    return Scaffold(
+    // The back button goes one step back; on the first step it leaves the app. Nothing is
+    // stored before the last step, so a step back must never close the whole setup.
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving && _step > 0) setState(() => _step--);
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: Text('Kom igång (${_step + 1} av $_stepCount)'),
+        title: const Text('Kom igång'),
         leading: _step > 0
             ? IconButton(
                 tooltip: 'Tillbaka',
@@ -310,7 +340,7 @@ class _SetupWizardState extends State<SetupWizard> {
       body: SafeArea(
         child: Column(
           children: [
-            LinearProgressIndicator(value: (_step + 1) / _stepCount),
+            _StepBar(step: _step, labels: _stepLabels, onTap: _saving ? null : (i) => setState(() => _step = i)),
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: body),
             ),
@@ -338,6 +368,67 @@ class _SetupWizardState extends State<SetupWizard> {
           ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// The steps of the setup along the top: done steps are filled and can be tapped to go
+/// back, the current one is ringed, the ones ahead are empty. The name of the current
+/// step stands under the bar.
+class _StepBar extends StatelessWidget {
+  final int step;
+  final List<String> labels;
+  final ValueChanged<int>? onTap;
+  const _StepBar({required this.step, required this.labels, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(children: [
+        Row(children: [
+          for (final (i, _) in labels.indexed) ...[
+            if (i > 0) Expanded(child: Container(height: 2, color: i <= step ? AppTheme.seed : AppTheme.hairline)),
+            _Dot(index: i, state: i < step ? 1 : (i == step ? 2 : 0), onTap: i < step && onTap != null ? () => onTap!(i) : null),
+          ],
+        ]),
+        const SizedBox(height: 6),
+        Text('Steg ${step + 1} av ${labels.length}: ${labels[step]}', style: t.labelLarge?.copyWith(color: AppTheme.ink, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+/// One step: 0 ahead, 1 done, 2 current.
+class _Dot extends StatelessWidget {
+  final int index;
+  final int state;
+  final VoidCallback? onTap;
+  const _Dot({required this.index, required this.state, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = state == 1, current = state == 2;
+    final dot = Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? AppTheme.seed : (current ? AppTheme.tint : Colors.transparent),
+        border: Border.all(color: done || current ? AppTheme.seed : AppTheme.fieldBorder, width: current ? 2.5 : 1.5),
+      ),
+      child: done
+          ? const Icon(AppIcons.check, size: 16, color: Colors.white)
+          : Text('${index + 1}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: current ? AppTheme.seed : AppTheme.muted)),
+    );
+    return Semantics(
+      button: onTap != null,
+      label: 'Steg ${index + 1}${done ? ', klart. Tryck för att gå tillbaka' : (current ? ', här är du' : '')}',
+      // A larger touch target than the dot.
+      child: InkResponse(onTap: onTap, radius: 22, child: Padding(padding: const EdgeInsets.all(2), child: dot)),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/repository.dart';
+import '../data/tax_due_finder.dart';
 import '../domain/closed_days.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
@@ -152,8 +153,40 @@ class Reminders {
         }
       }
       await _scheduleZ(repo, now);
+      await _scheduleTax(repo, now, daysBefore);
     } catch (_) {
       // Never let a reminder problem stop the app or a save.
+    }
+  }
+
+  /// When the reminders for a tax due on [due] fire: [daysBefore] days before and on the
+  /// day, at 09:00, only those still ahead. The money has to be on the skattekonto that
+  /// day, so the first one comes early enough to pay in time.
+  static List<DateTime> taxTimes(DateTime due, int daysBefore, DateTime now) => [
+        for (final d in {daysBefore, 0})
+          if (DateTime(due.year, due.month, due.day - d, hour).isAfter(now)) DateTime(due.year, due.month, due.day - d, hour),
+      ];
+
+  /// Reminders for the arbetsgivardeklaration and moms that are calculated and not marked
+  /// as paid. Rebuilt with the others, so marking one as paid cancels its reminders.
+  Future<void> _scheduleTax(Repository repo, DateTime now, int daysBefore) async {
+    final from = SwedishDates.iso(now.subtract(const Duration(days: 120)));
+    final dues = await openTaxDues(repo, from, SwedishDates.iso(now));
+    var n = 0;
+    for (final d in dues) {
+      final due = d.dueDate == null ? null : SwedishDates.parseIso(d.dueDate!);
+      if (due == null) continue;
+      for (final at in taxTimes(due, daysBefore, now)) {
+        final onDay = at.year == due.year && at.month == due.month && at.day == due.day;
+        await _plugin.zonedSchedule(
+          id: 800000 + n++,
+          title: onDay ? '${d.kind == 'agi' ? 'Arbetsgivardeklaration' : 'Moms'} ska vara betald i dag' : '${d.kind == 'agi' ? 'Arbetsgivardeklaration' : 'Moms'} ska in snart',
+          body: '${d.label}: ${d.amount.format()}. Sista dag ${SwedishDates.mediumDay(d.dueDate!)}. Pengarna ska vara bokförda på skattekontot den dagen.',
+          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
     }
   }
 

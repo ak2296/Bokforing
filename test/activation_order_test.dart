@@ -35,6 +35,9 @@ class _Server {
   int lists = 0;
   final writes = <Map<String, dynamic>>[];
 
+  /// A server with the old rules: an order with address fields is refused.
+  bool rejectAddress = false;
+
   MockClient get client => MockClient((req) async {
         final url = req.url.toString();
         if (url.contains('accounts:signUp')) {
@@ -42,6 +45,7 @@ class _Server {
         }
         if (url.endsWith(':commit')) {
           final w = (jsonDecode(req.body)['writes'] as List).first as Map<String, dynamic>;
+          if (rejectAddress && ((w['update']['fields'] as Map?)?.containsKey('street') ?? false)) return http.Response('{}', 403);
           writes.add(w);
           if ((w['update']['name'] as String).contains('/trials/')) {
             if (trialTaken) return http.Response('{}', 409);
@@ -131,6 +135,34 @@ void main() {
       expect((await repo.licenseState()).status, LicenseStatus.active);
       // the server got the order with the hash, not a second trial claim
       expect(server.writes.length, 2);
+    });
+
+    test('the order carries the address when it is filled in, and nothing when it is not', () async {
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad'));
+      expect(await service.placeOrder(), isNull);
+      final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
+      expect(f['street'], {'stringValue': 'Storgatan 1'});
+      expect(f['zip'], {'stringValue': '123 45'});
+      expect(f['city'], {'stringValue': 'Skattstad'});
+      expect(f['name'], {'stringValue': 'Pizzeria Roma AB'});
+    });
+
+    test('a server with the old rules refuses the address: the order is sent again without it', () async {
+      server.rejectAddress = true;
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad'));
+      expect(await service.placeOrder(), isNull);
+      final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
+      expect(f.keys, isNot(contains('street')));
+      expect(f['name'], {'stringValue': 'Pizzeria Roma AB'});
+      expect(await repo.order(), isNotNull);
+    });
+
+    test('without an address the order has no address fields', () async {
+      expect(await service.placeOrder(), isNull);
+      final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
+      expect(f.keys, isNot(contains('street')));
+      expect(f.keys, isNot(contains('zip')));
+      expect(f.keys, isNot(contains('city')));
     });
 
     test('a pair that has had its trial gets no second one', () async {

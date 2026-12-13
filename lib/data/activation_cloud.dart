@@ -119,33 +119,47 @@ class ActivationCloud {
 
   /// Sends the order. The trial starts at once when this company name and org
   /// number pair has not had one: [trialStart] is the server's time then.
-  Future<({String id, DateTime? trialStart})> order(String name, String org) async {
+  Future<({String id, DateTime? trialStart})> order(String name, String org, {String street = '', String zip = '', String city = ''}) async {
     final pair = await CompanyPair.hash(name, org);
     final uid = await _uid();
     final id = _newId();
     final now = _now().toUtc();
-    try {
-      await _send('POST', '$_docs:commit', token: await _token(), body: {
-        'writes': [
-          {
-            'update': {
-              'name': '$_root/requests/$id',
-              'fields': {
-                'uid': _s(uid),
-                'name': _s(name.trim()),
-                'org': _s(org.trim()),
-                'pair': _s(pair),
-                'deleteAt': {'timestampValue': now.add(const Duration(days: keepDays)).toIso8601String()},
-                'status': _s('ny'),
+    final token = await _token();
+    Future<void> send({required bool withAddress}) => _send('POST', '$_docs:commit', token: token, body: {
+          'writes': [
+            {
+              'update': {
+                'name': '$_root/requests/$id',
+                'fields': {
+                  'uid': _s(uid),
+                  'name': _s(name.trim()),
+                  'org': _s(org.trim()),
+                  // The address is only sent when it is filled in; the owner sees it on the order.
+                  if (withAddress && street.trim().isNotEmpty) 'street': _s(street.trim()),
+                  if (withAddress && zip.trim().isNotEmpty) 'zip': _s(zip.trim()),
+                  if (withAddress && city.trim().isNotEmpty) 'city': _s(city.trim()),
+                  'pair': _s(pair),
+                  'deleteAt': {'timestampValue': now.add(const Duration(days: keepDays)).toIso8601String()},
+                  'status': _s('ny'),
+                },
               },
+              'updateTransforms': [
+                {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'},
+              ],
+              'currentDocument': {'exists': false},
             },
-            'updateTransforms': [
-              {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'},
-            ],
-            'currentDocument': {'exists': false},
-          },
-        ],
-      });
+          ],
+        });
+    final hasAddress = street.trim().isNotEmpty || zip.trim().isNotEmpty || city.trim().isNotEmpty;
+    try {
+      try {
+        await send(withAddress: hasAddress);
+      } on _CloudHttp {
+        // A server that does not take the address yet refuses the order: send it without,
+        // so the customer is never stopped by the address.
+        if (!hasAddress) rethrow;
+        await send(withAddress: false);
+      }
     } on _CloudHttp {
       throw const CloudException('Beställningen kunde inte skickas. Försök igen senare.');
     }

@@ -8,6 +8,8 @@ import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/report_period.dart';
+import '../domain/tax_matcher.dart';
+import '../data/tax_due_finder.dart';
 import 'app_icons.dart';
 import 'incomplete_page.dart';
 import 'reports/agi_page.dart';
@@ -28,7 +30,10 @@ class AgiDue {
 class DashboardTodo {
   final List<AgiDue> agi;
   final List<String> missingZ;
-  const DashboardTodo(this.agi, this.missingZ);
+
+  /// Moms that is calculated and not marked as paid, with its last day.
+  final List<TaxDue> vat;
+  const DashboardTodo(this.agi, this.missingZ, {this.vat = const []});
 
   static Future<DashboardTodo> load(AppController c, {DateTime? now}) async {
     final today = now ?? DateTime.now();
@@ -46,7 +51,15 @@ class DashboardTodo {
     final key = SwedishDates.monthKey(today.year, today.month);
     final sales = await c.repo.dailySalesBetween('$key-01', '$key-31');
     final cover = ZCoverage.of(year: today.year, month: today.month, today: today, scannedDates: {for (final s in sales) s.businessDate}, closed: await c.repo.closedDays());
-    return DashboardTodo(agi, cover.missing);
+    final vat = <TaxDue>[];
+    try {
+      for (final d in await openTaxDues(c.repo, SwedishDates.iso(today.subtract(const Duration(days: 120))), SwedishDates.iso(today))) {
+        if (d.kind == TaxPayment.moms && d.dueDate != null && d.amount.ore > 0) vat.add(d);
+      }
+    } on Object {
+      // The overview works without the moms line.
+    }
+    return DashboardTodo(agi, cover.missing, vat: vat);
   }
 }
 
@@ -92,6 +105,16 @@ class TodoCard extends StatelessWidget {
               'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}',
               'Senast ${SwedishDates.mediumDay(SwedishDates.iso(a.due))} · ${_kr(a.agi.toPay)}',
               () => open(_agiLoader(a.month))),
+      for (final v in todo.vat)
+        if (SwedishDates.parseIso(v.dueDate!)!.difference(DateTime(today.year, today.month, today.day)).inDays <= 7)
+          _Item(
+              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
+              AppIcons.cloudUpload,
+              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
+              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
+              v.label,
+              'Senast ${SwedishDates.mediumDay(v.dueDate!)} · ${_kr(v.amount.ore ~/ 100)}',
+              () => AppScope.read(context).tabRequests.value = 4),
       if (soon.isNotEmpty)
         _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
             'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
@@ -189,6 +212,11 @@ class UpcomingCard extends StatelessWidget {
     for (final a in todo.agi) {
       if (a.due.difference(day0).inDays > 30) continue;
       rows.add((a.due, 'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}', 'Skattekontot', a.agi.toPay, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _agiLoader(a.month)))));
+    }
+    for (final v in todo.vat) {
+      final d = SwedishDates.parseIso(v.dueDate!)!;
+      if (d.difference(day0).inDays > 30) continue;
+      rows.add((d, v.label, 'Skattekontot', v.amount.ore ~/ 100, () => AppScope.read(context).tabRequests.value = 4));
     }
     if (rows.isEmpty) return const SizedBox.shrink();
     rows.sort((a, b) => a.$1.compareTo(b.$1));

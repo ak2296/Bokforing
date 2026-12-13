@@ -23,7 +23,7 @@ class ActivationService {
     final problem = companyProblem(p.name, p.orgNumber);
     if (problem != null) return problem;
     try {
-      final r = await cloud.order(p.name, p.orgNumber);
+      final r = await cloud.order(p.name, p.orgNumber, street: p.address, zip: p.postCode, city: p.city);
       await repo.saveOrder(r.id, p.name, p.orgNumber);
       final start = r.trialStart;
       if (start != null) {

@@ -86,6 +86,14 @@ class PreprocessResult {
   const PreprocessResult(this.jpeg, this.width, this.height, this.quality);
 }
 
+/// How sharp a photo is, as the quality check measures it (variance of the Laplacian on a
+/// copy 1000 px wide). Plain data in, number out, for an isolate. 0 when it cannot be read.
+double jpegSharpness(Uint8List jpeg) {
+  final image = img.decodeImage(jpeg);
+  if (image == null) return 0;
+  return _laplacianVariance(_downscale(_luminance(img.bakeOrientation(image)), image.width, image.height, 1000));
+}
+
 /// A saved copy of a document photo: at most 1600 pixels on the long side,
 /// JPEG quality 70. Text stays readable at about a fifth of the size.
 Uint8List compactJpeg(Uint8List bytes) {

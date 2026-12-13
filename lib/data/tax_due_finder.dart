@@ -1,4 +1,3 @@
-import '../app/app_controller.dart';
 import '../domain/agi.dart';
 import '../domain/dates.dart';
 import '../domain/ledger.dart';
@@ -8,14 +7,15 @@ import '../domain/report_period.dart';
 import '../domain/tax_matcher.dart';
 import '../export/moms_xml.dart';
 import '../export/sie_export.dart';
+import '../domain/tax_dates.dart';
 import 'accounting_settings.dart';
+import 'repository.dart';
 import 'vat_manual_store.dart';
 
 /// The AGI months and moms periods that ended before [toIso] (and not long
 /// before [fromIso]) and are not marked as paid, with what the app calculates
 /// for each. For matching them against a bank file.
-Future<List<TaxDue>> openTaxDues(AppController c, String fromIso, String toIso) async {
-  final repo = c.repo;
+Future<List<TaxDue>> openTaxDues(Repository repo, String fromIso, String toIso) async {
   final from = SwedishDates.parseIso(fromIso), to = SwedishDates.parseIso(toIso);
   if (from == null || to == null) return const [];
   final dues = <TaxDue>[];
@@ -37,7 +37,8 @@ Future<List<TaxDue>> openTaxDues(AppController c, String fromIso, String toIso) 
         label: 'Arbetsgivardeklaration ${SwedishDates.capitalize(SwedishDates.months[d.month - 1])} ${d.year}',
         amount: Money.kr(r.toPay),
         tax: Money.kr(r.totalTax),
-        periodEnd: SwedishDates.iso(end)));
+        periodEnd: SwedishDates.iso(end),
+        dueDate: SwedishDates.iso(r.dueDate)));
   }
 
   final profile = await repo.profile();
@@ -62,7 +63,14 @@ Future<List<TaxDue>> openTaxDues(AppController c, String fromIso, String toIso) 
         ));
         final r = VatReturn.fromLedger(ledger, p, org, manual: await loadVatManual(repo, p.fileTag));
         if (r.toPay != 0) {
-          dues.add(TaxDue(kind: TaxPayment.moms, tag: p.fileTag, label: 'Moms ${p.title}', amount: Money.kr(r.toPay), periodEnd: p.to));
+          final due = vatDueDate(p.kind, p.toDate, form: form);
+          dues.add(TaxDue(
+              kind: TaxPayment.moms,
+              tag: p.fileTag,
+              label: 'Moms ${p.title}',
+              amount: Money.kr(r.toPay),
+              periodEnd: p.to,
+              dueDate: due == null ? null : SwedishDates.iso(due)));
         }
       }
       p = p.step(1);

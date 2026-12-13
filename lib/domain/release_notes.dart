@@ -16,7 +16,11 @@ class ReleaseNote {
 const releaseNotes = <ReleaseNote>[
   ReleaseNote(47, '13 december 2026', 'Kameran och adressen', [
     ('Kameran:', 'tryck på texten i bilden så ställer kameran in skärpa och ljus där. Auto uppe till höger tar bilden själv när dokumentet är stilla och skarpt. Det är av tills du slår på det.'),
-    ('Företagskortet:', 'adress, postnummer och postort har egna fält och syns på kortet. Filerna till Skatteverket läser adressen därifrån.'),
+    ('Suddig bild:', 'blir den första bilden mjuk tar kameran upp till två till direkt efter och behåller den skarpaste (inte med blixt på Auto eller På). Liten text förstoras efter hur hög texten är, i stället för en fast storlek.'),
+    ('Företagskortet:', 'adress, postnummer och postort har egna fält och syns på kortet. Filerna till Skatteverket läser adressen därifrån, och beställningen av aktivering skickar adressen om den är ifylld.'),
+    ('Påminnelser:', 'arbetsgivardeklaration och moms som är beräknade och inte markerade som betalda påminner dig några dagar före och på sista dagen. Moms syns också i Att göra och Kommande betalningar. Datumen följer Skatteverkets regler för månad, kvartal och år (helgdagar räknas inte).'),
+    ('Efter bilden:', 'en lista visar stegen när appen läser dokumentet, med en grön bock på varje klart steg.'),
+    ('Kom igång:', 'ett stegband överst med klara steg du kan trycka på för att gå tillbaka, och Tillbaka-knappen går ett steg i stället för att stänga appen. Adress, postnummer och postort kan fyllas i redan här.'),
     ('Saknad Z-rapport:', 'en dag öppnar Skanna direkt från Översikt, flera öppnar Kontroll, där varje dag öppnar Skanna.'),
     ('Utseende:', 'Per anställd i två rader med skatt och avgift till höger, Kontroll i en gul nyans som går att läsa, mer luft kring knapparna i SKV och Bokslut och ovanför Skriv ut.'),
   ]),

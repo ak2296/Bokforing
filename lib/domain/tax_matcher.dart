@@ -16,7 +16,10 @@ class TaxDue {
 
   /// Last day of the period (ISO). A payment is made after it.
   final String periodEnd;
-  const TaxDue({required this.kind, required this.tag, required this.label, required this.amount, required this.periodEnd, this.tax = Money.zero});
+
+  /// The last day to file and pay (ISO), when known.
+  final String? dueDate;
+  const TaxDue({required this.kind, required this.tag, required this.label, required this.amount, required this.periodEnd, this.tax = Money.zero, this.dueDate});
 }
 
 class TaxMatch {

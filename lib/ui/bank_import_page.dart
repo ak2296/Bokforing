@@ -62,7 +62,7 @@ class _BankImportPageState extends State<BankImportPage> {
       try {
         final dates = [for (final r in statement.rows) r.date]..sort();
         if (dates.isNotEmpty) {
-          taxMatches = TaxMatcher.match(statement.rows, await openTaxDues(controller, dates.first, dates.last));
+          taxMatches = TaxMatcher.match(statement.rows, await openTaxDues(controller.repo, dates.first, dates.last));
         }
       } catch (_) {
         // Invoices can still be matched.

@@ -34,3 +34,29 @@ bool autoShutterReady({
   required double best,
 }) =>
     on && armed && steady && !busy && sharp > 5 && sharp >= best * 0.85;
+
+/// A photo this sharp (by [jpegSharpness]) needs no second try. The owner's good photos
+/// measured 334 to 1417; the quality check calls anything under 60 blurry.
+const sharpEnough = 300.0;
+
+/// Whether to take more photos of the same paper right away: only when the first is soft.
+bool needsMoreFrames(double firstSharpness) => firstSharpness < sharpEnough;
+
+/// The index of the sharpest of [sharpness], or 0 when none can be told apart: the first photo
+/// is kept unless another is clearly sharper (10 % or more). Photos are never mixed; one whole
+/// photo is chosen.
+int pickSharpest(List<double> sharpness) {
+  var best = 0;
+  for (var i = 1; i < sharpness.length; i++) {
+    if (sharpness[i] > sharpness[best] * 1.1) best = i;
+  }
+  return best;
+}
+
+/// How much to enlarge a photo for a second reading, from the height of its text lines in
+/// pixels: lines under 26 px are small print and are enlarged towards about 30 px, between
+/// 1.3 and 3 times. Null when the print is big enough as it is.
+double? enlargeFactor(double? medianLineHeight) {
+  if (medianLineHeight == null || medianLineHeight <= 0 || medianLineHeight >= 26) return null;
+  return (30 / medianLineHeight).clamp(1.3, 3.0);
+}

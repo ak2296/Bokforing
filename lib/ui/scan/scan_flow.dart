@@ -20,7 +20,9 @@ import '../../imaging/preprocess.dart';
 import '../../ocr/ocr_service.dart';
 import '../../ai/gemini_client.dart';
 import '../review/ai_assist.dart';
+import '../../imaging/auto_capture.dart';
 import '../app_icons.dart';
+import '../theme.dart';
 import '../review/online_review_page.dart';
 import '../review/payslip_review_page.dart';
 import '../review/invoice_review_page.dart';
@@ -123,10 +125,13 @@ class ScanFlowPage extends StatefulWidget {
 
 class _ScanFlowPageState extends State<ScanFlowPage> {
   ScanState _state = ScanState.processing;
-  String _step = 'Förbättrar bilden…';
 
   /// How far the reading has come, 0 to 1, for the bar on the waiting screen.
   double _progress = 0.1;
+
+  /// The step the reading is on (see [ScanStepList]) and whether the second, closer reading ran.
+  int _stage = 0;
+  bool _again = false;
   String? _error;
   final List<String> _processed = [];
 
@@ -222,8 +227,8 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     if (!mounted) return;
     setState(() {
       _state = ScanState.processing;
-      _step = 'Läser texten…';
       _progress = 0.3;
+      _stage = 1;
     });
     final ocr = OcrService();
     try {
@@ -241,8 +246,8 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       _ocr = merged;
       if (!mounted) return;
       setState(() {
-        _step = 'Tolkar dokumentet…';
         _progress = 0.6;
+        _stage = 2;
       });
       final c = const DocumentClassifier().classify(merged.text);
       _classification = c;
@@ -310,8 +315,9 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       return (first, best);
     }
     setState(() {
-      _step = 'Läser en gång till, noggrannare…';
       _progress = 0.8;
+      _stage = 3;
+      _again = true;
     });
     final ocr = OcrService();
     final others = [for (final _ in parts) <OcrResult>[]];
@@ -322,7 +328,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
           others[i].addAll(await ocr.recognizeStraightened(_processed[i], tilt.abs()));
         }
         if (_smallPrint(parts[i])) {
-          final bigger = await ocr.recognizeEnlarged(_processed[i]);
+          final bigger = await ocr.recognizeEnlarged(_processed[i], factor: enlargeFactor(parts[i].medianLineHeight) ?? 2.0);
           if (bigger != null) others[i].add(bigger);
         }
       }
@@ -344,7 +350,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     return (bestOcr, read);
   }
 
-  static bool _smallPrint(OcrResult r) => r.medianLineHeight != null && r.medianLineHeight! < 26;
+  static bool _smallPrint(OcrResult r) => enlargeFactor(r.medianLineHeight) != null;
 
   static bool _worthReadingAgain(OcrResult r) => (r.tiltDegrees?.abs() ?? 0) >= 0.3 || _smallPrint(r);
 
@@ -473,9 +479,9 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
                 child: LinearProgressIndicator(value: _progress, minHeight: 6),
               ),
             ),
+            const SizedBox(height: 20),
+            ScanStepList(stage: _stage, again: _again),
             const SizedBox(height: 16),
-            Text(_step),
-            const SizedBox(height: 8),
             const Text('Inget sparas förrän du har godkänt uppgifterna.'),
           ]),
         );
@@ -640,4 +646,47 @@ class _Panel extends StatelessWidget {
           secondary,
         ],
       );
+}
+
+/// The steps of reading a photo, each with a green check when done, a spinner on the one
+/// running and an empty ring on those ahead. [again] adds the closer second reading, which
+/// only some papers get.
+class ScanStepList extends StatelessWidget {
+  final int stage;
+  final bool again;
+  const ScanStepList({super.key, required this.stage, this.again = false});
+
+  static const _labels = ['Förbättrar bilden', 'Läser texten', 'Tolkar dokumentet', 'Läser en gång till, noggrannare'];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final steps = again ? _labels : _labels.sublist(0, 3);
+    return SizedBox(
+      width: 260,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (i, label) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: i < stage
+                    ? Icon(AppIcons.checkCircle, size: 22, color: AppTheme.seed)
+                    : i == stage
+                        ? Padding(padding: const EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.seed))
+                        : Container(margin: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppTheme.fieldBorder, width: 1.5))),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label,
+                    style: t.bodyMedium?.copyWith(
+                        color: i > stage ? AppTheme.muted : AppTheme.ink, fontWeight: i == stage ? FontWeight.w600 : FontWeight.w400)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
 }
