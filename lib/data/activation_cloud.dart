@@ -225,6 +225,57 @@ class ActivationCloud {
     }
   }
 
+  /// Writes the company's address into this phone's own orders (also activated ones) that
+  /// do not have it yet, so the owner's customer card shows it. Only filled-in parts are
+  /// written, so an empty field never erases what is there. False when it could not be
+  /// done, so it is tried again.
+  Future<bool> syncAddress({required String org, required String street, required String zip, required String city}) async {
+    final wanted = {
+      if (street.trim().isNotEmpty) 'street': street.trim(),
+      if (zip.trim().isNotEmpty) 'zip': zip.trim(),
+      if (city.trim().isNotEmpty) 'city': city.trim(),
+    };
+    if (wanted.isEmpty) return true;
+    String ten(String v) {
+      final d = v.replaceAll(RegExp(r'\D'), '');
+      return d.length > 10 ? d.substring(d.length - 10) : d;
+    }
+
+    try {
+      final token = await _token();
+      final rows = await _send('POST', '$_docs:runQuery', token: token, body: {
+        'structuredQuery': {
+          'from': [
+            {'collectionId': 'requests'}
+          ],
+          'where': {
+            'fieldFilter': {'field': {'fieldPath': 'uid'}, 'op': 'EQUAL', 'value': _s(await _uid())}
+          },
+        }
+      });
+      var all = true;
+      for (final row in (rows['list'] as List? ?? const [])) {
+        final doc = (row as Map)['document'] as Map?;
+        if (doc == null) continue;
+        final f = (doc['fields'] as Map?) ?? const {};
+        String v(String k) => ((f[k] as Map?)?['stringValue'] as String?) ?? '';
+        if (ten(v('org')) != ten(org) || wanted.entries.every((e) => v(e.key) == e.value)) continue;
+        final mask = wanted.keys.map((k) => 'updateMask.fieldPaths=$k').join('&');
+        try {
+          await _send('PATCH', 'https://firestore.googleapis.com/v1/${doc['name']}?$mask&currentDocument.exists=true',
+              token: token, body: {'fields': {for (final e in wanted.entries) e.key: _s(e.value)}});
+        } on _CloudHttp {
+          all = false;
+        }
+      }
+      return all;
+    } on _CloudHttp {
+      return false;
+    } on CloudException {
+      return false;
+    }
+  }
+
   /// What the owner has done with the order; null when it cannot be read.
   Future<OrderAnswer?> answer(String id) async {
     try {

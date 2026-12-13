@@ -40,6 +40,7 @@ class ActivationService {
   /// Without an open order an activated phone asks once a day whether the owner
   /// has sent a new code with another last day, and takes it: [changed].
   Future<({bool activated, String status, bool changed})> collect({DateTime? now}) async {
+    await syncAddress(now: now);
     final o = await repo.order();
     if (o == null) return (activated: false, status: '', changed: await _newerCode(now ?? DateTime.now()));
     try {
@@ -52,6 +53,25 @@ class ActivationService {
       return (activated: false, status: a.status, changed: false);
     } on CloudException {
       return (activated: false, status: '', changed: false);
+    }
+  }
+
+  /// Sends the company card's address to this phone's orders: once a day, and again when
+  /// it changes. Only a phone that has ordered or been activated. Never stops anything.
+  Future<void> syncAddress({DateTime? now}) async {
+    try {
+      final o = await repo.order();
+      final code = await repo.setting(SettingsKeys.licenseCode);
+      if ((o == null || o.id.isEmpty) && (code == null || code.isEmpty)) return;
+      final p = await repo.profile();
+      if (p.address.trim().isEmpty && p.postCode.trim().isEmpty && p.city.trim().isEmpty) return;
+      final key = '${p.address.trim()}|${p.postCode.trim()}|${p.city.trim()}|${SwedishDates.iso(now ?? DateTime.now())}';
+      if (await repo.setting(SettingsKeys.addressSent) == key) return;
+      if (await cloud.syncAddress(org: p.orgNumber, street: p.address, zip: p.postCode, city: p.city)) {
+        await repo.setSetting(SettingsKeys.addressSent, key);
+      }
+    } catch (_) {
+      // Tried again at the next start.
     }
   }
 

@@ -38,6 +38,11 @@ class _Server {
   /// A server with the old rules: an order with address fields is refused.
   bool rejectAddress = false;
 
+  /// Own orders as (document name, fields), returned by the list instead of [own] when set.
+  List<(String, Map<String, String>)> docs = [];
+  final patches = <http.Request>[];
+  bool refusePatch = false;
+
   MockClient get client => MockClient((req) async {
         final url = req.url.toString();
         if (url.contains('accounts:signUp')) {
@@ -53,8 +58,25 @@ class _Server {
           }
           return http.Response(jsonEncode({'commitTime': '2026-11-16T20:00:00Z'}), 200);
         }
+        if (req.method == 'PATCH') {
+          patches.add(req);
+          return http.Response('{}', refusePatch ? 403 : 200);
+        }
         if (url.endsWith(':runQuery')) {
           lists++;
+          if (docs.isNotEmpty) {
+            return http.Response(
+                jsonEncode([
+                  for (final d in docs)
+                    {
+                      'document': {
+                        'name': d.$1,
+                        'fields': {for (final e in d.$2.entries) e.key: {'stringValue': e.value}},
+                      }
+                    }
+                ]),
+                200);
+          }
           return http.Response(
               jsonEncode([
                 for (final o in own)
@@ -155,6 +177,52 @@ void main() {
       expect(f.keys, isNot(contains('street')));
       expect(f['name'], {'stringValue': 'Pizzeria Roma AB'});
       expect(await repo.order(), isNotNull);
+    });
+
+    group('sending the address to orders already made', () {
+      Future<void> company({String street = 'Storgatan 1'}) =>
+          repo.saveProfile(BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: street, postCode: '123 45', city: 'Skattstad'));
+
+      test('an activated phone writes it to its own order, once a day and again when it changes', () async {
+        server.docs = [('projects/p/databases/(default)/documents/requests/abc', {'org': _org, 'status': 'skickad'})];
+        await repo.setSetting(SettingsKeys.licenseCode, 'x');
+        await company();
+        await service.syncAddress(now: DateTime(2026, 12, 13));
+        expect(server.patches, hasLength(1));
+        expect(server.patches.single.url.path, endsWith('/requests/abc'));
+        expect(server.patches.single.url.query, contains('updateMask.fieldPaths=street&updateMask.fieldPaths=zip&updateMask.fieldPaths=city'));
+        expect(jsonDecode(server.patches.single.body)['fields'].keys, ['street', 'zip', 'city']);
+        await service.syncAddress(now: DateTime(2026, 12, 13));
+        expect(server.patches, hasLength(1));
+        await company(street: 'Nygatan 2');
+        await service.syncAddress(now: DateTime(2026, 12, 13));
+        expect(server.patches, hasLength(2));
+      });
+
+      test('a refusal is tried again', () async {
+        server.docs = [('projects/p/databases/(default)/documents/requests/abc', {'org': _org})];
+        server.refusePatch = true;
+        await repo.setSetting(SettingsKeys.licenseCode, 'x');
+        await company();
+        await service.syncAddress(now: DateTime(2026, 12, 13));
+        server.refusePatch = false;
+        await service.syncAddress(now: DateTime(2026, 12, 13));
+        expect(server.patches, hasLength(2));
+      });
+
+      test('another company, an order that already has it, and no order send nothing', () async {
+        await company();
+        await service.syncAddress();
+        expect(server.patches, isEmpty);
+        expect(server.lists, 0);
+        await repo.setSetting(SettingsKeys.licenseCode, 'x');
+        server.docs = [
+          ('projects/p/databases/(default)/documents/requests/other', {'org': '556000-0167'}),
+          ('projects/p/databases/(default)/documents/requests/done', {'org': _org, 'street': 'Storgatan 1', 'zip': '123 45', 'city': 'Skattstad'}),
+        ];
+        await service.syncAddress();
+        expect(server.patches, isEmpty);
+      });
     });
 
     test('without an address the order has no address fields', () async {

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 
 import '../app_icons.dart';
 
+import '../../app/activation_service.dart';
 import '../../app/app_controller.dart';
+import '../../data/activation_cloud.dart';
 import '../../app/pin_lock.dart';
 import '../../app/settings_keys.dart';
 import '../../domain/license.dart';
@@ -973,6 +977,7 @@ class _CompanyPageState extends State<CompanyPage> {
                 final controller = AppScope.read(context);
                 await controller.repo.saveProfile(
                     BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
+                unawaited(ActivationService(controller.repo, ActivationCloud(SecureLockStore())).syncAddress());
                 if (_form != null) await controller.repo.setCompanyForm(_form!);
                 final pct = double.tryParse(_taxPercent.text.trim().replaceAll(',', '.'));
                 await controller.repo.setTaxEstimate(

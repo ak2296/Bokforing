@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(48, '13 december 2026', 'Adressen till din aktivering', [
+    ('Adressen:', 'har du redan beställt aktivering skickar appen nu företagskortets adress till din beställning, en gång om dagen och när du ändrar den.'),
+  ]),
   ReleaseNote(47, '13 december 2026', 'Kameran och adressen', [
     ('Kameran:', 'tryck på texten i bilden så ställer kameran in skärpa och ljus där. Auto uppe till höger tar bilden själv när dokumentet är stilla och skarpt. Det är av tills du slår på det.'),
     ('Suddig bild:', 'blir den första bilden mjuk tar kameran upp till två till direkt efter och behåller den skarpaste (inte med blixt på Auto eller På). Liten text förstoras efter hur hög texten är, i stället för en fast storlek.'),
