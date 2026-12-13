@@ -9,14 +9,16 @@ import 'package:sensors_plus/sensors_plus.dart';
 
 import '../app_icons.dart';
 import 'crop_page.dart';
+import '../../imaging/auto_capture.dart';
 import '../../imaging/preprocess.dart';
 
 const _accent = Color(0xFF5FE0B0);
 const _background = Color(0xFF0C1411);
 
 /// Document camera with a framing guide. Returns the captured file paths
-/// (several with "I delar") or null when cancelled. It never takes a photo
-/// by itself; when the document looks steady it only suggests it.
+/// (several with "I delar") or null when cancelled. It takes a photo by itself
+/// only when the owner has switched "Auto" on and the document is steady and
+/// sharp; otherwise, when the document looks steady, it only suggests it.
 class CameraPage extends StatefulWidget {
   final bool online;
   const CameraPage({super.key, this.online = false});
@@ -36,6 +38,18 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
 
   /// The flash choice (Av, Auto, På) is kept between scans while the app runs.
   static FlashMode _flash = FlashMode.auto;
+  /// "Auto": take the photo when the document is steady and sharp. Off until the owner
+  /// turns it on, then kept between scans while the app runs.
+  static bool _auto = false;
+
+  /// Set again after each photo, and only when the view has moved, so one steady
+  /// document gives one photo.
+  bool _armed = true;
+  double _sharpBest = 0;
+
+  /// Where the owner tapped to focus, in the preview's own pixels, for the ring.
+  Offset? _focusRing;
+  Timer? _focusTimer;
   bool _permissionDenied = false;
   String? _error;
   bool _busy = false;
@@ -85,6 +99,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setPreferredOrientations(const []);
     _level?.cancel();
+    _focusTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }
@@ -200,6 +215,16 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
       _steadySince = null;
     }
     final steady = _steadySince != null && now.difference(_steadySince!).inMilliseconds > 1200;
+    // Sharpness of the centre, to wait for the focus to settle: it must be close to the
+    // best this scene has shown. A new scene (no document) starts again.
+    final sharp = centreSharpness(image.planes.first.bytes, image.width, image.height, image.planes.first.bytesPerRow);
+    if (!detected) _sharpBest = 0;
+    if (sharp > _sharpBest) _sharpBest = sharp;
+    if (!steady) _armed = true;
+    if (mounted && autoShutterReady(on: _auto, armed: _armed, steady: steady, busy: _busy, sharp: sharp, best: _sharpBest)) {
+      _armed = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _capture());
+    }
     if (mounted) {
       setState(() {
         _detected = detected;
@@ -207,6 +232,32 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         _quad = quad;
       });
     }
+  }
+
+  /// A tap on the picture: focus and measure the light there. [local] is the tap inside
+  /// the visible picture of size [box], which shows the preview cropped to fill it.
+  Future<void> _focusAt(Offset local, Size box) async {
+    final c = _controller;
+    final preview = c?.value.previewSize;
+    if (c == null || preview == null || box.isEmpty) return;
+    // The preview is shown upright and cropped to fill the box.
+    final pw = preview.height, ph = preview.width;
+    final scale = (box.width / pw) > (box.height / ph) ? box.width / pw : box.height / ph;
+    final dx = (pw * scale - box.width) / 2, dy = (ph * scale - box.height) / 2;
+    final point = Offset(((local.dx + dx) / (pw * scale)).clamp(0.0, 1.0), ((local.dy + dy) / (ph * scale)).clamp(0.0, 1.0));
+    setState(() => _focusRing = local);
+    _focusTimer?.cancel();
+    _focusTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _focusRing = null);
+    });
+    try {
+      await c.setFocusPoint(point);
+      await c.setExposurePoint(point);
+    } on CameraException {
+      // Not every phone can set the point; the automatic focus stays.
+    }
+    // A new focus means a new look at the scene.
+    _sharpBest = 0;
   }
 
   /// The page under the camera: the bright area around the centre on a
@@ -356,6 +407,19 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     }
   }
 
+  Widget _autoButton() => Semantics(
+        button: true,
+        label: 'Automatisk bild: ${_auto ? 'på' : 'av'}. Tryck för att byta.',
+        child: TextButton.icon(
+          onPressed: () => setState(() {
+            _auto = !_auto;
+            _armed = false;
+          }),
+          icon: Icon(AppIcons.scan, size: 20, color: _auto ? _accent : Colors.white70),
+          label: Text('Auto ${_auto ? 'På' : 'Av'}', style: TextStyle(color: _auto ? _accent : Colors.white70, fontSize: 13)),
+        ),
+      );
+
   Widget _flashButton() {
     final (icon, label) = switch (_flash) {
       FlashMode.auto => (AppIcons.flash, 'Auto'),
@@ -390,6 +454,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   Future<void> _capture() async {
     final c = _controller;
     if (c == null || _busy || !c.value.isInitialized) return;
+    _armed = false;
     setState(() => _busy = true);
     try {
       final seen = _growFrame(_quad);
@@ -449,7 +514,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     } else {
       final preview = c.value.previewSize;
       final hint = _steady
-          ? 'Dokument upptäckt – håll stilla och tryck på knappen'
+          ? (_auto ? 'Dokument upptäckt – håll stilla, bilden tas av sig själv' : 'Dokument upptäckt – håll stilla och tryck på knappen')
           : _detected
               ? 'Dokument upptäckt'
               : widget.online
@@ -463,7 +528,11 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Stack(
+                child: LayoutBuilder(
+                  builder: (context, box) => GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTapUp: (d) => _focusAt(d.localPosition, box.biggest),
+                    child: Stack(
                   fit: StackFit.expand,
                   children: [
                     FittedBox(
@@ -482,6 +551,14 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                     ),
                     CustomPaint(painter: _FramePainter(_detected)),
                     Positioned(right: 14, bottom: 14, child: _LevelBubble(_tilt)),
+                    if (_focusRing != null)
+                      Positioned(
+                        left: _focusRing!.dx - 32,
+                        top: _focusRing!.dy - 32,
+                        child: IgnorePointer(
+                          child: Container(width: 64, height: 64, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _accent, width: 2))),
+                        ),
+                      ),
                     if (_tail == null)
                       Positioned(left: 40, right: 40, top: 22, child: _Hint(hint, highlight: _detected))
                     else ...[
@@ -490,6 +567,8 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                           left: 24, right: 90, bottom: 18, child: _Hint('Lägg samma rader på de tonade överst och ta bilden', highlight: false)),
                     ],
                   ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -566,7 +645,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         toolbarHeight: 44,
         titleTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 14),
         title: Text(widget.online ? 'Skanna onlineförsäljning' : 'Skanna dokument'),
-        actions: [if (_controller != null) _flashButton()],
+        actions: [if (_controller != null) ...[_autoButton(), _flashButton()]],
       ),
       body: SafeArea(child: body),
     );

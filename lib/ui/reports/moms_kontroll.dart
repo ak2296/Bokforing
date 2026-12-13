@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_controller.dart';
+
 import '../../data/bank_match_store.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart';
@@ -38,7 +40,7 @@ class ControlTab extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
             children: [
               ReportHero(
-                color: AppTheme.warning,
+                color: AppTheme.control,
                 label: 'Att se över, ${period.title}',
                 value: open == 0 ? 'Allt ser bra ut' : '$open ${open == 1 ? 'sak' : 'saker'}',
                 chips: [('Z-rapporter saknas', '$missing'), ('Att fylla i', '$fill'), ('Förfallna', '$overdue')],
@@ -51,10 +53,16 @@ class ControlTab extends StatelessWidget {
                     IssueTarget.zReport => 'Tryck för att öppna Z-rapporten',
                     IssueTarget.invoice => 'Tryck för att fylla i fakturan',
                     IssueTarget.balances => 'Tryck för att lägga in ingående balanser',
-                    IssueTarget.none => 'Skanna Z-rapporten, eller markera dagen som stängd under Inställningar',
+                    IssueTarget.none => 'Tryck för att skanna Z-rapporten, eller markera dagen som stängd under Inställningar',
                   },
                   status: issueStatus(i),
-                  onTap: i.target == IssueTarget.none ? null : () => openReviewIssue(context, i),
+                  onTap: i.target == IssueTarget.none
+                      ? () {
+                          // The Skanna page, where the paper is chosen, not the camera.
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                          AppScope.read(context).tabRequests.value = 2;
+                        }
+                      : () => openReviewIssue(context, i),
                 ),
               if (overdue > 0) _Tile(title: '$overdue ${overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', sub: 'Obetalda fakturor, tryck för listan', status: CheckStatus.wrong, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))),
               if (overdue == 0) good('Obetalda fakturor', 'Inga har förfallit'),

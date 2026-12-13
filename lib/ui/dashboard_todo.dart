@@ -96,8 +96,17 @@ class TodoCard extends StatelessWidget {
         _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
             'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
       if (todo.missingZ.isNotEmpty)
-        _Item(2, AppIcons.scan, AppTheme.warning, AppTheme.warningTint, '${todo.missingZ.length} ${todo.missingZ.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport',
-            'Äldst: ${SwedishDates.shortDay(todo.missingZ.first)}', () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p))))),
+        _Item(
+            2,
+            AppIcons.scan,
+            AppTheme.warning,
+            AppTheme.warningTint,
+            '${todo.missingZ.length} ${todo.missingZ.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport',
+            todo.missingZ.length == 1 ? 'Skanna Z-rapporten för ${SwedishDates.shortDay(todo.missingZ.first)}' : 'Äldst: ${SwedishDates.shortDay(todo.missingZ.first)}',
+            // One day: straight to the Skanna page. Several: the Kontroll list, where each opens it.
+            todo.missingZ.length == 1
+                ? () => AppScope.read(context).tabRequests.value = 2
+                : () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p))))),
       if (incomplete > 0)
         _Item(2, AppIcons.edit, AppTheme.fix, AppTheme.fixTint, '$incomplete ${incomplete == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter', 'Tryck för att fylla i det som saknas',
             () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title))),

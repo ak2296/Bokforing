@@ -102,8 +102,18 @@ class _ShellState extends State<Shell> {
     final c = AppScope.read(context);
     if (!identical(c, _app)) {
       _app?.tourRequests.removeListener(_onTourRequest);
-      _app = c..tourRequests.addListener(_onTourRequest);
+      _app?.tabRequests.removeListener(_onTabRequest);
+      _app = c
+        ..tourRequests.addListener(_onTourRequest)
+        ..tabRequests.addListener(_onTabRequest);
     }
+  }
+
+  void _onTabRequest() {
+    final i = _app?.tabRequests.value;
+    if (i == null) return;
+    _app!.tabRequests.value = null;
+    if (mounted && i >= 0 && i < 5) _go(i);
   }
 
   void _onTourRequest() => Future.delayed(const Duration(milliseconds: 450), _startTour);
@@ -117,7 +127,7 @@ class _ShellState extends State<Shell> {
       TourStep(_tabKeys[1], 'Försäljning', 'Dina Z-rapporter och din onlineförsäljning, dag för dag.'),
       TourStep(_tabKeys[3], 'Utgifter', 'Fakturor och kvitton, och vad som återstår att betala.'),
       TourStep(_tabKeys[4], 'Rapporter',
-          'Kontroll, Period, Moms, Bokslut och Redovisning. Här ser du momsen och vad som behöver ses över, och skickar underlaget till din redovisare.'),
+          'Kontroll, Period, Bokslut, SKV och Redovisning. Här ser du vad som behöver ses över, momsen och arbetsgivardeklarationen, och skickar underlaget till din redovisare.'),
       TourStep(_gearKey, 'Inställningar',
           'Slå på automatisk säkerhetskopia och PIN-kod här. Rundturen kan visas igen under Mer.'),
     ]);

@@ -28,6 +28,9 @@ class AppController extends ChangeNotifier {
   /// Raised to show the walkthrough again (Inställningar → Visa rundtur).
   final ValueNotifier<int> tourRequests = ValueNotifier<int>(0);
 
+  /// Asks the shell to show a tab (0 Översikt, 1 Försäljning, 2 Skanna, 3 Utgifter, 4 Rapporter). The shell resets it.
+  final ValueNotifier<int?> tabRequests = ValueNotifier<int?>(null);
+
   /// A newer release the app can install, or null.
   final ValueNotifier<UpdateInfo?> updateAvailable = ValueNotifier<UpdateInfo?>(null);
 

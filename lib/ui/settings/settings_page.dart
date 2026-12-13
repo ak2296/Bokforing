@@ -551,6 +551,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         ].join(' · ').ifEmpty('Tryck för att fylla i'),
                         style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
                       ),
+                      if (_profile.addressLine.isNotEmpty)
+                        Text(_profile.addressLine, style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.88))),
                     ]),
                   ),
                   Icon(_openGroup == 'Företag' ? AppIcons.collapse : AppIcons.expand, color: Colors.white),
@@ -765,6 +767,8 @@ class _CompanyPageState extends State<CompanyPage> {
   final _name = TextEditingController();
   final _org = TextEditingController();
   final _address = TextEditingController();
+  final _postCode = TextEditingController();
+  final _city = TextEditingController();
   final _newName = TextEditingController();
   bool _loaded = false;
   CompanyForm? _form;
@@ -813,6 +817,17 @@ class _CompanyPageState extends State<CompanyPage> {
       _name.text = p.name;
       _org.text = p.orgNumber;
       _address.text = p.address;
+      _postCode.text = p.postCode;
+      _city.text = p.city;
+      // An address typed as one line before: split off the post code and city.
+      if (p.postCode.isEmpty && p.city.isEmpty) {
+        final m = RegExp(r'[\s,]*(\d{3})\s?(\d{2})\s+([^\d,;]+?)\s*$').firstMatch(p.address);
+        if (m != null) {
+          _postCode.text = '${m.group(1)} ${m.group(2)}';
+          _city.text = m.group(3)!;
+          _address.text = p.address.substring(0, m.start).trim();
+        }
+      }
       _form = form;
       _fiscalMonth = month;
       _savedFiscalMonth = month;
@@ -850,12 +865,24 @@ class _CompanyPageState extends State<CompanyPage> {
                 controller: _org,
                 enabled: !_locked,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Organisationsnummer (valfritt)')),
+                decoration: const InputDecoration(labelText: 'Organisationsnummer')),
             const SizedBox(height: 12),
             TextField(
                 controller: _address,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Adress (valfritt)', hintText: 'Storgatan 1')),
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Gatuadress', hintText: 'Storgatan 1')),
+            const SizedBox(height: 12),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 120,
+                child: TextField(
+                    controller: _postCode,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Postnummer', hintText: '123 45')),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
+            ]),
             const SizedBox(height: 16),
             const Text('Företagsform'),
             const SizedBox(height: 8),
@@ -945,7 +972,7 @@ class _CompanyPageState extends State<CompanyPage> {
               onPressed: () async {
                 final controller = AppScope.read(context);
                 await controller.repo.saveProfile(
-                    BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text));
+                    BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
                 if (_form != null) await controller.repo.setCompanyForm(_form!);
                 final pct = double.tryParse(_taxPercent.text.trim().replaceAll(',', '.'));
                 await controller.repo.setTaxEstimate(

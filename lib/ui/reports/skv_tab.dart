@@ -74,7 +74,6 @@ class _SkvTabState extends State<SkvTab> {
   Ink2Draft? _ink2;
   TaxPayment? _yearTax;
   CompanyForm? _form;
-  String _post = '';
 
   @override
   void initState() {
@@ -112,7 +111,6 @@ class _SkvTabState extends State<SkvTab> {
     final payments = [for (final p in await repo.taxPaymentsBetween(period.from, period.to)) if (p.kind != TaxPayment.yearTax) p];
     final eu = await loadEuSales(repo, period.fileTag);
     final form = await repo.companyForm();
-    final post = await repo.setting('sru_post') ?? '';
     NeDraft? ne;
     Ink2Draft? ink2;
     TaxPayment? yearTax;
@@ -142,7 +140,6 @@ class _SkvTabState extends State<SkvTab> {
         _ink2 = ink2;
         _yearTax = yearTax;
         _form = form;
-        _post = post;
         _payments = payments;
         _before = before;
         _contact = contact;
@@ -241,28 +238,36 @@ class _SkvTabState extends State<SkvTab> {
     if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
   }
 
-  /// Postnummer and postort for the file: the owner's own, or read from the address.
+  /// The sender of the SRU file: the company's own address from the company card.
   SruSender? _sender() {
     final profile = widget.profile;
-    final saved = _post.split('|');
-    final parsed = saved.length == 2 && saved[0].isNotEmpty ? (saved[0], saved[1]) : SruSender.parsePost(profile.address);
-    if (parsed == null) return null;
-    return SruSender(name: profile.name, address: profile.address, postnummer: parsed.$1, postort: parsed.$2, contact: _contact);
+    final nr = profile.postCode.replaceAll(RegExp(r'\D'), '');
+    var post = (nr.length == 5 && profile.city.trim().isNotEmpty) ? (nr, profile.city.trim()) : null;
+    // An address typed in one line before the card had its own fields.
+    post ??= SruSender.parsePost(profile.address);
+    if (post == null) return null;
+    return SruSender(name: profile.name, address: profile.address, postnummer: post.$1, postort: post.$2, contact: _contact);
   }
 
   Future<void> _editPost() async {
+    final profile = widget.profile;
     final parsed = _sender();
+    final street = TextEditingController(text: profile.address);
     final nr = TextEditingController(text: parsed?.postnummer ?? '');
     final ort = TextEditingController(text: parsed?.postort ?? '');
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Postadress'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: nr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Postnummer, 5 siffror')),
-          const SizedBox(height: 8),
-          TextField(controller: ort, decoration: const InputDecoration(labelText: 'Postort')),
-        ]),
+        title: const Text('Företagets adress'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: street, decoration: const InputDecoration(labelText: 'Gatuadress')),
+            const SizedBox(height: 8),
+            TextField(controller: nr, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Postnummer, 5 siffror')),
+            const SizedBox(height: 8),
+            TextField(controller: ort, decoration: const InputDecoration(labelText: 'Postort')),
+          ]),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Avbryt')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Spara')),
@@ -270,9 +275,9 @@ class _SkvTabState extends State<SkvTab> {
       ),
     );
     if (ok != true || !mounted) return;
-    final value = '${nr.text.replaceAll(RegExp(r'\D'), '')}|${ort.text.trim()}';
-    await AppScope.read(context).repo.setSetting('sru_post', value);
-    if (mounted) setState(() => _post = value);
+    final c = AppScope.read(context);
+    await c.repo.saveProfile(profile.copyWith(address: street.text, postCode: nr.text.replaceAll(RegExp(r'\D'), ''), city: ort.text));
+    c.dataChanged();
   }
 
   SruFiles? _sru() {
@@ -435,7 +440,7 @@ class _SkvTabState extends State<SkvTab> {
         ], hints: const {
           'Räkenskapsåret är slut': 'Skatteverket öppnar för året i början av nästa år.',
           'Personnummer finns': 'Fyll i det under Inställningar, företagskortet.',
-          'Postnummer och postort finns': 'Fyll i dem under Postadress.',
+          'Postnummer och postort finns': 'Fyll i dem under Företagets adress, eller på företagskortet.',
         }, from: period.yearFrom, to: period.yearTo, title: period.title),
         Card(
           margin: EdgeInsets.zero,
@@ -456,7 +461,7 @@ class _SkvTabState extends State<SkvTab> {
         ),
         const SizedBox(height: 10),
         LedgerCard(children: [
-          _SkvRow(icon: AppIcons.edit, title: 'Postadress för filen', subtitle: _sender() == null ? 'Postnummer och postort saknas' : '${_sender()!.postnummer} ${_sender()!.postort}', onTap: _editPost),
+          _SkvRow(icon: AppIcons.edit, title: 'Företagets adress', subtitle: _sender() == null ? 'Postnummer och postort saknas' : '${_sender()!.postnummer} ${_sender()!.postort}', onTap: _editPost),
           _SkvRow(
               icon: AppIcons.save,
               title: 'Spara filerna',
@@ -544,6 +549,7 @@ class _SkvTabState extends State<SkvTab> {
             value: _agi.isEmpty ? 'Inga lönebesked' : (agiLeft == 0 ? 'Allt betalt' : Money.kr(agiLeft).format()),
             chips: [('Avdragen skatt', kr(agiTax)), ('Arbetsgivaravgifter', kr(agiFee))],
           ),
+          if (_agi.isNotEmpty) const SizedBox(height: 12),
           if (_agi.isNotEmpty)
             HarvestReadyView(checks.list, hints: checks.hints, from: period.from, to: period.to, title: period.title),
           const SizedBox(height: 4),
@@ -556,28 +562,21 @@ class _SkvTabState extends State<SkvTab> {
                 const SizedBox(height: 6),
                 if (persons.isEmpty)
                   const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Inga lönebesked i perioden. Skanna lönebeskeden först.'))
-                else
-                  Table(
-                    columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(2), 2: FlexColumnWidth(2), 3: FlexColumnWidth(2)},
-                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                    children: [
-                      TableRow(children: [
-                        for (final h in const ['', 'Lön', 'Skatt', 'Avgift'])
-                          Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(h, textAlign: TextAlign.right, style: t.bodySmall?.copyWith(color: AppTheme.muted))),
-                      ]),
-                      for (final p in persons)
-                        TableRow(children: [
-                          Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text(p.name.isEmpty ? 'Utan namn' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          for (final v in [p.gross, p.tax, p.fee])
-                            Text(kr(v.ore ~/ 100), textAlign: TextAlign.right, style: moneyStyle),
-                        ]),
-                      TableRow(children: [
-                        Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: Text('Summa', style: t.titleSmall)),
-                        for (final v in [persons.fold(Money.zero, (a, p) => a + p.gross), persons.fold(Money.zero, (a, p) => a + p.tax), persons.fold(Money.zero, (a, p) => a + p.fee)])
-                          Text(kr(v.ore ~/ 100), textAlign: TextAlign.right, style: t.titleSmall?.merge(moneyStyle)),
-                      ]),
-                    ],
+                else ...[
+                  for (final (i, p) in persons.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: AppTheme.hairline),
+                    _PersonBlock(name: p.name.isEmpty ? 'Utan namn' : p.name, gross: p.gross, tax: p.tax, fee: p.fee),
+                  ],
+                  Divider(height: 1, thickness: 1.5, color: AppTheme.fieldBorder),
+                  _PersonBlock(
+                    name: 'Summa',
+                    gross: persons.fold(Money.zero, (a, p) => a + p.gross),
+                    tax: persons.fold(Money.zero, (a, p) => a + p.tax),
+                    // The same totals as the card above: each month's fee in whole kronor.
+                    fee: Money.kr(agiFee),
+                    strong: true,
                   ),
+                ],
               ]),
             ),
           ),
@@ -759,7 +758,7 @@ class _SkvTabState extends State<SkvTab> {
       ], hints: const {
         'Räkenskapsåret är slut': 'Skatteverket öppnar för året i början av nästa år.',
         'Organisationsnummer finns': 'Fyll i det under Inställningar, företagskortet.',
-        'Postnummer och postort finns': 'Fyll i dem under Postadress.',
+        'Postnummer och postort finns': 'Fyll i dem under Företagets adress, eller på företagskortet.',
         'Skatt på årets resultat är bokförd': 'Tryck på Boka beräknad skatt nedan, eller låt din redovisare boka den.',
       }, from: period.yearFrom, to: period.yearTo, title: period.title),
       Card(
@@ -806,7 +805,7 @@ class _SkvTabState extends State<SkvTab> {
       ),
       const SizedBox(height: 10),
       LedgerCard(children: [
-        _SkvRow(icon: AppIcons.edit, title: 'Postadress för filen', subtitle: _sender() == null ? 'Postnummer och postort saknas' : '${_sender()!.postnummer} ${_sender()!.postort}', onTap: _editPost),
+        _SkvRow(icon: AppIcons.edit, title: 'Företagets adress', subtitle: _sender() == null ? 'Postnummer och postort saknas' : '${_sender()!.postnummer} ${_sender()!.postort}', onTap: _editPost),
         _SkvRow(
             icon: AppIcons.save,
             title: 'Spara filerna',
@@ -907,6 +906,40 @@ class _SkvRow extends StatelessWidget {
           Icon(AppIcons.chevronRight, size: 18, color: AppTheme.compare),
         ]),
       ),
+    );
+  }
+}
+
+/// One employee, or the total: name and lön on the first line, tax and fee under it.
+class _PersonBlock extends StatelessWidget {
+  final String name;
+  final Money gross;
+  final Money tax;
+  final Money fee;
+  final bool strong;
+  const _PersonBlock({required this.name, required this.gross, required this.tax, required this.fee, this.strong = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    String kr(Money m) => Money.kr(m.ore ~/ 100).format(compact: true);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
+            const SizedBox(height: 3),
+            // Lön is the base, not what goes to Skatteverket: quiet.
+            Text('Lön ${kr(gross)}', style: t.bodySmall?.merge(moneyStyle).copyWith(color: AppTheme.muted)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('Skatt ${kr(tax)}', style: t.titleSmall?.merge(moneyStyle)),
+          const SizedBox(height: 3),
+          Text('Avgift ${kr(fee)}', style: t.titleSmall?.merge(moneyStyle)),
+        ]),
+      ]),
     );
   }
 }

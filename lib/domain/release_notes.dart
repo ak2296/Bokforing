@@ -14,6 +14,12 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(47, '13 december 2026', 'Kameran och adressen', [
+    ('Kameran:', 'tryck på texten i bilden så ställer kameran in skärpa och ljus där. Auto uppe till höger tar bilden själv när dokumentet är stilla och skarpt. Det är av tills du slår på det.'),
+    ('Företagskortet:', 'adress, postnummer och postort har egna fält och syns på kortet. Filerna till Skatteverket läser adressen därifrån.'),
+    ('Saknad Z-rapport:', 'en dag öppnar Skanna direkt från Översikt, flera öppnar Kontroll, där varje dag öppnar Skanna.'),
+    ('Utseende:', 'Per anställd i två rader med skatt och avgift till höger, Kontroll i en gul nyans som går att läsa, mer luft kring knapparna i SKV och Bokslut och ovanför Skriv ut.'),
+  ]),
   ReleaseNote(46, '12 december 2026', 'SKV: Skatteverket på ett ställe', [
     ('Ny flik SKV:', 'ersätter Moms, bredvid Redovisning. Fyra knappar: Moms, Arbetsgivare, Övrigt och Betalningar.'),
     ('Övrigt:', 'EU-försäljningen (periodisk sammanställning) som fil, och inkomstdeklarationen som SRU-filer: bilagan NE för enskild firma, INK2, INK2S och INK2R för aktiebolag. Aktiebolaget kan boka beräknad skatt på årets resultat (8910/2512). Allt är provat i Skatteverkets testtjänst, och du ser bara det som hör till din företagsform.'),

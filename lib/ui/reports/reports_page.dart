@@ -87,8 +87,8 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   }
 
   /// Two big buttons that switch what a tab shows (Resultat | Balans, Månad | År).
-  Widget _switchRow(List<(String, Color)> items, int selected, ValueChanged<int> onTap) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+  Widget _switchRow(List<(String, Color)> items, int selected, ValueChanged<int> onTap, {bool last = true}) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 10, 16, last ? 10 : 0),
         child: Row(children: [
           for (final (i, item) in items.indexed) ...[
             if (i > 0) const SizedBox(width: 8),
@@ -150,7 +150,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     if (period == null) return const Center(child: CircularProgressIndicator());
     return Column(children: [
       // Two and two, like the figures on Jämför år.
-      _switchRow([('Moms', AppTheme.compare), ('Arbetsgivare', AppTheme.compare)], _skv < 2 ? _skv : -1, (i) => setState(() => _skv = i)),
+      _switchRow([('Moms', AppTheme.compare), ('Arbetsgivare', AppTheme.compare)], _skv < 2 ? _skv : -1, (i) => setState(() => _skv = i), last: false),
       _switchRow([('Övrigt', AppTheme.compare), ('Betalningar', AppTheme.compare)], _skv >= 2 ? _skv - 2 : -1, (i) => setState(() => _skv = i + 2)),
       Expanded(
         child: ResultView(
@@ -214,7 +214,7 @@ class _ReportTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = <(String, Color, int)>[
-      ('Kontroll', AppTheme.warning, 12),
+      ('Kontroll', AppTheme.control, 12),
       ('Period', AppTheme.seed, 10),
       ('Bokslut', AppTheme.pumpkin, 11),
       ('SKV', AppTheme.compare, 8),
@@ -473,7 +473,7 @@ class MonthlyTable extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: AppTheme.seed, foregroundColor: Colors.white), onPressed: () => printMonthly(context, data), icon: const Icon(AppIcons.print, size: 18), label: const Text('Skriv ut')),
         const SizedBox(height: 16),
         ResultSummaryCard(
@@ -715,9 +715,9 @@ class _YearView extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
                     FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: AppTheme.sales, foregroundColor: Colors.white), onPressed: () => printTable(context, yearTable(y), profile), icon: const Icon(AppIcons.print, size: 18), label: const Text('Skriv ut')),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text('Momsskillnad = utgående moms − ingående moms. Tryck på en månad för att öppna den.',
                         style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 16),

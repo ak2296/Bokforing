@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 14;
+  static const version = 15;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -69,6 +69,11 @@ class AppDatabase {
           if (oldVersion < 14) {
             final batch = db.batch();
             _v14Tables(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 15) {
+            final batch = db.batch();
+            _v15Changes(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -206,6 +211,7 @@ class AppDatabase {
     _v12Changes(batch);
     _v13Changes(batch);
     _v14Tables(batch);
+    _v15Changes(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -275,6 +281,12 @@ class AppDatabase {
   /// v11: what a Z-report says about payments and the till (null when it does not say).
   /// v12: a payment can be split (part cash, part card): the parts as JSON, null when not split.
   /// v13: Svenska Spel's weekly Redovisning, kept with the online sales.
+  /// v15: the company's post code and city, apart from the street address.
+  static void _v15Changes(Batch batch) {
+    batch.execute("ALTER TABLE business_profile ADD COLUMN post_code TEXT NOT NULL DEFAULT ''");
+    batch.execute("ALTER TABLE business_profile ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
+
   /// v14: payments to skattekontot (AGI and moms), one per kind and period.
   static void _v14Tables(Batch batch) {
     batch.execute('''
