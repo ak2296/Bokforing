@@ -216,8 +216,9 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final inPeriod = [for (final i in upToEnd) if (i.bookingDate.compareTo(from) >= 0 && i.bookingDate.compareTo(to) <= 0) i];
 
   final form = await repo.companyForm();
-  final vouchers =
-      SieExport.vouchers(fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, form: form);
+  final deposits = await loadDeposits(repo);
+  final vouchers = SieExport.vouchers(
+      fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, form: form);
   final ledger = Ledger.of(vouchers);
   final title = period.title;
   final empty = vouchers.isEmpty;
@@ -254,6 +255,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       billed: billed,
       payslips: await repo.payslipsBetween(balances.date, to),
       taxPayments: await repo.taxPaymentsBetween(balances.date, to),
+      deposits: deposits,
       form: form,
     ));
     final sheet = BalanceSheet.build(balances, bl, to);
@@ -294,6 +296,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       incomplete.isEmpty ? 'OK' : incomplete.map((i) => i.supplier.isEmpty ? 'okänd leverantör' : i.supplier).take(4).join(', ')
     ),
     ('Ingående balanser', balances.isEmpty ? 'Saknas' : 'Finns', balances.isEmpty ? 'Fyll i under Inställningar → Ingående balanser' : 'OK'),
+    if (!balances.isEmpty && balances.date.compareTo(period.yearFrom) > 0) ('Bokföringen i Quee börjar', balances.date, 'OK'),
   ];
   final issues = checks.where((c) => c.$3 != 'OK').length;
   final controlDetail = missing.isNotEmpty
@@ -314,6 +317,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     billed: billed,
     payslips: payslips,
     taxPayments: taxPayments,
+    deposits: deposits,
     form: form,
   );
 
@@ -436,6 +440,15 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       checks: common,
     ),
     balanceItem.withChecks([over, balOk, zOk, invOk]),
+    for (final e in balances.entries)
+      if (e.rows.isNotEmpty && balances.date.compareTo(to) <= 0)
+        PackageItem(
+          id: 'lager${e.id}',
+          title: 'Lagerlista',
+          detail: '${e.rows.length} varor ${balances.date}, PDF + Excel',
+          table: stockCountTable(e, balances.date),
+          checks: [over],
+        ),
     PackageItem(
       id: 'kontroll',
       title: 'Kontrollrapport',

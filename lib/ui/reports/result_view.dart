@@ -100,8 +100,9 @@ class _Data {
   final CompanyForm? form;
   /// Invoices to customers up to the period's end, so a payment of an older one is booked.
   final List<SalesInvoice> billed;
+  final List<CashDeposit> deposits;
   const _Data(this.period, this.report, this.profile, this.sales, this.invoices, this.online, this.payslips, this.taxPayments, this.balances,
-      {this.form, this.billed = const []});
+      {this.form, this.billed = const [], this.deposits = const []});
 
   /// The balance sheet on the last day of the period: the opening balances plus
   /// every verification from the balance date. Null when there is no opening balance
@@ -118,6 +119,7 @@ class _Data {
       billed: await c.repo.salesInvoicesBetween('2000-01-01', period.to),
       payslips: await c.repo.payslipsBetween(from, period.to),
       taxPayments: await c.repo.taxPaymentsBetween(from, period.to),
+      deposits: deposits,
       form: form,
     ));
     return BalanceSheet.build(balances, ledger, period.to);
@@ -135,7 +137,7 @@ class _Data {
         title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online, billed: billed);
     final payslips = await c.repo.payslipsBetween(p.from, p.to);
     return _Data(p, report, await c.repo.profile(), sales, upToEnd, online, payslips, await c.repo.taxPaymentsBetween(p.from, p.to), await loadBalances(c.repo),
-        form: await c.repo.companyForm(), billed: billed);
+        form: await c.repo.companyForm(), billed: billed, deposits: await loadDeposits(c.repo));
   }
 
   /// The verifications of the period, as the SIE file gets them.
@@ -148,6 +150,7 @@ class _Data {
         billed: billed,
         payslips: payslips,
         taxPayments: taxPayments,
+        deposits: deposits,
         form: form,
       ));
 
@@ -188,6 +191,7 @@ Future<void> _exportSie(BuildContext context, _Data data) async {
       billed: data.billed,
       payslips: data.payslips,
       taxPayments: data.taxPayments,
+      deposits: data.deposits,
       form: data.form,
     );
     final bytes = SieExport.encode(text);
@@ -609,6 +613,7 @@ class _AccountingBody extends StatelessWidget {
                   billed: data.billed,
                   payslips: data.payslips,
                   taxPayments: data.taxPayments,
+                  deposits: data.deposits,
                   form: data.form,
                 ),
               ),

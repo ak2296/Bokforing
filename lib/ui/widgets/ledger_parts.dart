@@ -136,29 +136,38 @@ class MonthPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppTheme.hairline),
         ),
+        // Only the month itself opens the picker; everything left or right of it steps a month.
         child: Row(children: [
-          IconButton(
-              tooltip: 'Föregående månad',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(AppIcons.chevronLeft, size: 20),
-              onPressed: onPrevious),
-          Expanded(
-            child: Builder(builder: (at) => InkWell(
-              onTap: onTitle == null ? null : () => onTitle!(at),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(AppIcons.calendar, size: 16, color: AppTheme.muted),
-                const SizedBox(width: 6),
-                Text(title, style: Theme.of(context).textTheme.titleSmall),
-                Icon(AppIcons.expand, size: 16, color: AppTheme.muted),
-              ]),
-            )),
-          ),
-          IconButton(
-              tooltip: 'Nästa månad',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(AppIcons.chevronRight, size: 20),
-              onPressed: onNext),
+          _step('Föregående månad', AppIcons.chevronLeft, Alignment.centerLeft, onPrevious),
+          Builder(builder: (at) => InkWell(
+                onTap: onTitle == null ? null : () => onTitle!(at),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(AppIcons.calendar, size: 16, color: AppTheme.muted),
+                    const SizedBox(width: 6),
+                    Text(title, style: Theme.of(context).textTheme.titleSmall),
+                    Icon(AppIcons.expand, size: 16, color: AppTheme.muted),
+                  ]),
+                ),
+              )),
+          _step('Nästa månad', AppIcons.chevronRight, Alignment.centerRight, onNext),
         ]),
+      );
+
+  /// One side of the pill: its arrow at the edge, the whole side a tap target.
+  Widget _step(String label, IconData icon, Alignment side, VoidCallback onTap) => Expanded(
+        child: Tooltip(
+          message: label,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Align(
+              alignment: side,
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Icon(icon, size: 20)),
+            ),
+          ),
+        ),
       );
 }
 

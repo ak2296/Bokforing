@@ -195,7 +195,7 @@ class _AgiPageState extends State<AgiPage> {
                   ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: AppTheme.accounting),
+                    style: FilledButton.styleFrom(backgroundColor: AppTheme.accounting, foregroundColor: Colors.white),
                     icon: const Icon(AppIcons.save, size: 18),
                     label: const Text('Spara filen'),
                     onPressed: canSend ? () => _save(r, employer) : null,

@@ -200,7 +200,7 @@ class _MomsFilePageState extends State<MomsFilePage> {
               ),
             const SizedBox(height: 6),
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: AppTheme.accounting),
+              style: FilledButton.styleFrom(backgroundColor: AppTheme.accounting, foregroundColor: Colors.white),
               icon: const Icon(AppIcons.save, size: 18),
               label: const Text('Spara momsfilen'),
               onPressed: canSend ? () => _save(r) : null,

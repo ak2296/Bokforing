@@ -1,4 +1,5 @@
 import '../domain/ledger.dart';
+import 'balances_store.dart';
 import '../export/sie_export.dart';
 import 'repository.dart';
 
@@ -12,5 +13,6 @@ Future<Ledger> loadLedgerBetween(Repository repo, String from, String to) async 
       billed: await repo.salesInvoicesBetween('2000-01-01', to),
       payslips: await repo.payslipsBetween(from, to),
       taxPayments: await repo.taxPaymentsBetween(from, to),
+      deposits: await loadDeposits(repo),
       form: await repo.companyForm(),
     ));

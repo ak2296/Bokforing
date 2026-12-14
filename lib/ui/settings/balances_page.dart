@@ -9,9 +9,13 @@ import '../../domain/balances.dart';
 import '../../domain/bank_statement.dart';
 import '../../domain/dates.dart';
 import '../../domain/money.dart';
+import '../../domain/sie_import.dart';
+import '../../domain/cash_summary.dart';
+import '../../domain/company_form.dart';
 import '../app_icons.dart';
 import '../theme.dart';
 import '../widgets/blur_overlay.dart';
+import 'stock_count_page.dart';
 
 /// Inställningar → Företag → Ingående balanser: what the owner knows on the
 /// first day of the financial year. The balance sheet is built from this.
@@ -31,9 +35,56 @@ class _BalancesPageState extends State<BalancesPage> {
     if (_b == null) _load();
   }
 
+  bool _soleTrader = false;
+  bool _company = false;
+
   Future<void> _load() async {
-    final b = await loadBalances(AppScope.read(context).repo);
-    if (mounted) setState(() => _b = b);
+    final repo = AppScope.read(context).repo;
+    final b = await loadBalances(repo);
+    final form = await repo.companyForm();
+    if (mounted) {
+      setState(() {
+        _b = b;
+        _soleTrader = form == CompanyForm.enskildFirma;
+        _company = form == CompanyForm.aktiebolag;
+      });
+    }
+  }
+
+  /// Every balance account from the accountant's or the old program's SIE file.
+  Future<void> _importSie() async {
+    final picked = await FilePicker.pickFiles(type: FileType.any);
+    final path = picked.firstOrNull?.path;
+    if (path == null || !mounted) return;
+    final SieOpening found;
+    try {
+      found = readSieOpening(await File(path).readAsBytes(), wanted: _b!.date);
+    } on Object catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is FormatException ? e.message : 'Filen gick inte att läsa.')));
+      return;
+    }
+    if (!mounted) return;
+    final next = OpeningBalances(found.date, found.entries);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hämta balanserna?'),
+        content: Text([
+          '${next.entries.length} konton den ${next.date}.',
+          'Tillgångar ${next.assets.format()}',
+          'Skulder ${next.debts.format()}',
+          'Eget kapital ${next.equity.format()}',
+          if (found.movedToYearStart) 'Filen har inga verifikationer fram till ditt datum, så filens startdag används.',
+          if (_b!.entries.isNotEmpty) 'De ${_b!.entries.length} rader du har i dag ersätts.',
+        ].join('\n')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Avbryt')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hämta')),
+        ],
+      ),
+    );
+    if (yes == true) await _save(next);
   }
 
   Future<void> _save(OpeningBalances b) async {
@@ -54,13 +105,32 @@ class _BalancesPageState extends State<BalancesPage> {
     if (d != null) await _save(b.onDate(SwedishDates.iso(d)));
   }
 
+  Future<void> _countStock(String id) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StockCountPage(id: id)));
+    if (mounted) await _load();
+  }
+
   Future<void> _edit({BalanceEntry? entry, required bool asset}) async {
+    // A counted list is edited where it was made.
+    if (entry != null && entry.rows.isNotEmpty) return _countStock(entry.id);
     final result = await showBlurSheet<Object>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => _EntrySheet(entry: entry, asset: asset, date: _b!.date),
+      builder: (context) => _EntrySheet(entry: entry, asset: asset, date: _b!.date, soleTrader: _soleTrader, company: _company),
     );
-    if (result is BalanceEntry) await _save(_b!.withEntry(result));
+    if (result is _Count) await _countStock(result.id);
+    if (result is BalanceEntry) {
+      var next = _b!;
+      // A counted till is the whole of Kassa: other cash lines would count twice.
+      if (result.counted != null) {
+        for (final e in _b!.entries) {
+          if (e.kind == BalanceKind.cash && e.id != result.id) next = next.without(e.id);
+        }
+      }
+      await _save(next.withEntry(result));
+      // A counted figure is worked back from the records.
+      if (result.counted != null) await _load();
+    }
     if (result == 'delete' && entry != null) await _save(_b!.without(entry.id));
   }
 
@@ -76,8 +146,11 @@ class _BalancesPageState extends State<BalancesPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 Text(
-                    'Fyll i det du vet den dag räkenskapsåret började. Det du inte vet kan din redovisare fylla i. Balansräkningen i Rapporter bygger på detta.',
+                    'Skriv vad företaget hade på datumet nedan. Det är förra årets slutsiffror, en summa per rad. Det du inte vet kan din redovisare fylla i.',
                     style: t.bodyMedium),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(onPressed: _importSie, icon: const Icon(AppIcons.file, size: 18), label: const Text('Hämta allt från en SIE-fil')),
+                Text('Be redovisaren eller ditt gamla program om en SIE-fil.', style: t.bodySmall, textAlign: TextAlign.center),
                 const SizedBox(height: 10),
                 Card(
                   margin: EdgeInsets.zero,
@@ -89,6 +162,14 @@ class _BalancesPageState extends State<BalancesPage> {
                     onTap: _pickDate,
                   ),
                 ),
+                if (b.entries.isEmpty)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Nytt företag'),
+                    subtitle: const Text('Det fanns ingenting den dagen'),
+                    value: b.fromZero,
+                    onChanged: (v) => _save(OpeningBalances(b.date, const [], fromZero: v)),
+                  ),
                 const SizedBox(height: 10),
                 _equityBar(context, b),
                 const SizedBox(height: 10),
@@ -151,6 +232,9 @@ class _BalancesPageState extends State<BalancesPage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(e.name.isEmpty ? e.kind.label : e.name),
                       Text(_detail(e), style: t.bodySmall),
+                      if (e.counted != null && e.amount.isNegative)
+                        Text('Kassan blir negativ: insättningar eller uttag saknas sedan ${_b!.date}.',
+                            style: TextStyle(color: AppTheme.warning, fontSize: 12.5)),
                     ]),
                   ),
                   Text(e.amount.format(), style: moneyStyle.copyWith(fontWeight: FontWeight.w600)),
@@ -172,7 +256,10 @@ class _BalancesPageState extends State<BalancesPage> {
 
   String _detail(BalanceEntry e) => [
         e.kind.label,
-        'konto ${e.kind.account}',
+        'konto ${e.accountNumber}',
+        if (e.counted != null) 'räknat ${e.countDate}',
+        if (e.boughtYear != null) 'köpt ${e.boughtYear}',
+        if (e.rows.isNotEmpty) '${e.rows.length} varor',
         if (e.years != null) '${e.years} år kvar',
         if (e.monthsLeft != null) '${e.monthsLeft} mån kvar',
         if (e.ratePercent != null) '${e.ratePercent.toString().replaceAll('.', ',')} % ränta',
@@ -211,11 +298,23 @@ class _BalancesPageState extends State<BalancesPage> {
   }
 }
 
+/// The sheet asks for the stock count page.
+class _Count {
+  final String id;
+  const _Count(this.id);
+}
+
 class _EntrySheet extends StatefulWidget {
   final BalanceEntry? entry;
   final bool asset;
   final String date;
-  const _EntrySheet({required this.entry, required this.asset, required this.date});
+
+  /// Enskild firma: the NE-bilaga and the K1 limits apply.
+  final bool soleTrader;
+
+  /// Aktiebolag: the figures are in last year's årsredovisning.
+  final bool company;
+  const _EntrySheet({required this.entry, required this.asset, required this.date, required this.soleTrader, required this.company});
 
   @override
   State<_EntrySheet> createState() => _EntrySheetState();
@@ -224,7 +323,51 @@ class _EntrySheet extends StatefulWidget {
 class _EntrySheetState extends State<_EntrySheet> {
   late BalanceKind _kind = widget.entry?.kind ?? (widget.asset ? BalanceKind.bank : BalanceKind.loan);
   late final _name = TextEditingController(text: widget.entry?.name ?? '');
-  late final _amount = TextEditingController(text: widget.entry == null ? '' : '${widget.entry!.amount.ore / 100}'.replaceAll('.', ','));
+  late final _amount = TextEditingController(text: widget.entry == null ? '' : _kr(widget.entry!.counted ?? widget.entry!.amount));
+  late final _cost = TextEditingController(text: widget.entry?.cost == null ? '' : _kr(widget.entry!.cost!));
+  late final _bought = TextEditingController(text: widget.entry?.boughtYear?.toString() ?? '');
+  late bool _fromPurchase = widget.entry?.cost != null;
+  late bool _count = widget.entry == null || widget.entry!.counted != null;
+  late String _countDate = widget.entry?.countDate ?? SwedishDates.iso(DateTime.now());
+  String? _countNote;
+  static String _kr(Money m) => (m.ore % 100 == 0 ? '${m.ore ~/ 100}' : (m.ore / 100).toStringAsFixed(2)).replaceAll('.', ',');
+  /// The value the tax rule gives for the purchase, or null while it is not filled in.
+  Money? get _worked {
+    final cost = Money.parse(_cost.text.trim());
+    final year = int.tryParse(_bought.text.trim());
+    final now = int.parse(widget.date.substring(0, 4));
+    if (cost == null || cost.ore <= 0 || year == null || year < 1900 || year > now) return null;
+    return writtenDownValue(cost, year, now);
+  }
+
+  Future<void> _pickCountDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: DateTime.parse(_countDate),
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (d == null) return;
+    setState(() => _countDate = SwedishDates.iso(d));
+    await _checkDays();
+  }
+
+  /// Days without cash and card figures are booked as all cash, so the count can
+  /// not be worked back over them.
+  Future<void> _checkDays() async {
+    if (_countDate.compareTo(widget.date) < 0) return;
+    final sales = await AppScope.read(context).repo.dailySalesBetween(widget.date, _countDate);
+    final missing = CashSummary.of(sales, const []).zDaysWithoutPayments;
+    if (!mounted) return;
+    setState(() => _countNote =
+        missing == 0 ? null : '$missing Z-rapporter saknar kontant och kort. Kassan vid start blir då fel. Fyll i dem först, eller välj Belopp ${widget.date}.');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_kind == BalanceKind.cash && _count) WidgetsBinding.instance.addPostFrameCallback((_) => _checkDays());
+  }
   late final _years = TextEditingController(text: widget.entry?.years?.toString() ?? '');
   late final _months = TextEditingController(text: widget.entry?.monthsLeft?.toString() ?? '');
   late final _rate = TextEditingController(text: widget.entry?.ratePercent?.toString().replaceAll('.', ',') ?? '');
@@ -233,7 +376,7 @@ class _EntrySheetState extends State<_EntrySheet> {
 
   @override
   void dispose() {
-    for (final c in [_name, _amount, _years, _months, _rate]) {
+    for (final c in [_name, _amount, _years, _months, _rate, _cost, _bought]) {
       c.dispose();
     }
     super.dispose();
@@ -270,9 +413,14 @@ class _EntrySheetState extends State<_EntrySheet> {
   }
 
   void _save() {
-    final amount = Money.parse(_amount.text.trim());
-    if (amount == null || amount.ore <= 0) {
-      setState(() => _error = 'Skriv ett belopp i kronor.');
+    final worked = _kind == BalanceKind.asset && _fromPurchase ? _worked : null;
+    final count = _kind == BalanceKind.cash && _count;
+    final amount = worked ?? Money.parse(_amount.text.trim());
+    // An asset written down to nothing is still kept: it is on the list of assets.
+    // An imported account may be negative: accumulated write-off, an overdraft.
+    final imported = widget.entry?.account != null;
+    if (amount == null || (amount.ore < 0 && !imported) || (amount.ore == 0 && worked == null && !count && !imported) || (_kind == BalanceKind.asset && _fromPurchase && worked == null)) {
+      setState(() => _error = _fromPurchase && _kind == BalanceKind.asset ? 'Skriv inköpspris och år.' : 'Skriv ett belopp i kronor.');
       return;
     }
     Navigator.pop(
@@ -285,8 +433,91 @@ class _EntrySheetState extends State<_EntrySheet> {
         years: _kind == BalanceKind.asset ? int.tryParse(_years.text.trim()) : null,
         monthsLeft: _kind == BalanceKind.loan ? int.tryParse(_months.text.trim()) : null,
         ratePercent: _kind == BalanceKind.loan ? double.tryParse(_rate.text.trim().replaceAll(',', '.')) : null,
+        account: widget.entry?.kind == _kind ? widget.entry?.account : null,
+        cost: worked == null ? null : Money.parse(_cost.text.trim()),
+        boughtYear: worked == null ? null : int.tryParse(_bought.text.trim()),
+        counted: count ? amount : null,
+        countDate: count ? _countDate : null,
       ),
     );
+  }
+
+  /// Where the figure stands on last year's NE-bilaga.
+  String? _ne() {
+    if (widget.company) return 'Förra årets årsredovisning, balansräkningen';
+    if (!widget.soleTrader) return null;
+    final box = switch (_kind) {
+      BalanceKind.bank || BalanceKind.cash => 'B9',
+      BalanceKind.building => 'B2 (mark: B3)',
+      BalanceKind.asset => 'B4',
+      BalanceKind.stock => 'B6',
+      BalanceKind.receivable => 'B7',
+      BalanceKind.otherReceivable => 'B8',
+      BalanceKind.loan => 'B13',
+      BalanceKind.taxDebt => 'B14',
+      BalanceKind.supplier => 'B15',
+      BalanceKind.otherDebt => 'B16',
+    };
+    return _kind == BalanceKind.cash && _count ? null : 'Förra årets NE-bilaga: ruta $box';
+  }
+
+  /// No papers: the value worked out from what was paid and when.
+  List<Widget> _purchase(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final worked = _worked;
+    return [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Räkna från inköpet'),
+        subtitle: const Text('När du inte har förra årets värde'),
+        value: _fromPurchase,
+        onChanged: (v) => setState(() {
+          _fromPurchase = v;
+          _error = null;
+        }),
+      ),
+      if (_fromPurchase) ...[
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _cost,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Inköpspris (kr)'),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _bought,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Köpt år'),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ),
+        ]),
+        if (_error != null) Text(_error!, style: TextStyle(color: AppTheme.danger, fontSize: 13)),
+        const SizedBox(height: 6),
+        if (worked != null) Text('Värde ${widget.date}: ${worked.format()}', style: t.titleSmall),
+        Text(
+            'Lägsta värdet enligt kompletteringsregeln: 20 % mindre för varje år, 0 kr efter fem år. Fråga redovisaren om förra årets värde finns.'
+            ' Inköp under ett halvt prisbasbelopp (29 600 kr år 2026) får bokas som kostnad direkt.',
+            style: t.bodySmall),
+      ],
+    ];
+  }
+
+  /// Count the shelves, on a page of its own, instead of adding up on paper.
+  List<Widget> _stockList(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return [
+      TextButton.icon(
+        onPressed: () => Navigator.pop(context, _Count(widget.entry?.id ?? DateTime.now().microsecondsSinceEpoch.toString())),
+        icon: const Icon(AppIcons.add, size: 18),
+        label: const Text('Räkna ihop vara för vara'),
+      ),
+      if (widget.soleTrader) Text('Lager på högst ett halvt prisbasbelopp (29 600 kr år 2026) behöver inte tas upp.', style: t.bodySmall),
+    ];
   }
 
   @override
@@ -301,16 +532,49 @@ class _EntrySheetState extends State<_EntrySheet> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 4, children: [
             for (final k in kinds)
-              ChoiceChip(label: Text(k.label), selected: k == _kind, onSelected: (_) => setState(() => _kind = k)),
+              ChoiceChip(label: Text(k.label), selected: k == _kind, onSelected: (_) {
+                setState(() {
+                  _kind = k;
+                  _error = null;
+                });
+                if (k == BalanceKind.cash && _count) _checkDays();
+              }),
           ]),
           const SizedBox(height: 12),
           TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: 'Namn (valfritt)', hintText: _kind.label)),
           const SizedBox(height: 10),
-          TextField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: 'Belopp den ${widget.date} (kr)', errorText: _error),
-          ),
+          if (_kind == BalanceKind.cash) ...[
+            SegmentedButton<bool>(
+              segments: [
+                const ButtonSegment(value: true, label: Text('Räkna kassan')),
+                ButtonSegment(value: false, label: Text('Belopp ${widget.date}')),
+              ],
+              selected: {_count},
+              onSelectionChanged: (s) {
+                setState(() => _count = s.first);
+                if (_count) _checkDays();
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (!(_kind == BalanceKind.asset && _fromPurchase))
+            TextField(
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: _kind == BalanceKind.cash && _count ? 'Kontanter i kassan (kr)' : 'Belopp den ${widget.date} (kr)',
+                helperText: _ne(),
+                errorText: _error,
+              ),
+            ),
+          if (_kind == BalanceKind.cash && _count) ...[
+            TextButton.icon(onPressed: _pickCountDate, icon: const Icon(AppIcons.calendar, size: 18), label: Text('Räknat vid stängning $_countDate')),
+            Text('Appen räknar bakåt till vad som fanns ${widget.date}, med Z-rapporterna, kontantköpen och insättningarna.',
+                style: Theme.of(context).textTheme.bodySmall),
+            if (_countNote != null) Text(_countNote!, style: TextStyle(color: AppTheme.warning, fontSize: 13)),
+          ],
+          if (_kind == BalanceKind.asset) ..._purchase(context),
+          if (_kind == BalanceKind.stock) ..._stockList(context),
           if (_kind == BalanceKind.bank) ...[
             const SizedBox(height: 4),
             TextButton.icon(onPressed: _fromFile, icon: const Icon(AppIcons.file, size: 18), label: const Text('Hämta från bankfil')),

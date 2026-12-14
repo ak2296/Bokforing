@@ -5,6 +5,7 @@ import '../domain/models.dart';
 import 'app_icons.dart';
 import 'history_page.dart';
 import 'record_details.dart';
+import 'review/cash_deposit_page.dart';
 import 'review/invoice_review_page.dart';
 import 'review/online_review_page.dart';
 import 'review/payslip_review_page.dart';
@@ -29,7 +30,7 @@ class ScanTab extends StatelessWidget {
       context: context,
       showDragHandle: true,
       builder: (sheet) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Align(alignment: Alignment.centerLeft, child: Text('Fyll i själv')),
@@ -38,8 +39,10 @@ class ScanTab extends StatelessWidget {
             (AppIcons.expenses, 'Ny faktura eller kvitto', const InvoiceReviewPage()),
             (AppIcons.register, 'Ny Z-rapport', const ZReviewPage()),
             (AppIcons.delivery, 'Ny onlineförsäljning', const OnlineReviewPage()),
+            (AppIcons.delivery, 'Ny Svenska Spel-redovisning', const OnlineReviewPage(game: true)),
             (AppIcons.salesInvoice, 'Ny försäljningsfaktura', const SalesInvoiceReviewPage()),
             (AppIcons.payments, 'Nytt lönebesked', const PayslipReviewPage()),
+            (AppIcons.payments, 'Insättning på banken', const CashDepositPage()),
           ])
             ListTile(
               leading: Icon(icon),
@@ -51,7 +54,7 @@ class ScanTab extends StatelessWidget {
               },
             ),
           const SizedBox(height: 8),
-        ]),
+        ])),
       ),
     );
   }
@@ -272,7 +275,7 @@ class _ScanButtonState extends State<_ScanButton> with SingleTickerProviderState
       excludeSemantics: true,
       child: CustomPaint(
         painter: _EdgeLight(_turn, seed),
-        child: Padding(padding: const EdgeInsets.all(3), child: button),
+        child: Padding(padding: const EdgeInsets.all(_EdgeLight._width), child: button),
       ),
     );
   }
@@ -286,7 +289,7 @@ class _EdgeLight extends CustomPainter {
   final Color base;
   _EdgeLight(this.turn, this.base) : super(repaint: turn);
 
-  static const _width = 3.0;
+  static const _width = 2.0;
 
   /// Share of the edge the band covers, and its colours from tail to head.
   static const _band = 0.31;

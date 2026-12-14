@@ -1,3 +1,5 @@
+import '../data/balances_store.dart';
+import '../domain/balances.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/reports.dart';
@@ -40,8 +42,11 @@ class MonthData {
 
   /// The month's invoices to customers (by invoice date).
   final List<SalesInvoice> billed;
+
+  /// Cash carried to the bank in the month.
+  final List<CashDeposit> deposits;
   const MonthData(this.profile, this.categories, this.sales, this.invoices, this.online, this.report,
-      {this.rounded = false, this.payslips = const [], this.billed = const []});
+      {this.rounded = false, this.payslips = const [], this.billed = const [], this.deposits = const []});
 
   /// [upToDay]: only the days 1 to that day of the month, for a like-for-like
   /// comparison with a month that is not over yet.
@@ -56,6 +61,10 @@ class MonthData {
     final billed = await repo.salesInvoicesBetween(ym.firstDay, to);
     final rounded = await repo.boolSetting(SettingsKeys.roundExpenses);
     final payslips = await repo.payslipsBetween(ym.firstDay, to);
+    final deposits = [
+      for (final d in await loadDeposits(repo))
+        if (d.date.compareTo(ym.firstDay) >= 0 && d.date.compareTo(to) <= 0) d,
+    ];
     final expenses = [
       ...invoices,
       for (final p in payslips) ...p.asExpenses(),
@@ -68,6 +77,6 @@ class MonthData {
         invoices: rounded ? [for (final i in expenses) i.roundedToKr()] : expenses,
         online: online,
         billed: billed);
-    return MonthData(profile, cats, sales, invoices, online, report, rounded: rounded, payslips: payslips, billed: billed);
+    return MonthData(profile, cats, sales, invoices, online, report, rounded: rounded, payslips: payslips, billed: billed, deposits: deposits);
   }
 }

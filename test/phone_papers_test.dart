@@ -251,6 +251,14 @@ void main() {
       expect(recent.single.typeLabel, 'Onlineförsäljning');
       await repo.deleteOnlineSale(id);
       expect(await repo.onlineSalesBetween('2026-10-01', '2026-10-31'), isEmpty);
+      await repo.saveOnlineSale(OnlineSale(
+          paymentDate: '2026-10-12',
+          partner: 'Svenska Spel',
+          amount: const Money(100),
+          cash: const Money(100),
+          settlement: Money.zero,
+          meta: const RecordMeta(source: RecordSource.manual)));
+      expect(await repo.knownPartners(), isEmpty, reason: 'Svenska Spel is not suggested as a delivery partner');
       await repo.db.close();
     });
   });

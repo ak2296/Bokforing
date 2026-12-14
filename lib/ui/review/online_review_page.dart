@@ -23,7 +23,10 @@ class OnlineReviewPage extends StatefulWidget {
   final OnlineDraft? draft;
   final ScanContext? scan;
   final OnlineSale? existing;
-  const OnlineReviewPage({super.key, this.draft, this.scan, this.existing});
+
+  /// A Svenska Spel redovisning typed in by hand.
+  final bool game;
+  const OnlineReviewPage({super.key, this.draft, this.scan, this.existing, this.game = false});
 
   @override
   State<OnlineReviewPage> createState() => _OnlineReviewPageState();
@@ -58,13 +61,13 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
     final e = widget.existing;
     _date = TextEditingController(
         text: e?.paymentDate ?? d?.date.value ?? (d == null ? SwedishDates.iso(DateTime.now()) : ''));
-    _partner = TextEditingController(text: e?.partner ?? d?.partner.value ?? '');
+    _partner = TextEditingController(text: e?.partner ?? d?.partner.value ?? (widget.game ? 'Svenska Spel' : ''));
     _number = TextEditingController(text: e?.documentNumber ?? d?.documentNumber.value ?? '');
     _amount = TextEditingController(text: (e?.amount ?? d?.amount.value)?.toInput() ?? '');
     final vat = e != null ? (e.vat.isZero ? null : e.vat) : d?.vat.value;
     _vat = TextEditingController(text: vat?.toInput() ?? '');
     _rate = e?.vatRate ?? d?.vatRate;
-    _game = e?.isGame ?? d?.game ?? false;
+    _game = e?.isGame ?? d?.game ?? widget.game;
     _printed = !_game && (e != null ? !e.vat.isZero : d?.vat.hasValue ?? false);
     _ratePicked = e != null;
     _cash = TextEditingController(text: (e?.cash ?? d?.cash.value)?.toInput() ?? '');

@@ -1,6 +1,7 @@
 class SettingsKeys {
   const SettingsKeys._();
   static const setupDone = 'setup_done';
+  static const cashDeposits = 'cash_deposits';
 
   /// Set when the business has no cash register, so no Z-reports are expected.
   static const noTill = 'no_till';

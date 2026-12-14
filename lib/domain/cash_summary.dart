@@ -1,3 +1,4 @@
+import 'balances.dart';
 import 'models.dart';
 import 'money.dart';
 import 'pay_method.dart';
@@ -20,6 +21,9 @@ class CashSummary {
   final Money bankOut;
   final Money ownerOut;
 
+  /// Cash carried from the till to the bank.
+  final Money deposited;
+
   /// Z-reports in the period, and how many of them carry cash or card figures.
   final int zDays;
   final int zDaysWithPayments;
@@ -31,18 +35,19 @@ class CashSummary {
     required this.ownerOut,
     required this.zDays,
     required this.zDaysWithPayments,
+    this.deposited = Money.zero,
   });
 
   /// Cash in minus cash out.
-  Money get cashLeft => cashIn - cashOut;
+  Money get cashLeft => cashIn - cashOut - deposited;
 
   /// Card and Swish takings minus what was paid from the bank or by card.
-  Money get bankNet => cardIn - bankOut;
+  Money get bankNet => cardIn + deposited - bankOut;
 
   /// Z-reports without cash or card figures (older ones): the totals miss them.
   int get zDaysWithoutPayments => zDays - zDaysWithPayments;
 
-  factory CashSummary.of(List<DailySales> sales, List<Invoice> invoices, {List<OnlineSale> online = const []}) {
+  factory CashSummary.of(List<DailySales> sales, List<Invoice> invoices, {List<OnlineSale> online = const [], List<CashDeposit> deposits = const []}) {
     Money sum(Iterable<Money> v) => Money.sum(v);
     Money paidWith(PayMethod m) => sum([
       for (final i in invoices)
@@ -56,6 +61,7 @@ class CashSummary {
       cashOut: paidWith(PayMethod.cash),
       bankOut: paidWith(PayMethod.bank),
       ownerOut: paidWith(PayMethod.owner),
+      deposited: sum([for (final d in deposits) d.amount]),
       zDays: sales.length,
       zDaysWithPayments: sales.where((d) => d.hasCashData).length,
     );

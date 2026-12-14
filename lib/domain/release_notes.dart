@@ -14,6 +14,19 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(50, '14 december 2026', 'Lättare ingående balanser', [
+    ('SIE-fil:', 'hämta alla ingående balanser i ett tryck från redovisarens eller det gamla programmets fil.'),
+    ('Kassa:', 'räkna kontanterna i dag, så räknar appen ut vad som fanns på startdagen.'),
+    ('Inventarier:', 'saknar du förra årets värde räknar appen från inköpspris och år.'),
+    ('Varulager:', 'räkna ihop vara för vara på en egen sida. Listan sparas medan du skriver, går att få som PDF eller Excel och följer med i Redovisarpaketet.'),
+    ('Fler rader:', 'Byggnad och mark och Annan fordran bland tillgångarna.'),
+    ('Nytt företag:', 'ett val för dig som inte hade något på startdagen.'),
+    ('Insättning på banken:', 'ny rad under Skanna, Fyll i själv, när du lämnar in kontanter.'),
+    ('Månadsväljaren:', 'bara själva månaden öppnar väljaren. Resten av raden bläddrar bakåt eller framåt.'),
+    ('Svenska Spel:', 'kan nu fyllas i för hand under Skanna, Fyll i själv. Onlineförsäljning föreslår inte längre Svenska Spel som partner.'),
+    ('Mörkt läge:', 'texten på Spara momsfilen och Spara filen går att läsa.'),
+    ('Skanna-knappen:', 'ljuset runt den är tunnare.'),
+  ]),
   ReleaseNote(49, '14 december 2026', 'Ny Skanna-sida', [
     ('Överst:', 'Importera fil och Fyll i själv ligger bredvid varandra.'),
     ('Nederst:', 'de två skanningsknapparna har en egen yta, nära tummen.'),

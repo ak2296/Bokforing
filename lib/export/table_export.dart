@@ -248,6 +248,17 @@ ReportTable incomeStatementTable(Ledger l, String period) {
   );
 }
 
+/// The count behind the stock figure: what the accountant needs beside the sum.
+ReportTable stockCountTable(BalanceEntry e, String date) => ReportTable(
+      title: 'Lagerlista $date',
+      fileName: 'lagerlista_$date',
+      headers: const ['Vara', 'Antal', 'À-pris', 'Summa'],
+      rows: [
+        for (final r in e.rows) [r.name, '${r.quantity == r.quantity.roundToDouble() ? r.quantity.round() : r.quantity}'.replaceAll('.', ','), excelNumber(r.unit), excelNumber(r.total)],
+      ],
+      totals: ['Summa', '', '', excelNumber(e.amount)],
+    );
+
 /// Balansräkning (utkast): assets on top, equity and debts below. Built from
 /// the opening balances the owner entered and the verifications of the period.
 ReportTable balanceSheetTable(BalanceSheet s) {

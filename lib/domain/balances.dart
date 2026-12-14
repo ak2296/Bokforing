@@ -8,10 +8,13 @@ import 'money.dart';
 enum BalanceKind {
   bank('Bankkonto', 1930, true),
   cash('Kassa', 1910, true),
+  building('Byggnad och mark', 1110, true),
   asset('Inventarier och utrustning', 1220, true),
   stock('Varulager', 1460, true),
   receivable('Kundfordran', 1510, true),
+  otherReceivable('Annan fordran', 1680, true),
   loan('Lån', 2350, false),
+  supplier('Leverantörsskuld', 2440, false),
   taxDebt('Skatteskuld', 2510, false),
   otherDebt('Annan skuld', 2890, false);
 
@@ -21,6 +24,21 @@ enum BalanceKind {
   const BalanceKind(this.label, this.account, this.isAsset);
 
   static BalanceKind byName(String? n) => values.firstWhere((k) => k.name == n, orElse: () => BalanceKind.otherDebt);
+
+  /// The kind a BAS account of another program belongs to.
+  static BalanceKind forAccount(int a) => switch (a) {
+        >= 1910 && < 1920 => cash,
+        >= 1900 && < 2000 => bank,
+        >= 1100 && < 1200 => building,
+        < 1400 => asset,
+        < 1500 => stock,
+        < 1600 => receivable,
+        < 1900 => otherReceivable,
+        >= 2300 && < 2400 => loan,
+        >= 2440 && < 2450 => supplier,
+        >= 2500 && < 2600 => taxDebt,
+        _ => otherDebt,
+      };
 }
 
 /// One line the owner has entered: a bank balance, an asset, a loan.
@@ -36,6 +54,20 @@ class BalanceEntry {
 
   /// Loans: the yearly interest in percent.
   final double? ratePercent;
+
+  /// The account from another program's file; null follows the kind.
+  final int? account;
+
+  /// Assets worked out from the purchase: what it cost and the year it was bought.
+  final Money? cost;
+  final int? boughtYear;
+
+  /// Cash counted in the till on [countDate]: the opening figure is worked back from it.
+  final Money? counted;
+  final String? countDate;
+
+  /// Stock: the count list behind the amount.
+  final List<StockRow> rows;
   const BalanceEntry({
     required this.id,
     required this.kind,
@@ -44,7 +76,17 @@ class BalanceEntry {
     this.years,
     this.monthsLeft,
     this.ratePercent,
+    this.account,
+    this.cost,
+    this.boughtYear,
+    this.counted,
+    this.countDate,
+    this.rows = const [],
   });
+
+  int get accountNumber => account ?? kind.account;
+
+  BalanceEntry withAmount(Money a) => BalanceEntry.fromJson({...toJson(), 'ore': a.ore});
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -54,6 +96,12 @@ class BalanceEntry {
         if (years != null) 'years': years,
         if (monthsLeft != null) 'months': monthsLeft,
         if (ratePercent != null) 'rate': ratePercent,
+        if (account != null) 'account': account,
+        if (cost != null) 'cost': cost!.ore,
+        if (boughtYear != null) 'bought': boughtYear,
+        if (counted != null) 'counted': counted!.ore,
+        if (countDate != null) 'countDate': countDate,
+        if (rows.isNotEmpty) 'rows': [for (final r in rows) [r.name, r.quantity, r.unit.ore]],
       };
 
   static BalanceEntry fromJson(Map<String, Object?> j) => BalanceEntry(
@@ -64,7 +112,46 @@ class BalanceEntry {
         years: (j['years'] as num?)?.toInt(),
         monthsLeft: (j['months'] as num?)?.toInt(),
         ratePercent: (j['rate'] as num?)?.toDouble(),
+        account: (j['account'] as num?)?.toInt(),
+        cost: j['cost'] is int ? Money(j['cost'] as int) : null,
+        boughtYear: (j['bought'] as num?)?.toInt(),
+        counted: j['counted'] is int ? Money(j['counted'] as int) : null,
+        countDate: j['countDate'] as String?,
+        rows: [for (final r in (j['rows'] as List? ?? const [])) StockRow('${r[0]}', (r[1] as num).toDouble(), Money((r[2] as num).toInt()))],
       );
+}
+
+/// One line of a stock count: what, how many and the purchase price of one.
+class StockRow {
+  final String name;
+  final double quantity;
+  final Money unit;
+  const StockRow(this.name, this.quantity, this.unit);
+
+  Money get total => Money((unit.ore * quantity).round());
+}
+
+/// The lowest value an asset may be taken up at when [year] starts, by the tax rule
+/// kompletteringsregeln: 20 percent off for each year it has been owned, nothing
+/// after five. Bought during [year] it is still at cost.
+Money writtenDownValue(Money cost, int boughtYear, int year) => Money(cost.ore * (100 - 20 * (year - boughtYear)).clamp(0, 100) ~/ 100);
+
+/// Cash taken from the till and put into the bank.
+class CashDeposit {
+  final String date;
+  final Money amount;
+  const CashDeposit(this.date, this.amount);
+
+  static String encodeAll(List<CashDeposit> all) => jsonEncode([for (final d in all) [d.date, d.amount.ore]]);
+
+  static List<CashDeposit> decodeAll(String? text) {
+    if (text == null || text.isEmpty) return const [];
+    try {
+      return [for (final d in jsonDecode(text) as List) CashDeposit('${d[0]}', Money((d[1] as num).toInt()))];
+    } on FormatException {
+      return const [];
+    }
+  }
 }
 
 /// The balances the owner knows on one date. Equity is what is left when
@@ -73,9 +160,12 @@ class OpeningBalances {
   /// ISO date the balances are valid on, normally the first day of the financial year.
   final String date;
   final List<BalanceEntry> entries;
-  const OpeningBalances(this.date, this.entries);
 
-  bool get isEmpty => entries.isEmpty;
+  /// A new company: it had nothing on [date], which is an answer and not a gap.
+  final bool fromZero;
+  const OpeningBalances(this.date, this.entries, {this.fromZero = false});
+
+  bool get isEmpty => entries.isEmpty && !fromZero;
 
   Money get assets => Money.sum(entries.where((e) => e.kind.isAsset).map((e) => e.amount));
   Money get debts => Money.sum(entries.where((e) => !e.kind.isAsset).map((e) => e.amount));
@@ -89,9 +179,9 @@ class OpeningBalances {
   }
 
   OpeningBalances without(String id) => OpeningBalances(date, [for (final e in entries) if (e.id != id) e]);
-  OpeningBalances onDate(String d) => OpeningBalances(d, entries);
+  OpeningBalances onDate(String d) => OpeningBalances(d, entries, fromZero: fromZero);
 
-  String encode() => jsonEncode({'date': date, 'entries': [for (final e in entries) e.toJson()]});
+  String encode() => jsonEncode({'date': date, if (fromZero) 'zero': true, 'entries': [for (final e in entries) e.toJson()]});
 
   static OpeningBalances decode(String? text, {required String fallbackDate}) {
     if (text == null || text.isEmpty) return OpeningBalances(fallbackDate, const []);
@@ -99,7 +189,7 @@ class OpeningBalances {
       final j = jsonDecode(text) as Map<String, Object?>;
       return OpeningBalances('${j['date'] ?? fallbackDate}', [
         for (final e in (j['entries'] as List? ?? const [])) BalanceEntry.fromJson((e as Map).cast<String, Object?>()),
-      ]);
+      ], fromZero: j['zero'] == true);
     } on FormatException {
       return OpeningBalances(fallbackDate, const []);
     }
@@ -172,7 +262,7 @@ class BalanceSheet {
     final bal = <int, Money>{};
     for (final e in opening.entries) {
       final sign = e.kind.isAsset ? 1 : -1;
-      bal[e.kind.account] = (bal[e.kind.account] ?? Money.zero) + Money(sign * e.amount.ore);
+      bal[e.accountNumber] = (bal[e.accountNumber] ?? Money.zero) + Money(sign * e.amount.ore);
     }
     for (final a in movements.accounts) {
       if (a.number >= 3000) continue;
@@ -188,11 +278,12 @@ class BalanceSheet {
       return credit ? -s : s;
     }
 
-    final fixed = sum((n) => n >= 1000 && n < 1400);
+    final buildings = sum((n) => n >= 1100 && n < 1200);
+    final fixed = sum((n) => n >= 1000 && n < 1400) - buildings;
     final stock = sum((n) => n >= 1400 && n < 1500);
     final receivables = sum((n) => n >= 1500 && n < 1900);
     final cash = sum((n) => n >= 1900 && n < 2000);
-    final assetsTotal = fixed + stock + receivables + cash;
+    final assetsTotal = buildings + fixed + stock + receivables + cash;
 
     final loans = sum((n) => n >= 2300 && n < 2400, credit: true);
     final suppliers = sum((n) => n >= 2400 && n < 2500, credit: true);
@@ -212,13 +303,14 @@ class BalanceSheet {
     return BalanceSheet(
       asOf,
       [
+        ?row('Byggnader och mark', buildings),
         ?row('Inventarier och utrustning', fixed),
         ?row('Varulager', stock),
         ?row('Fordringar', receivables),
         ?row('Kassa och bank', cash),
       ],
       [
-        BalanceRow('Eget kapital vid årets början', openingEquity),
+        BalanceRow('Eget kapital vid startdatum', openingEquity),
         BalanceRow('Resultat hittills i år', result),
         ?row('Egna insättningar', deposits),
         BalanceRow('Summa eget kapital', equityTotal, strong: true),

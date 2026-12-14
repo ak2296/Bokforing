@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import '../domain/balances.dart';
 import '../domain/cost_types.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import '../domain/sie_import.dart';
 import '../domain/vat.dart';
 import '../domain/voucher.dart';
 
@@ -79,6 +81,7 @@ class SieExport {
     List<SalesInvoice> billed = const [],
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
+    List<CashDeposit> deposits = const [],
     CompanyForm? form,
   }) {
     bool inPeriod(String? d) => d != null && d.compareTo(fromIso) >= 0 && d.compareTo(toIso) <= 0;
@@ -210,6 +213,12 @@ class SieExport {
         ..add(bank, -(p.gross - p.tax)));
     }
 
+    for (final d in deposits.where((d) => inPeriod(d.date))) {
+      vers.add(_Ver('H', d.date, 'Insättning på banken')
+        ..add(bank, d.amount)
+        ..add(cash, -d.amount));
+    }
+
     // What was paid to skattekontot, from the bank, on the day it was paid. The
     // moms stays on its own accounts; the payment goes against 2650, so the
     // debt shrinks by what was paid. For AGI the withheld tax and the fee are
@@ -261,11 +270,12 @@ class SieExport {
     List<SalesInvoice> billed = const [],
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
+    List<CashDeposit> deposits = const [],
     DateTime? generated,
     CompanyForm? form,
   }) {
     final vouchers = SieExport.vouchers(
-        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, form: form);
+        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, form: form);
     final names = <int, String>{};
     for (final v in vouchers) {
       for (final r in v.rows) {
@@ -309,16 +319,10 @@ class SieExport {
 
   /// PC8 (code page 437), as the SIE standard asks.
   static Uint8List encode(String text) {
-    const map = {
-      'Ç': 0x80, 'ü': 0x81, 'é': 0x82, 'â': 0x83, 'ä': 0x84, 'à': 0x85, 'å': 0x86, 'ç': 0x87, 'ê': 0x88,
-      'ë': 0x89, 'è': 0x8A, 'ï': 0x8B, 'î': 0x8C, 'ì': 0x8D, 'Ä': 0x8E, 'Å': 0x8F, 'É': 0x90, 'æ': 0x91,
-      'Æ': 0x92, 'ô': 0x93, 'ö': 0x94, 'ò': 0x95, 'û': 0x96, 'ù': 0x97, 'ÿ': 0x98, 'Ö': 0x99, 'Ü': 0x9A,
-      'á': 0xA0, 'í': 0xA1, 'ó': 0xA2, 'ú': 0xA3, 'ñ': 0xA4, 'Ñ': 0xA5,
-    };
     final bytes = <int>[];
     for (final r in text.runes) {
       final c = String.fromCharCode(r);
-      bytes.add(r < 0x80 ? r : map[c] ?? 0x3F);
+      bytes.add(r < 0x80 ? r : pc8Letters[c] ?? 0x3F);
     }
     return Uint8List.fromList(bytes);
   }

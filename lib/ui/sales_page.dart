@@ -33,7 +33,7 @@ class _SalesPageState extends State<SalesPage> {
         loader: (c) async => (await MonthData.load(c, _ym), await c.repo.closedDays(), await loadBankMatch(c.repo)),
         builder: (context, data) {
           final (m, closed, flags) = data;
-          final cash = CashSummary.of(m.sales, m.invoices, online: m.online);
+          final cash = CashSummary.of(m.sales, m.invoices, online: m.online, deposits: m.deposits);
           final r = m.report;
           final coverage = ZCoverage.of(
             year: _ym.year,

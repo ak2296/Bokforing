@@ -128,7 +128,7 @@ mixin _InvoiceStore on _RepositoryBase, _PayslipStore {
   }
 
   Future<List<String>> knownPartners() async {
-    final rows = await db.rawQuery("SELECT DISTINCT partner FROM online_sales WHERE partner != '' ORDER BY id DESC");
+    final rows = await db.rawQuery("SELECT DISTINCT partner FROM online_sales WHERE partner != '' AND cash_ore IS NULL ORDER BY id DESC");
     return [for (final r in rows) r['partner'] as String];
   }
 

@@ -332,14 +332,16 @@ class _CashCard extends StatelessWidget {
           Text('KASSA DENNA MÅNAD (NETTO)', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
           row('Kontant in', s.cashIn, sub: 'inkomster i kontanter'),
           row('Kontant ut', -s.cashOut, sub: 'utgifter betalda kontant'),
+          if (!s.deposited.isZero) row('Satt in på banken', -s.deposited, sub: 'från kassan'),
           row('Kontant kvar', s.cashLeft, strong: true),
           Divider(height: 14, color: AppTheme.hairline),
           row('Kort och Swish in', s.cardIn, sub: 'inkomster med kort'),
           row('Bank / kort ut', -s.bankOut, sub: 'utgifter betalda med bank eller kort'),
+          if (!s.deposited.isZero) row('Insatt från kassan', s.deposited),
           row('Bank / kort netto', s.bankNet, strong: true),
           const SizedBox(height: 4),
           Text(
-              'Netto, inte saldo: appen har ingen ingående kassa, och kontantinsättningar, löner och uttag finns inte i den.${s.zDays > 0 ? ' ${s.zDaysWithPayments} av ${s.zDays} Z-rapporter har kontant och kort.' : ''}',
+              'Netto, inte saldo: appen har ingen ingående kassa, och löner och uttag finns inte i den.${s.zDays > 0 ? ' ${s.zDaysWithPayments} av ${s.zDays} Z-rapporter har kontant och kort.' : ''}',
               style: t.bodySmall),
         ]),
       ),
@@ -405,7 +407,7 @@ class MonthlyTable extends StatelessWidget {
     ];
 
     final diff = r.vatDifference;
-    final cash = CashSummary.of(data.sales, data.invoices, online: data.online);
+    final cash = CashSummary.of(data.sales, data.invoices, online: data.online, deposits: data.deposits);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
       children: [
