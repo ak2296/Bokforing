@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(49, '14 december 2026', 'Ny Skanna-sida', [
+    ('Överst:', 'Importera fil och Fyll i själv ligger bredvid varandra.'),
+    ('Nederst:', 'de två skanningsknapparna har en egen yta, nära tummen.'),
+  ]),
   ReleaseNote(48, '14 december 2026', 'Månadsväljare, kassaregister och årsbokslut', [
     ('Välj månad:', 'tryck på månadens eller periodens namn, så öppnas en ruta med månader, kvartal eller år.'),
     ('Ingen kassa:', 'stäng av Jag har kassaregister under Företagsuppgifter, så väntar appen inga Z-rapporter.'),

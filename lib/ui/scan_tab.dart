@@ -15,8 +15,8 @@ import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/blur_overlay.dart';
 
-/// Scanning and manual entry. The two scan buttons sit at the bottom, within
-/// reach of the thumb; the ways in without the camera are above them. Nothing
+/// Scanning and manual entry. The two scan buttons sit in a panel at the bottom,
+/// within reach of the thumb; the ways in without the camera are at the top. Nothing
 /// is saved until the user confirms on the review screen.
 class ScanTab extends StatelessWidget {
   const ScanTab({super.key});
@@ -64,16 +64,18 @@ class ScanTab extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           children: [
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Icon(AppIcons.info, color: AppTheme.seed),
-                  const SizedBox(width: 12),
+            // Side by side: the two ways in that need no camera.
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Expanded(
-                    child: Text('Lägg pappret på en mörk yta i bra ljus. Efter bilden justerar du hörnen.',
-                        style: t.bodySmall),
+                    child: _Tile(
+                        icon: AppIcons.file, label: 'Importera fil', note: 'PDF eller bild', onTap: () => importFile(context)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Tile(icon: AppIcons.edit, label: 'Fyll i själv', note: 'Utan papper', onTap: () => _manual(context)),
                   ),
                 ]),
               ),
@@ -98,9 +100,11 @@ class ScanTab extends StatelessWidget {
                             if (i > 0) const Divider(height: 1),
                             ListTile(
                               dense: true,
-                              title: Text(e.title.isEmpty ? e.typeLabel : '${e.typeLabel} · ${e.title}',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(SwedishDates.shortDay(e.date)),
+                              title: Text(e.title.isEmpty ? e.typeLabel : e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: Text([
+                                if (e.title.isNotEmpty) e.typeLabel,
+                                SwedishDates.shortDay(e.date),
+                              ].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
                               trailing: Text(e.amount.format(compact: true), style: moneyStyle),
                               onTap: () => openRecord(context, e.kind, e.id),
                             ),
@@ -109,18 +113,22 @@ class ScanTab extends StatelessWidget {
                       ),
                     ]),
             ),
-            const _Heading('Lägg in utan kamera'),
-            _Tile(icon: AppIcons.file, label: 'Importera fil', onTap: () => importFile(context)),
-            const SizedBox(height: 8),
-            _Tile(icon: AppIcons.edit, label: 'Fyll i själv', onTap: () => _manual(context)),
           ],
         ),
       ),
-      // Pinned under the list, within reach of the thumb; the padding clears the bottom bar.
-      Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom + 8),
+      // The camera panel, pinned within reach of the thumb; it runs on behind the bottom bar.
+      Container(
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(top: BorderSide(color: AppTheme.hairline)),
+        ),
+        padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.paddingOf(context).bottom + 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          const _Heading('Skanna'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text('Tryck för att fotografera', style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+          ),
           const _SaleScanButton(),
           const SizedBox(height: 8),
           const _ScanButton(),
@@ -130,45 +138,39 @@ class ScanTab extends StatelessWidget {
   }
 }
 
-class _Heading extends StatelessWidget {
-  final String text;
-  const _Heading(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      );
-}
-
-/// One way in, as a row: the icon and its name on one line.
+/// One way in without the camera, as a card: its icon above its name.
 class _Tile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String note;
   final VoidCallback onTap;
   const _Tile({
     required this.icon,
     required this.label,
+    required this.note,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              IconTile(icon, background: AppTheme.tint, color: AppTheme.seed),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
-              Icon(AppIcons.chevronRight, size: 18, color: AppTheme.muted),
-            ]),
-          ),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconTile(icon, background: AppTheme.tint, color: AppTheme.seed),
+            const SizedBox(height: 10),
+            Text(label, style: t.titleSmall),
+            Text(note, style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The second scan button: a white pill as wide as the green one below it, only thinner.
