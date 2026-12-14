@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(51, '14 december 2026', 'Inkomstdeklarationen överst', [
+    ('Skatteverket:', 'under övriga deklarationer ligger inkomstdeklarationen nu före periodisk sammanställning.'),
+  ]),
   ReleaseNote(50, '14 december 2026', 'Lättare ingående balanser', [
     ('SIE-fil:', 'hämta alla ingående balanser i ett tryck från redovisarens eller det gamla programmets fil.'),
     ('Kassa:', 'räkna kontanterna i dag, så räknar appen ut vad som fanns på startdagen.'),

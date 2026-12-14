@@ -617,10 +617,12 @@ class _SkvTabState extends State<SkvTab> {
             label: 'Övriga deklarationer, ${period.title}',
             value: 'Två deklarationer',
             extraChips: [
-              HeroStat('EU-försäljning', summary == null ? 'Månad eller kvartal' : (_eu.isEmpty ? 'Ingen' : kr(euSum)), onTap: () => _scrollTo(_euKey)),
               HeroStat('Inkomstdeklaration', _form == CompanyForm.aktiebolag ? 'INK2 ${period.yearTo.substring(0, 4)}' : (ne == null ? '–' : 'NE ${period.yearTo.substring(0, 4)}'), onTap: () => _scrollTo(_incomeKey)),
+              HeroStat('EU-försäljning', summary == null ? 'Månad eller kvartal' : (_eu.isEmpty ? 'Ingen' : kr(euSum)), onTap: () => _scrollTo(_euKey)),
             ],
           ),
+          KeyedSubtree(key: _incomeKey, child: const _Head('Inkomstdeklaration', 'Årets resultat från bokföringen, som bilaga till deklarationen. Din redovisare går igenom det.')),
+          ...incomeTax,
           KeyedSubtree(key: _euKey, child: const _Head('Periodisk sammanställning', 'Behövs bara om du sålt varor eller tjänster momsfritt till företag i andra EU-länder. Dina köpare lämnas i en fil.')),
           if (summary == null)
             const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Den lämnas för en månad eller ett kalenderkvartal. Välj en av dem ovan.'))
@@ -679,8 +681,6 @@ class _SkvTabState extends State<SkvTab> {
             const SizedBox(height: 12),
             Text('Skatteverket kontrollerar VAT-numren när du lämnar in filen. Överföring till avropslager ingår inte. Har du sålt till samma köpare flera gånger läggs beloppen ihop.', style: t.bodySmall),
           ],
-          KeyedSubtree(key: _incomeKey, child: const _Head('Inkomstdeklaration', 'Årets resultat från bokföringen, som bilaga till deklarationen. Din redovisare går igenom det.')),
-          ...incomeTax,
         ],
       SkvPart.payments => <Widget>[
           ReportHero(
