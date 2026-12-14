@@ -65,6 +65,7 @@ class DocumentClassifier {
     'bill to': 2,
     'debit note': 4,
     'grand total fees': 6,
+    'financial statement': 4,
     'payment terms': 3,
     'subtotal': 1,
     'vat': 1,
@@ -158,7 +159,8 @@ class DocumentClassifier {
     }
 
     final inv = score(_invoice);
-    final z = score(_z);
+    // "Grand total fees" is a card company's statement, not a register's grand total.
+    final z = score(_z) - (t.contains('grand total fees') ? _z['grand total']! : 0);
     final pay = score(_payslip);
     final total = inv + z + pay;
     if (total < 3) {

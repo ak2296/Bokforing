@@ -14,6 +14,9 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(54, '14 december 2026', 'Månadsbeskedet utan frågan', [
+    ('Kortbolagets besked:', 'appen ska nu se direkt att det är en kostnad, utan att fråga om typen.'),
+  ]),
   ReleaseNote(53, '14 december 2026', 'Kortbolagets månadsbesked', [
     ('Avgifter:', 'månadsbeskedet från kortbolaget läses nu som en kostnad utan moms, med avgiftssumman och datumet.'),
   ]),

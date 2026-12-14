@@ -101,6 +101,11 @@ Issued on 2026-10-31
     expect(d.date.value, '2026-10-31');
     expect(d.supplier.value, contains('VIVABANK'));
     expect(d.isCredit, isFalse);
+    // The camera may miss a heading: any two of the three still settle the type.
+    for (final missed in ['Debit Note', 'Financial Statement', 'GRAND TOTAL FEES']) {
+      final c = const DocumentClassifier().classify(paper.replaceAll(missed, ''));
+      expect((c.type, c.isCertain), (DocumentType.invoice, true), reason: missed);
+    }
   });
 
   test("the customer's org number row is never the supplier", () {
