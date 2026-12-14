@@ -43,6 +43,7 @@ class ResultSummaryCard extends StatelessWidget {
             sales: await c.repo.dailySalesBetween(from, to),
             invoices: await c.repo.invoicesForReports(from, to),
             online: await c.repo.onlineSalesBetween(from, to),
+            billed: await c.repo.salesInvoicesBetween('2000-01-01', to),
           );
           return (report, await c.repo.taxEstimate());
         },

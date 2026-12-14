@@ -35,6 +35,7 @@ class _SetupWizardState extends State<SetupWizard> {
   CategoryTemplate? _template;
   bool _saving = false;
   final List<_ZRuleDraft> _zRules = [];
+  bool _till = true;
 
   static const _stepCount = 6;
   static const _stepLabels = ['Välkommen', 'Företag', 'Kategorier', 'Moms', 'Z-rapport', 'Klart'];
@@ -87,6 +88,7 @@ class _SetupWizardState extends State<SetupWizard> {
         final idx = r.target == null ? -1 : _drafts.indexOf(r.target!);
         await repo.setZLabelRule(r.label.text, idx < 0 || idx >= saved.length ? null : saved[idx].id);
       }
+      await repo.setBoolSetting(SettingsKeys.noTill, !_till);
       await repo.setBoolSetting(SettingsKeys.tourPending, true);
       await repo.setBoolSetting(SettingsKeys.setupDone, true);
     } catch (e) {
@@ -232,7 +234,7 @@ class _SetupWizardState extends State<SetupWizard> {
           children: [
             Text('Försäljningskategorier', style: t.headlineSmall),
             const SizedBox(height: 8),
-            const Text('Vilka försäljningskategorier vill du registrera från Z-rapporten?'),
+            const Text('Vilka försäljningskategorier vill du registrera?'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -286,6 +288,14 @@ class _SetupWizardState extends State<SetupWizard> {
           children: [
             Text('Raderna på Z-rapporten', style: t.headlineSmall),
             const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Jag har kassaregister'),
+              subtitle: const Text('Stäng av om du inte har någon kassa. Då väntar appen inga Z-rapporter.'),
+              value: _till,
+              onChanged: (v) => setState(() => _till = v),
+            ),
+            if (_till) ...[
             const Text(
               'Står det andra namn på din Z-rapport än dina kategorier? Skriv raden som den står på rapporten och välj '
               'vad den ska registreras som. Flera rader kan läggas ihop i samma kategori, t.ex. "Mat avhämtning" och '
@@ -303,6 +313,7 @@ class _SetupWizardState extends State<SetupWizard> {
                   ? null
                   : () => setState(() => _zRules.add(_ZRuleDraft(_drafts.first))),
             ),
+            ],
           ],
         ),
       _ => Column(

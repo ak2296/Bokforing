@@ -37,8 +37,11 @@ class MonthData {
   /// The month's lönebesked (by payout date). They are in [report] as
   /// expenses, but not in [invoices].
   final List<Payslip> payslips;
+
+  /// The month's invoices to customers (by invoice date).
+  final List<SalesInvoice> billed;
   const MonthData(this.profile, this.categories, this.sales, this.invoices, this.online, this.report,
-      {this.rounded = false, this.payslips = const []});
+      {this.rounded = false, this.payslips = const [], this.billed = const []});
 
   /// [upToDay]: only the days 1 to that day of the month, for a like-for-like
   /// comparison with a month that is not over yet.
@@ -50,6 +53,7 @@ class MonthData {
     final sales = await repo.dailySalesBetween(ym.firstDay, to);
     final invoices = await repo.invoicesBetween(ym.firstDay, to);
     final online = await repo.onlineSalesBetween(ym.firstDay, to);
+    final billed = await repo.salesInvoicesBetween(ym.firstDay, to);
     final rounded = await repo.boolSetting(SettingsKeys.roundExpenses);
     final payslips = await repo.payslipsBetween(ym.firstDay, to);
     final expenses = [
@@ -62,7 +66,8 @@ class MonthData {
         categories: cats,
         sales: sales,
         invoices: rounded ? [for (final i in expenses) i.roundedToKr()] : expenses,
-        online: online);
-    return MonthData(profile, cats, sales, invoices, online, report, rounded: rounded, payslips: payslips);
+        online: online,
+        billed: billed);
+    return MonthData(profile, cats, sales, invoices, online, report, rounded: rounded, payslips: payslips, billed: billed);
   }
 }

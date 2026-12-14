@@ -30,6 +30,7 @@ class DashboardPage extends StatelessWidget {
         sales: await c.repo.dailySalesBetween('$y-01-01', '$y-12-31'),
         invoices: await c.repo.invoicesForReports('$y-01-01', '$y-12-31'),
         online: await c.repo.onlineSalesBetween('$y-01-01', '$y-12-31'),
+        billed: await c.repo.salesInvoicesBetween('2000-01-01', '$y-12-31'),
       );
 
   @override

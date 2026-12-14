@@ -60,6 +60,7 @@ class Backup {
     'invoice_vat',
     'supplier_payment_kinds',
     'online_sales',
+    'sales_invoices',
     'payslips',
     'supplier_hints',
     'audit_log',
@@ -208,6 +209,7 @@ class Backup {
     final created = DateTime.tryParse('${backup['created']}');
     return 'Skapad: ${created == null ? 'okänt' : created.toLocal().toString().substring(0, 16)}\n'
         'Fakturor: ${n('invoices')}\n'
+        'Försäljningsfakturor: ${n('sales_invoices')}\n'
         'Z-rapporter: ${n('daily_sales')}\n'
         'Kategorier: ${n('categories')}';
   }

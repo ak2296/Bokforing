@@ -15,3 +15,4 @@ part 'models/invoice_copy.dart';
 part 'models/payslip.dart';
 part 'models/tax_payment.dart';
 part 'models/online_sale.dart';
+part 'models/sales_invoice.dart';

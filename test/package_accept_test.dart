@@ -17,16 +17,23 @@ void main() {
   const empty = PackageItem(id: 'e', title: 'E', detail: '', problem: 'Tom');
   const left = PackageItem(id: 'b', title: 'Balans', detail: '', problem: 'Fyll i', included: false);
 
-  test('a yellow item goes into the package only after the owner confirmed it', () {
+  test('what is ticked goes into the package, empty and left-out documents never do', () {
     final d = _data([fine, yellow, empty, left]);
-    expect(packageContents(d).map((i) => i.id), ['a']);
-    d.accepted.addAll(['k', 'b']);
     expect(packageContents(d).map((i) => i.id), ['a', 'k']);
+    d.excluded.add('k');
+    expect(packageContents(d).map((i) => i.id), ['a']);
   });
 
-  test('an item left out (missing balances) stays out even when accepted', () {
-    final d = _data([left])..accepted.add('b');
-    expect(packageContents(d), isEmpty);
+  test('a document is complete only when all its checks hold', () {
+    const running = PackageItem(id: 'm', title: 'Moms', detail: '', checks: [('Perioden pågår', false), ('Fakturorna är ifyllda', true)]);
+    expect(running.ready, isFalse);
+    expect(running.progress, 0.5);
+    expect(running.missingText, 'Perioden pågår');
+    expect(fine.ready, isTrue);
+    expect(yellow.ready, isFalse);
+    expect(_data([running]).status, PackageStatus.open);
+    expect(packageStatusText(_data([running])), '1 dokument är inte klart');
+    expect((_data([running])..excluded.add('m')).status, PackageStatus.ready);
   });
 
   PackageData withIssues(List<PackageItem> items) => PackageData(
@@ -56,7 +63,7 @@ void main() {
 
   test('"Att känna till" goes into the package when there are open points, and follows the confirmation', () {
     final d = withIssues([fine, yellow]);
-    expect(packageContents(d).map((i) => i.id), ['a', 'attkanna']);
+    expect(packageContents(d).map((i) => i.id), ['a', 'k', 'attkanna']);
     expect(d.issuesItem!.table!.rows.map((r) => r[1]), ['Öppen', 'Öppen']);
     d.accepted.add('k');
     expect(d.issuesItem!.table!.rows.map((r) => r[1]), ['Godkänd av ägaren', 'Godkänd av ägaren']);

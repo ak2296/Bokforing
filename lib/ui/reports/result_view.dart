@@ -98,8 +98,10 @@ class _Data {
 
   /// The company form decides the account for what the owner paid privately.
   final CompanyForm? form;
+  /// Invoices to customers up to the period's end, so a payment of an older one is booked.
+  final List<SalesInvoice> billed;
   const _Data(this.period, this.report, this.profile, this.sales, this.invoices, this.online, this.payslips, this.taxPayments, this.balances,
-      {this.form});
+      {this.form, this.billed = const []});
 
   /// The balance sheet on the last day of the period: the opening balances plus
   /// every verification from the balance date. Null when there is no opening balance
@@ -113,6 +115,7 @@ class _Data {
       sales: await c.repo.dailySalesBetween(from, period.to),
       invoices: await c.repo.invoicesBetween('2000-01-01', period.to),
       online: await c.repo.onlineSalesBetween(from, period.to),
+      billed: await c.repo.salesInvoicesBetween('2000-01-01', period.to),
       payslips: await c.repo.payslipsBetween(from, period.to),
       taxPayments: await c.repo.taxPaymentsBetween(from, period.to),
       form: form,
@@ -127,11 +130,12 @@ class _Data {
     final online = await c.repo.onlineSalesBetween(p.from, p.to);
     // Payments made in the period for invoices from before it belong in the SIE file.
     final upToEnd = await c.repo.invoicesBetween('2000-01-01', p.to);
+    final billed = await c.repo.salesInvoicesBetween('2000-01-01', p.to);
     final report = ResultReport.build(
-        title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online);
+        title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online, billed: billed);
     final payslips = await c.repo.payslipsBetween(p.from, p.to);
     return _Data(p, report, await c.repo.profile(), sales, upToEnd, online, payslips, await c.repo.taxPaymentsBetween(p.from, p.to), await loadBalances(c.repo),
-        form: await c.repo.companyForm());
+        form: await c.repo.companyForm(), billed: billed);
   }
 
   /// The verifications of the period, as the SIE file gets them.
@@ -141,6 +145,7 @@ class _Data {
         sales: sales,
         invoices: invoices,
         online: online,
+        billed: billed,
         payslips: payslips,
         taxPayments: taxPayments,
         form: form,
@@ -157,6 +162,7 @@ class _Data {
       rows: [
         ['Försäljning i kassan exkl. moms', m(r.cashSales), ''],
         ['Onlineförsäljning exkl. moms', m(r.onlineSales), ''],
+        if (!r.billedSales.isZero) ['Försäljningsfakturor exkl. moms', m(r.billedSales), ''],
         ['Summa intäkter', m(r.sales), ''],
         for (final c in r.costs) [c.label, m(-c.net), '${c.count}'],
         ['Summa kostnader', m(-r.totalCosts), ''],
@@ -179,6 +185,7 @@ Future<void> _exportSie(BuildContext context, _Data data) async {
       sales: data.sales,
       invoices: data.invoices,
       online: data.online,
+      billed: data.billed,
       payslips: data.payslips,
       taxPayments: data.taxPayments,
       form: data.form,
@@ -299,6 +306,7 @@ class _ResultBody extends StatelessWidget {
               Text('Intäkter', style: t.titleMedium),
               row('Försäljning i kassan', r.cashSales, sub: 'Z-rapporter, exkl. moms'),
               row('Onlineförsäljning', r.onlineSales, sub: 'Exkl. moms'),
+              if (!r.billedSales.isZero) row('Försäljningsfakturor', r.billedSales, sub: 'Exkl. moms'),
               row('Summa intäkter', r.sales, strong: true),
               const Divider(),
               Text('Kostnader', style: t.titleMedium),
@@ -598,6 +606,7 @@ class _AccountingBody extends StatelessWidget {
                   sales: data.sales,
                   invoices: data.invoices,
                   online: data.online,
+                  billed: data.billed,
                   payslips: data.payslips,
                   taxPayments: data.taxPayments,
                   form: data.form,
@@ -611,7 +620,7 @@ class _AccountingBody extends StatelessWidget {
         if (noVouchers)
           const _NeedsCard(
             icon: AppIcons.scan,
-            text: 'Det finns inga verifikationer för perioden. Skanna Z-rapporter, fakturor och kvitton för perioden, så fylls rapporterna i.',
+            text: 'Det finns inga verifikationer för perioden. Skanna försäljning, fakturor och kvitton för perioden, så fylls rapporterna i.',
           )
         else
           LedgerCard(children: [

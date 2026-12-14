@@ -111,6 +111,7 @@ Future<bool> runAiAnalysis(BuildContext context, ScanContext scan) async {
       page = ZReviewPage(draft: r.toZReportDraft(cats, aliases, ignored: ignored), scan: aiScan, fromAi: true);
     case DocumentType.onlineSale:
     case DocumentType.payslip:
+    case DocumentType.salesInvoice:
     case DocumentType.unknown:
       if (context.mounted) {
         await _message(context, 'Dokumentet kändes inte igen',

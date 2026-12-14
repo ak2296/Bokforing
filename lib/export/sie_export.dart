@@ -76,6 +76,7 @@ class SieExport {
     required List<DailySales> sales,
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
+    List<SalesInvoice> billed = const [],
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
     CompanyForm? form,
@@ -133,6 +134,36 @@ class SieExport {
         v.add(rate == VatRate.zero ? salesAccount(VatRate.zero) : unspecifiedSales, -o.amount);
       }
       vers.add(v);
+    }
+
+    // The owner's own invoices to customers: income and a receivable on the invoice date,
+    // the money in the bank on the day it was paid (also for an invoice from before).
+    for (final b in billed) {
+      final text = [b.customer, if (b.invoiceNumber.isNotEmpty) 'nr ${b.invoiceNumber}'].join(' ').trim();
+      if (inPeriod(b.invoiceDate)) {
+        final v = _Ver('G', b.invoiceDate, text.isEmpty ? 'Försäljningsfaktura' : text)..add(partnerReceivable, b.total);
+        var rest = b.total;
+        for (final l in b.vatLines) {
+          final vatAcc = outputVatAccount(l.rate);
+          if (vatAcc == null || l.vat.isZero) continue;
+          final net = l.net ?? Money((l.vat.ore * 10000 / l.rate.basisPoints).round());
+          v.add(salesAccount(l.rate), -net);
+          v.add(vatAcc, -l.vat);
+          rest -= net + l.vat;
+        }
+        // Without moms, or what the rates do not explain (rounding): sales without moms.
+        if (rest.ore.abs() > 100 || b.vatTotal.isZero) {
+          v.add(salesAccount(VatRate.zero), -rest);
+        } else if (!rest.isZero) {
+          v.add(rounding, -rest);
+        }
+        vers.add(v);
+      }
+      if (inPeriod(b.paidDate)) {
+        vers.add(_Ver('G', b.paidDate!, 'Betalning ${text.isEmpty ? 'försäljningsfaktura' : text}')
+          ..add(bank, b.total)
+          ..add(partnerReceivable, -b.total));
+      }
     }
 
     for (final i in invoices) {
@@ -227,13 +258,14 @@ class SieExport {
     required List<DailySales> sales,
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
+    List<SalesInvoice> billed = const [],
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
     DateTime? generated,
     CompanyForm? form,
   }) {
     final vouchers = SieExport.vouchers(
-        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, payslips: payslips, taxPayments: taxPayments, form: form);
+        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, form: form);
     final names = <int, String>{};
     for (final v in vouchers) {
       for (final r in v.rows) {

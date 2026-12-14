@@ -12,6 +12,7 @@ import 'harvest.dart'; // HARVEST
 import 'record_details.dart';
 import 'scan/scan_flow.dart';
 import 'theme.dart';
+import 'widgets/period_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/ledger_parts.dart';
 import 'widgets/blur_overlay.dart';
@@ -45,9 +46,10 @@ class _SalesPageState extends State<SalesPage> {
             for (final c in r.columns) (c.name, r.columnTotals[c.key] ?? Money.zero),
             if (!r.totalOnline.isZero) ('Online', r.totalOnline),
             if (!r.totalGames.isZero) ('Svenska Spel', r.totalGames),
+            if (!r.totalBilled.isZero) ('Fakturor', r.totalBilled),
           ]..sort((a, b) => b.$2.ore.compareTo(a.$2.ore));
           final withDifference = m.sales.where((d) => d.hasDifference).length;
-          // Z-reports and online payouts together, newest first.
+          // Z-reports, online payouts and own invoices together, newest first.
           final entries = <(String, Widget)>[
             for (final d in m.sales)
               (
@@ -88,6 +90,26 @@ class _SalesPageState extends State<SalesPage> {
                   onTap: () => openRecord(context, 'online', o.id!),
                 ),
               ),
+            for (final b in m.billed)
+              (
+                b.invoiceDate,
+                LedgerRow(
+                  isoDate: b.invoiceDate,
+                  title: b.customer.isEmpty ? 'Försäljningsfaktura' : b.customer,
+                  subtitle: [
+                    if (b.invoiceNumber.isNotEmpty) 'Nr ${b.invoiceNumber}',
+                    'Moms ${b.vatTotal.format(compact: true)}',
+                  ].join(' · '),
+                  amount: b.total,
+                  chips: [
+                    StatusChip(b.paid ? 'Faktura, betald' : 'Faktura', color: AppTheme.onlineChipText, background: AppTheme.onlineChip)
+                  ],
+                  amountColor: AppTheme.onlineAmount,
+                  badgeBackground: AppTheme.salesTint,
+                  badgeColor: AppTheme.sales,
+                  onTap: () => openRecord(context, 'sale', b.id!),
+                ),
+              ),
           ]..sort((a, b) => b.$1.compareTo(a.$1));
 
           return ListView(
@@ -95,6 +117,10 @@ class _SalesPageState extends State<SalesPage> {
             children: [
               MonthPill(
                 title: _ym.title,
+                onTitle: (at) async {
+                  final p = await pickMonth(at, _ym.year, _ym.month);
+                  if (p != null && mounted) setState(() => _ym = YearMonth(p.$1, p.$2));
+                },
                 onPrevious: () => setState(() => _ym = _ym.previous),
                 onNext: () => setState(() => _ym = _ym.next),
               ),
@@ -106,7 +132,7 @@ class _SalesPageState extends State<SalesPage> {
                 color: AppTheme.sales,
                 stats: [
                   ('Utgående moms', r.totalOutputVat.format(compact: true)),
-                  ('Z-rapporter', coverage.text),
+                  if (!closed.noTill) ('Z-rapporter', coverage.text),
                   ('Online', r.totalOnline.format(compact: true)),
                 ],
                 extraStats: [
@@ -115,7 +141,7 @@ class _SalesPageState extends State<SalesPage> {
                   HeroStat('Mot bank', flags.zText(m.sales),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false)))),
                 ],
-                corner: HarvestDays(year: _ym.year, month: _ym.month, scanned: {for (final d in m.sales) d.businessDate}, closed: closed), // HARVEST
+                corner: closed.noTill ? null : HarvestDays(year: _ym.year, month: _ym.month, scanned: {for (final d in m.sales) d.businessDate}, closed: closed), // HARVEST
               ),
               if (coverage.missing.isNotEmpty) ...[
                 const SizedBox(height: 10),

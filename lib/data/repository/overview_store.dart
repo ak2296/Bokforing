@@ -20,6 +20,10 @@ mixin _OverviewStore on _RepositoryBase {
       SELECT 'payslip' AS kind, p.id, p.payout_date, p.gross_ore + p.employer_fee_ore,
              0, p.employee_name, p.confirmed, p.created_at, 1, NULL
       FROM payslips p
+      UNION ALL
+      SELECT 'sale' AS kind, s.id, s.invoice_date, s.total_ore,
+             s.vat_total_ore, s.customer, s.confirmed, s.created_at, 1, NULL
+      FROM sales_invoices s
       ORDER BY created_at DESC LIMIT ?''', [limit]);
     return [
       for (final r in rows)
@@ -45,6 +49,7 @@ mixin _OverviewStore on _RepositoryBase {
     final b = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM daily_sales$where', args)) ?? 0;
     final c = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM online_sales$where', args)) ?? 0;
     final d = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM payslips$where', args)) ?? 0;
-    return a + b + c + d;
+    final e = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM sales_invoices$where', args)) ?? 0;
+    return a + b + c + d + e;
   }
 }

@@ -5,7 +5,7 @@ Skanna ett dokument
 Kontrollera uppgifterna
 Fakturor, kvitton och retur/kredit
 Z-rapporten – dagens försäljning
-Onlineförsäljning och filer från e-post
+Försäljningsfakturor, onlineförsäljning och filer
 Försäljning, utgifter och att betala
 Rapporter, resultat och SIE-fil
 Säkerhetskopia och lagring

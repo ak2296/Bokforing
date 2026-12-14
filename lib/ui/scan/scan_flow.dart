@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
 import '../../app/app_controller.dart';
+import '../../domain/own_invoice.dart';
 import '../../domain/classifier.dart';
 import '../../domain/invoice_parser.dart';
 import '../../domain/ocr_models.dart';
@@ -24,6 +25,7 @@ import '../../imaging/auto_capture.dart';
 import '../app_icons.dart';
 import '../theme.dart';
 import '../review/online_review_page.dart';
+import '../review/sales_invoice_review_page.dart';
 import '../review/payslip_review_page.dart';
 import '../review/invoice_review_page.dart';
 import '../review/z_review_page.dart';
@@ -49,13 +51,13 @@ enum ScanState {
 }
 
 /// Starts the camera and walks through processing to the review screen.
-Future<void> startScan(BuildContext context, {bool online = false}) async {
+Future<void> startScan(BuildContext context, {bool online = false, bool sale = false}) async {
   if (!await requireLicense(context) || !context.mounted) return;
   final paths = await Navigator.of(context)
-      .push<List<String>>(MaterialPageRoute(builder: (_) => CameraPage(online: online)));
+      .push<List<String>>(MaterialPageRoute(builder: (_) => CameraPage(online: online, sale: sale)));
   if (paths == null || paths.isEmpty || !context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ScanFlowPage(photoPaths: paths, online: online)));
+      builder: (_) => ScanFlowPage(photoPaths: paths, online: online, sale: sale)));
 }
 
 /// Reads a faktura saved as a PDF or an image, e.g. from an e-mail. A PDF is
@@ -117,7 +119,9 @@ class ScanFlowPage extends StatefulWidget {
 
   /// A file, not a photo of paper: no paper edges to find, no photo checks.
   final bool fromFile;
-  const ScanFlowPage({super.key, required this.photoPaths, required this.online, this.fromFile = false});
+  /// "Skanna försäljningsfaktura" was pressed.
+  final bool sale;
+  const ScanFlowPage({super.key, required this.photoPaths, required this.online, this.fromFile = false, this.sale = false});
 
   @override
   State<ScanFlowPage> createState() => _ScanFlowPageState();
@@ -179,7 +183,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         classification: _classification,
       );
 
-  Widget _aiButton() => !_aiUsable || widget.online || _processed.isEmpty
+  Widget _aiButton() => !_aiUsable || widget.online || widget.sale || _processed.isEmpty
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -253,6 +257,20 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       _classification = c;
       final partners = await AppScope.read(context).repo.knownPartners();
       final onlinePaper = OnlineParser.looksLikeOnline(merged.text, partners: partners);
+      // Never a sales invoice by the look of it: a day's report or a pay slip.
+      final otherPaper = c.isCertain && (c.type == DocumentType.zReport || c.type == DocumentType.payslip);
+      if (widget.sale) {
+        if (otherPaper) {
+          if (!mounted) return;
+          setState(() {
+            _state = ScanState.mismatch;
+            _mismatchType = c.type;
+          });
+          return;
+        }
+        await _openReview(DocumentType.salesInvoice);
+        return;
+      }
       if (widget.online) {
         // The online button was pressed: only stop if the paper is clearly
         // something else.
@@ -266,6 +284,19 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         }
         await _openReview(DocumentType.onlineSale);
         return;
+      }
+      if (!onlinePaper && !otherPaper && mounted) {
+        final repo = AppScope.read(context).repo;
+        final profile = await repo.profile();
+        final names = [profile.name, ...await repo.ownNames()];
+        if (looksOwnInvoice(merged.text, orgNumber: profile.orgNumber, ownNames: names)) {
+          if (!mounted) return;
+          setState(() {
+            _state = ScanState.mismatch;
+            _mismatchType = DocumentType.salesInvoice;
+          });
+          return;
+        }
       }
       if (onlinePaper) {
         if (!mounted) return;
@@ -358,7 +389,9 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     var ocr = _ocr!;
     // A självfaktura with the partner's invoice is reviewed as an online sale
     // first, then as an invoice.
-    final type = OnlineParser.isCombined(ocr.rows().map((r) => r.text).join('\n')) ? DocumentType.onlineSale : detected;
+    final type = detected != DocumentType.salesInvoice && OnlineParser.isCombined(ocr.rows().map((r) => r.text).join('\n'))
+        ? DocumentType.onlineSale
+        : detected;
     final controller = AppScope.read(context);
     OnlineDraft? onlineDraft;
     PayslipDraft? slipDraft;
@@ -373,7 +406,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       final r = await _readAgain(ocr, const PayslipParser().parse, payslipDoubts);
       ocr = r.$1;
       slipDraft = r.$2;
-    } else if (type == DocumentType.invoice) {
+    } else if (type == DocumentType.invoice || type == DocumentType.salesInvoice) {
       final aspect = widget.photoPaths.length == 1 && _aspects.length == 1 ? _aspects.single : null;
       final profile = await controller.repo.profile();
       final parser = InvoiceParser(
@@ -388,7 +421,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       var draft = r.$2;
       // What the user taught by correcting this supplier's papers before.
       final supplier = draft.supplier.value;
-      if (supplier != null) {
+      if (supplier != null && type == DocumentType.invoice) {
         final hints = await controller.repo.supplierHints(supplier);
         if (hints.isNotEmpty) draft = draft.withHints([for (final row in ocr.rows()) row.text], hints);
       }
@@ -414,13 +447,21 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       type: type,
       classification: _classification,
     );
+    var customer = '';
+    if (type == DocumentType.salesInvoice) {
+      final names = [(await controller.repo.profile()).name, ...await controller.repo.ownNames()];
+      // After "Kund" or "Faktureras till"; else the other company on the paper.
+      customer = customerOn(ctx.ocrText, ownNames: names) ?? invoiceDraft?.supplier.value ?? '';
+    }
     if (!mounted) return;
-    setState(() => _state = type == DocumentType.invoice ? ScanState.invoiceDetected : ScanState.zReportDetected);
+    setState(() => _state = invoiceDraft != null ? ScanState.invoiceDetected : ScanState.zReportDetected);
     final Widget page = onlineDraft != null
         ? OnlineReviewPage(draft: onlineDraft, scan: ctx)
         : slipDraft != null
             ? PayslipReviewPage(draft: slipDraft, scan: ctx)
-            : invoiceDraft != null
+            : type == DocumentType.salesInvoice
+                ? SalesInvoiceReviewPage(draft: invoiceDraft, customer: customer, scan: ctx)
+                : invoiceDraft != null
                 ? InvoiceReviewPage(draft: invoiceDraft, scan: ctx)
                 : ZReviewPage(draft: zDraft!, scan: ctx);
     // The review page handles saving and leaving.
@@ -439,7 +480,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     if (!mounted) return;
     final navigator = Navigator.of(context);
     navigator.pop();
-    await startScan(navigator.context, online: widget.online);
+    await startScan(navigator.context, online: widget.online, sale: widget.sale);
   }
 
   Future<void> _manual(DocumentType type) async {
@@ -451,10 +492,10 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
     await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => page));
   }
 
-  Widget _manualChoice() => widget.online
+  Widget _manualChoice() => widget.online || widget.sale
       ? OutlinedButton(
-          onPressed: () => Navigator.of(context)
-              .pushReplacement(MaterialPageRoute(builder: (_) => const OnlineReviewPage())),
+          onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+              builder: (_) => widget.sale ? const SalesInvoiceReviewPage() : const OnlineReviewPage())),
           child: const Text('Fyll i manuellt'),
         )
       : _ManualButtons(onPick: _manual);
@@ -523,10 +564,31 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
           secondary: Column(children: [
             OutlinedButton(onPressed: () => _openReview(DocumentType.invoice), child: const Text('Det är en faktura')),
             OutlinedButton(onPressed: () => _openReview(DocumentType.zReport), child: const Text('Det är en Z-rapport')),
+            OutlinedButton(
+                onPressed: () => _openReview(DocumentType.salesInvoice), child: const Text('Det är min försäljningsfaktura')),
           ]),
           children: [
             const Text('Det ser inte ut som en faktura, ett kvitto eller en Z-rapport.'),
             _aiButton(),
+          ],
+        );
+      case ScanState.mismatch when widget.sale || _mismatchType == DocumentType.salesInvoice:
+        final found = _mismatchType == DocumentType.salesInvoice;
+        body = _Panel(
+          icon: AppIcons.help,
+          title: found ? 'Det här ser ut som din försäljningsfaktura' : 'Det här ser ut som: ${_mismatchType!.label}',
+          primary: FilledButton(
+            onPressed: () => _openReview(_mismatchType!),
+            child: Text(found ? 'Ja, försäljning (intäkt)' : 'Ja, ${_mismatchType!.label}'),
+          ),
+          secondary: OutlinedButton(
+            onPressed: () => _openReview(found ? DocumentType.invoice : DocumentType.salesInvoice),
+            child: Text(found ? 'Nej, det är en kostnad' : 'Nej, min försäljningsfaktura'),
+          ),
+          children: [
+            Text(found
+                ? 'Ditt organisationsnummer står som avsändare. Då är det en intäkt, inte en utgift.'
+                : 'Du tryckte på Skanna försäljningsfaktura. Vad är det du har fotograferat?'),
           ],
         );
       case ScanState.mismatch:
@@ -575,6 +637,10 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
               FilledButton(onPressed: () => _openReview(DocumentType.zReport), child: const Text('Z-rapport')),
               const SizedBox(height: 8),
               FilledButton(onPressed: () => _openReview(DocumentType.payslip), child: const Text('Lönebesked')),
+              const SizedBox(height: 8),
+              FilledButton(
+                  onPressed: () => _openReview(DocumentType.salesInvoice),
+                  child: const Text('Försäljningsfaktura (intäkt)')),
             ],
           ),
           secondary: OutlinedButton(

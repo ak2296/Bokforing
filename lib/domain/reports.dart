@@ -53,6 +53,10 @@ class MonthlyReport {
   final Money onlineVat;
   final int onlineCount;
 
+  /// The owner's invoices to customers dated this month, incl. moms.
+  final Money totalBilled;
+  final int billedCount;
+
   /// Svenska Spel's commission (Er andel), apart from online sales.
   final Money totalGames;
   final int gameCount;
@@ -81,6 +85,8 @@ class MonthlyReport {
 
   const MonthlyReport({
     this.totalOnline = Money.zero,
+    this.totalBilled = Money.zero,
+    this.billedCount = 0,
     this.onlineVat = Money.zero,
     this.onlineCount = 0,
     this.totalGames = Money.zero,
@@ -97,8 +103,8 @@ class MonthlyReport {
   });
 
   /// Utgående moms − ingående moms. Positive: to pay; negative: to get back.
-  /// Sales in the cash register plus online sales.
-  Money get totalAllSales => totalSales + totalOnline + totalGames;
+  /// Sales in the cash register, online sales and invoices to customers.
+  Money get totalAllSales => totalSales + totalOnline + totalGames + totalBilled;
 
   Money get vatDifference => totalOutputVat - totalInputVat;
 
@@ -144,11 +150,13 @@ class ReportGenerator {
     required List<DailySales> sales,
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
+    List<SalesInvoice> billed = const [],
   }) {
     final prefix = '${SwedishDates.monthKey(year, month)}-';
     final monthSales = sales.where((s) => s.businessDate.startsWith(prefix)).toList();
     final monthInvoices = invoices.where((i) => i.bookingDate.startsWith(prefix)).toList();
     final monthOnline = online.where((o) => o.paymentDate.startsWith(prefix)).toList();
+    final monthBilled = billed.where((b) => b.invoiceDate.startsWith(prefix)).toList();
 
     final active = categories.where((c) => c.active).toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -200,6 +208,8 @@ class ReportGenerator {
       onlineCount: monthOnline.where((o) => !o.isGame).length,
       totalGames: Money.sum(monthOnline.where((o) => o.isGame).map((o) => o.amount)),
       gameCount: monthOnline.where((o) => o.isGame).length,
+      totalBilled: Money.sum(monthBilled.map((b) => b.total)),
+      billedCount: monthBilled.length,
       year: year,
       month: month,
       columns: columns,
@@ -207,7 +217,7 @@ class ReportGenerator {
       columnTotals: columnTotals,
       totalSales: Money.sum(rows.map((r) => r.sales)),
       totalExpenses: Money.sum(rows.map((r) => r.expenses)),
-      totalOutputVat: Money.sum(rows.map((r) => r.outputVat)) + Money.sum(monthOnline.map((o) => o.vat)),
+      totalOutputVat: Money.sum(rows.map((r) => r.outputVat)) + Money.sum(monthOnline.map((o) => o.vat)) + Money.sum(monthBilled.map((b) => b.vatTotal)),
       totalInputVat: Money.sum(rows.map((r) => r.inputVat)),
     );
   }
@@ -217,6 +227,7 @@ class ReportGenerator {
     required List<DailySales> sales,
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
+    List<SalesInvoice> billed = const [],
   }) {
     final rows = <YearRow>[];
     for (var m = 1; m <= 12; m++) {
@@ -225,11 +236,12 @@ class ReportGenerator {
       final i = invoices.where((d) => d.bookingDate.startsWith(prefix));
       final onlineSales = online.where((o) => o.paymentDate.startsWith(prefix));
       final monthOnline = Money.sum(onlineSales.where((o) => !o.isGame).map((o) => o.amount));
+      final own = billed.where((b) => b.invoiceDate.startsWith(prefix));
       rows.add(YearRow(
         m,
-        Money.sum(s.map((d) => d.detailedTotal)) + Money.sum(onlineSales.map((o) => o.amount)),
+        Money.sum(s.map((d) => d.detailedTotal)) + Money.sum(onlineSales.map((o) => o.amount)) + Money.sum(own.map((b) => b.total)),
         Money.sum(i.map((d) => d.total)),
-        Money.sum(s.map((d) => d.outputVat)) + Money.sum(onlineSales.map((o) => o.vat)),
+        Money.sum(s.map((d) => d.outputVat)) + Money.sum(onlineSales.map((o) => o.vat)) + Money.sum(own.map((b) => b.vatTotal)),
         Money.sum(i.map((d) => d.vatTotal)),
         online: monthOnline,
       ));

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_controller.dart';
+import '../app/settings_keys.dart';
+import '../data/balances_store.dart';
+import 'settings/accounting_page.dart';
+import 'settings/balances_page.dart';
+import 'settings/settings_page.dart';
 import '../app/month_data.dart';
 import '../domain/agi.dart';
 import '../domain/closed_days.dart';
@@ -12,7 +17,10 @@ import '../domain/tax_matcher.dart';
 import '../data/tax_due_finder.dart';
 import 'app_icons.dart';
 import 'incomplete_page.dart';
+import '../data/year_ledger.dart';
+import '../domain/ledger.dart';
 import 'reports/agi_page.dart';
+import 'reports/moms_file_page.dart';
 import 'reports/moms_kontroll.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
@@ -33,7 +41,10 @@ class DashboardTodo {
 
   /// Moms that is calculated and not marked as paid, with its last day.
   final List<TaxDue> vat;
-  const DashboardTodo(this.agi, this.missingZ, {this.vat = const []});
+
+  /// Settings the app needs that are not filled in.
+  final Set<Setup> setup;
+  const DashboardTodo(this.agi, this.missingZ, {this.vat = const [], this.setup = const {}});
 
   static Future<DashboardTodo> load(AppController c, {DateTime? now}) async {
     final today = now ?? DateTime.now();
@@ -59,11 +70,29 @@ class DashboardTodo {
     } on Object {
       // The overview works without the moms line.
     }
-    return DashboardTodo(agi, cover.missing, vat: vat);
+    final profile = await c.repo.profile();
+    final setup = <Setup>{
+      if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty || await c.repo.companyForm() == null) Setup.company,
+      if (!await c.repo.boolSetting(SettingsKeys.noTill) && (await c.repo.categories()).isEmpty) Setup.categories,
+      if (((await c.repo.setting(SettingsKeys.accountantEmail)) ?? '').trim().isEmpty) Setup.accountant,
+      if ((await loadBalances(c.repo)).isEmpty) Setup.balances,
+    };
+    return DashboardTodo(agi, cover.missing, vat: vat, setup: setup);
   }
 }
 
 String _kr(int v) => Money.kr(v).format(compact: true);
+
+enum Setup {
+  company('Fyll i företagsuppgifter', 'Namn, organisationsnummer och företagsform'),
+  categories('Lägg till försäljningskategorier', 'Behövs för att dela upp försäljningen'),
+  accountant('Lägg till din redovisare', 'E-post dit underlaget skickas'),
+  balances('Fyll i ingående balanser', 'Behövs för balansräkningen');
+
+  final String title;
+  final String sub;
+  const Setup(this.title, this.sub);
+}
 
 class _Item {
   final int rank;
@@ -114,7 +143,7 @@ class TodoCard extends StatelessWidget {
               SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
               v.label,
               'Senast ${SwedishDates.mediumDay(v.dueDate!)} · ${_kr(v.amount.ore ~/ 100)}',
-              () => AppScope.read(context).tabRequests.value = 4),
+              () => open(_MomsLoader(v))),
       if (soon.isNotEmpty)
         _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
             'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
@@ -135,8 +164,19 @@ class TodoCard extends StatelessWidget {
             () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title))),
     ]..sort((a, b) => a.rank.compareTo(b.rank));
 
+    // The settings come after what is due, and are never pushed off the card by it.
+    final setup = [
+      for (final s in Setup.values)
+        if (todo.setup.contains(s))
+          _Item(3, AppIcons.settings, AppTheme.muted, AppTheme.hairline, s.title, s.sub, () => open(switch (s) {
+                Setup.company => const CompanyPage(),
+                Setup.categories => const CategoriesPage(),
+                Setup.accountant => const AccountingPage(),
+                Setup.balances => const BalancesPage(),
+              })),
+    ];
     // Nothing to do: the card is not shown, like the bills pill.
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty && setup.isEmpty) return const SizedBox.shrink();
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
@@ -145,10 +185,10 @@ class TodoCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
           child: Row(children: [
             Expanded(child: Text('Att göra', style: t.titleSmall)),
-            Text('${items.length}', style: t.labelLarge?.copyWith(color: AppTheme.muted)),
+            Text('${items.length + setup.length}', style: t.labelLarge?.copyWith(color: AppTheme.muted)),
           ]),
         ),
-        for (final i in items.take(4))
+        for (final i in [...items.take(4), ...setup])
           InkWell(
             onTap: i.onTap,
             child: Padding(
@@ -189,6 +229,27 @@ class _PeriodLoader extends StatelessWidget {
       );
 }
 
+/// The moms of a due period, with its file and the "Betald" card: where an overdue moms is
+/// dealt with.
+class _MomsLoader extends StatelessWidget {
+  final TaxDue due;
+  const _MomsLoader(this.due);
+
+  Future<(ReportPeriod, Ledger, BusinessProfile)> _load(AppController c) async {
+    final kind = due.tag.contains('-K') ? PeriodKind.quarter : (due.tag.length == 7 ? PeriodKind.month : PeriodKind.year);
+    final p = ReportPeriod.containing(kind, DateTime.parse(due.periodEnd), await c.repo.fiscalStartMonth());
+    return (p, await loadLedgerBetween(c.repo, p.from, p.to), await c.repo.profile());
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(ReportPeriod, Ledger, BusinessProfile)>(
+        future: _load(AppScope.read(context)),
+        builder: (context, s) => s.data == null
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : MomsFilePage(period: s.data!.$1, ledger: s.data!.$2, profile: s.data!.$3),
+      );
+}
+
 Widget _agiLoader(DateTime month) => _PeriodLoader(month: month, builder: (p, profile) => AgiPage(period: p, profile: profile));
 
 /// "Kommande betalningar": bills and arbetsgivardeklaration due in the next 30 days
@@ -216,7 +277,7 @@ class UpcomingCard extends StatelessWidget {
     for (final v in todo.vat) {
       final d = SwedishDates.parseIso(v.dueDate!)!;
       if (d.difference(day0).inDays > 30) continue;
-      rows.add((d, v.label, 'Skattekontot', v.amount.ore ~/ 100, () => AppScope.read(context).tabRequests.value = 4));
+      rows.add((d, v.label, 'Skattekontot', v.amount.ore ~/ 100, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MomsLoader(v)))));
     }
     if (rows.isEmpty) return const SizedBox.shrink();
     rows.sort((a, b) => a.$1.compareTo(b.$1));

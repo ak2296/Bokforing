@@ -8,18 +8,21 @@ import 'dates.dart';
 class ClosedDays {
   final Set<int> weekdays;
   final Set<String> dates;
-  const ClosedDays({this.weekdays = const {}, this.dates = const {}});
 
-  bool isClosed(DateTime day) => weekdays.contains(day.weekday) || dates.contains(SwedishDates.iso(day));
+  /// No cash register: no day expects a Z-report.
+  final bool noTill;
+  const ClosedDays({this.weekdays = const {}, this.dates = const {}, this.noTill = false});
 
-  ClosedDays withDate(String iso) => ClosedDays(weekdays: weekdays, dates: {...dates, iso});
-  ClosedDays withoutDate(String iso) => ClosedDays(weekdays: weekdays, dates: {...dates}..remove(iso));
-  ClosedDays withWeekdays(Set<int> days) => ClosedDays(weekdays: days, dates: dates);
+  bool isClosed(DateTime day) => noTill || weekdays.contains(day.weekday) || dates.contains(SwedishDates.iso(day));
+
+  ClosedDays withDate(String iso) => ClosedDays(weekdays: weekdays, dates: {...dates, iso}, noTill: noTill);
+  ClosedDays withoutDate(String iso) => ClosedDays(weekdays: weekdays, dates: {...dates}..remove(iso), noTill: noTill);
+  ClosedDays withWeekdays(Set<int> days) => ClosedDays(weekdays: days, dates: dates, noTill: noTill);
 
   String encodeWeekdays() => jsonEncode(weekdays.toList()..sort());
   String encodeDates() => jsonEncode(dates.toList()..sort());
 
-  static ClosedDays decode(String? weekdaysJson, String? datesJson) {
+  static ClosedDays decode(String? weekdaysJson, String? datesJson, {bool noTill = false}) {
     Set<T> list<T>(String? json) {
       if (json == null || json.isEmpty) return <T>{};
       try {
@@ -29,7 +32,7 @@ class ClosedDays {
       }
     }
 
-    return ClosedDays(weekdays: list<int>(weekdaysJson).where((d) => d >= 1 && d <= 7).toSet(), dates: list<String>(datesJson));
+    return ClosedDays(weekdays: list<int>(weekdaysJson).where((d) => d >= 1 && d <= 7).toSet(), dates: list<String>(datesJson), noTill: noTill);
   }
 }
 

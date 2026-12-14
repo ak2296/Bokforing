@@ -236,7 +236,10 @@ extension _AccountList on ZReportParser {
       if (other.length != 1) continue;
       final v = other.single;
       if (sales.any((x) => x.key == v.key && fitsOwn(x))) continue;
-      sales[j] = (key: v.key, name: v.name, value: s.value);
+      // Only when the sales row has a moms row of its own is its name taken to be the moms
+      // row's. Without one, that moms amount landed a line down and the name read is right.
+      final ownRow = vats.any((x) => x.key == s.key);
+      sales[j] = (key: v.key, name: ownRow ? v.name : s.name, value: s.value);
     }
     final usedVat = <int>{};
     final out =<({String name, String vatName, Money? net, Money? vat, VatRate? rate})>[];
@@ -412,10 +415,11 @@ extension _AccountList on ZReportParser {
       return ZLine(label: same.label, amount: amount, printedRate: same.printedRate, categoryId: same.categoryId, match: same.match, warning: warning);
     }
     // An account name is read badly ("Dychu", "o"): a row with a category is shown by
-    // the category's name.
+    // the category's name. Not when the owner's saved rule chose the category: the paper's
+    // word stays, so a wrong rule can be seen.
     final cat = categories.where((c) => c.id != null && c.id == m.categoryId).firstOrNull;
     return ZLine(
-      label: cat?.name ?? (e.name.isEmpty ? ZLine.unnamed : e.name),
+      label: e.name.isNotEmpty && (cat == null || m.match == MatchKind.remembered) ? e.name : cat?.name ?? ZLine.unnamed,
       amount: amount,
       categoryId: m.categoryId,
       suggestedCategoryId: m.categoryId == null ? m.suggested : null,

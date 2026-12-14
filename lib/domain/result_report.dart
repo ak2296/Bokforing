@@ -23,6 +23,8 @@ class ResultReport {
 
   /// Online sales excl. the VAT printed on the partner's paper.
   final Money onlineSales;
+  /// Invoices to customers excl. moms.
+  final Money billedSales;
   final List<ResultCost> costs;
 
   const ResultReport({
@@ -31,10 +33,11 @@ class ResultReport {
     required this.toIso,
     required this.cashSales,
     required this.onlineSales,
+    this.billedSales = Money.zero,
     required this.costs,
   });
 
-  Money get sales => cashSales + onlineSales;
+  Money get sales => cashSales + onlineSales + billedSales;
   Money get totalCosts => Money.sum(costs.map((c) => c.net));
   Money get result => sales - totalCosts;
 
@@ -48,6 +51,7 @@ class ResultReport {
     required List<DailySales> sales,
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
+    List<SalesInvoice> billed = const [],
   }) {
     bool inPeriod(String d) => d.compareTo(fromIso) >= 0 && d.compareTo(toIso) <= 0;
     final days = sales.where((s) => inPeriod(s.businessDate));
@@ -71,6 +75,7 @@ class ResultReport {
       toIso: toIso,
       cashSales: Money.sum(days.map((d) => d.detailedTotal - d.outputVat)),
       onlineSales: Money.sum(paid.map((o) => o.amount - o.vat)),
+      billedSales: Money.sum(billed.where((b) => inPeriod(b.invoiceDate)).map((b) => b.net)),
       costs: [for (final k in keys) ResultCost(k, CostType.labelFor(k), byType[k]!.$1, byType[k]!.$2)],
     );
   }

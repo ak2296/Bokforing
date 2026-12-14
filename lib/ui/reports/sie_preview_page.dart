@@ -18,6 +18,7 @@ class SiePreviewPage extends StatelessWidget {
     'B': 'Onlineförsäljning',
     'C': 'Leverantörsfakturor och betalningar',
     'D': 'Lönebesked',
+    'G': 'Försäljningsfakturor och inbetalningar',
   };
 
   @override

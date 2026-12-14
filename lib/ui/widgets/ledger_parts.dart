@@ -124,7 +124,9 @@ class MonthPill extends StatelessWidget {
   final String title;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
-  const MonthPill({super.key, required this.title, required this.onPrevious, required this.onNext});
+  /// Gets the title's own context, so a picker can open right under it.
+  final void Function(BuildContext)? onTitle;
+  const MonthPill({super.key, required this.title, required this.onPrevious, required this.onNext, this.onTitle});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -141,11 +143,15 @@ class MonthPill extends StatelessWidget {
               icon: const Icon(AppIcons.chevronLeft, size: 20),
               onPressed: onPrevious),
           Expanded(
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(AppIcons.calendar, size: 16, color: AppTheme.muted),
-              const SizedBox(width: 6),
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
-            ]),
+            child: Builder(builder: (at) => InkWell(
+              onTap: onTitle == null ? null : () => onTitle!(at),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(AppIcons.calendar, size: 16, color: AppTheme.muted),
+                const SizedBox(width: 6),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                Icon(AppIcons.expand, size: 16, color: AppTheme.muted),
+              ]),
+            )),
           ),
           IconButton(
               tooltip: 'Nästa månad',

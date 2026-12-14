@@ -14,13 +14,27 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
-  ReleaseNote(48, '13 december 2026', 'Adressen till din aktivering', [
-    ('Adressen:', 'har du redan beställt aktivering skickar appen nu företagskortets adress till din beställning, en gång om dagen och när du ändrar den.'),
+  ReleaseNote(48, '14 december 2026', 'Månadsväljare, kassaregister och årsbokslut', [
+    ('Välj månad:', 'tryck på månadens eller periodens namn, så öppnas en ruta med månader, kvartal eller år.'),
+    ('Ingen kassa:', 'stäng av Jag har kassaregister under Företagsuppgifter, så väntar appen inga Z-rapporter.'),
+    ('Att göra:', 'visar med ett kugghjul vilka inställningar som saknas och öppnar rätt sida.'),
+    ('Årsbokslut:', 'årets sista redovisarpaket är märkt och säger vilka underlag du själv behöver skicka med.'),
+    ('Redovisarpaket:', 'varje rad visar hur klar den är, och du bockar i vad som ska med.'),
+    ('Kontroll:', 'grupperad efter Z-rapporter, fakturor, balans och bank.'),
+    ('Kameran:', 'Hela eller I delar och Auto är brytare bredvid avtryckaren.'),
+    ('Z-rapport:', 'en otydligt läst rad får namnet på det närmaste fältet under Fält på Z-rapport.'),
+    ('Kalkylator:', 'ikonen uppe till höger på sidan där du kontrollerar uppgifterna, med procent.'),
+    ('Historik:', 'välj år; raderna ligger vikta per månad.'),
+    ('Felsökningsfilen:', 'för en Z-rapport innehåller den också dina kategorier och Z-fält.'),
+    ('Tillbaka:', 'telefonens bakåtknapp går till Översikt i stället för att stänga appen.'),
+    ('Försäljningsfaktura:', 'skanna eller fyll i fakturor du skickat till kunder. De räknas som försäljning, med moms, och markeras Betald när pengarna kommit in.'),
+    ('Importerad fil:', 'står ditt organisationsnummer som avsändare frågar appen om det är din egen faktura, alltså en intäkt.'),
+    ('Skanna-sidan:', 'ny layout. Onlineförsäljning skannas med Skanna, och appen frågar vad det är.'),
   ]),
   ReleaseNote(47, '13 december 2026', 'Kameran och adressen', [
     ('Kameran:', 'tryck på texten i bilden så ställer kameran in skärpa och ljus där. Auto uppe till höger tar bilden själv när dokumentet är stilla och skarpt. Det är av tills du slår på det.'),
     ('Suddig bild:', 'blir den första bilden mjuk tar kameran upp till två till direkt efter och behåller den skarpaste (inte med blixt på Auto eller På). Liten text förstoras efter hur hög texten är, i stället för en fast storlek.'),
-    ('Företagskortet:', 'adress, postnummer och postort har egna fält och syns på kortet. Filerna till Skatteverket läser adressen därifrån, och beställningen av aktivering skickar adressen om den är ifylld.'),
+    ('Företagskortet:', 'adress, postnummer och postort har egna fält och syns på kortet. Filerna till Skatteverket läser adressen därifrån.'),
     ('Påminnelser:', 'arbetsgivardeklaration och moms som är beräknade och inte markerade som betalda påminner dig några dagar före och på sista dagen. Moms syns också i Att göra och Kommande betalningar. Datumen följer Skatteverkets regler för månad, kvartal och år (helgdagar räknas inte).'),
     ('Efter bilden:', 'en lista visar stegen när appen läser dokumentet, med en grön bock på varje klart steg.'),
     ('Kom igång:', 'ett stegband överst med klara steg du kan trycka på för att gå tillbaka, och Tillbaka-knappen går ett steg i stället för att stänga appen. Adress, postnummer och postort kan fyllas i redan här.'),

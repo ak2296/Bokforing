@@ -58,6 +58,7 @@ Future<List<TaxDue>> openTaxDues(Repository repo, String fromIso, String toIso) 
           sales: await repo.dailySalesBetween(p.from, p.to),
           invoices: await repo.invoicesBetween('2000-01-01', p.to),
           online: await repo.onlineSalesBetween(p.from, p.to),
+          billed: await repo.salesInvoicesBetween('2000-01-01', p.to),
           payslips: await repo.payslipsBetween(p.from, p.to),
           form: form,
         ));

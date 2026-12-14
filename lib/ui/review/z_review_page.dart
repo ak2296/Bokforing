@@ -9,6 +9,7 @@ import '../../domain/models.dart';
 import '../../domain/money.dart';
 import '../../domain/text_patterns.dart';
 import '../../domain/validation.dart';
+import '../../domain/z_field_name.dart';
 import '../../domain/z_report_parser.dart';
 import '../record_details.dart';
 import '../scan/scan_context.dart';
@@ -129,7 +130,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
       } else if (d != null) {
         for (final l in d.lines) {
           _rows.add(_Row(
-            label: l.label,
+            label: zFieldName(l.label, l.categoryId, _fields) ?? l.label,
             fromReport: true,
             amount: l.amount.toInput(),
             categoryId: l.categoryId,

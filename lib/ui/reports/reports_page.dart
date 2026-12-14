@@ -87,29 +87,45 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   }
 
   /// Two big buttons that switch what a tab shows (Resultat | Balans, Månad | År).
-  Widget _switchRow(List<(String, Color)> items, int selected, ValueChanged<int> onTap, {bool last = true}) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 10, 16, last ? 10 : 0),
-        child: Row(children: [
-          for (final (i, item) in items.indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: Material(
-                color: selected == i ? item.$2 : Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: item.$2, width: 1.5)),
-                child: InkWell(
-                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  onTap: () => onTap(i),
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Text(item.$1,
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: selected == i ? Colors.white : item.$2)),
+  /// One compact pill that switches what a tab shows (Resultat | Balans, the parts of
+  /// SKV), built like the report tabs above it so it takes little room. The widths follow
+  /// the words.
+  Widget _switchRow(List<(String, Color)> items, int selected, ValueChanged<int> onTap) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: AppTheme.hairline, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            for (final (i, item) in items.indexed)
+              Expanded(
+                flex: item.$1.length + 3,
+                child: Semantics(
+                  button: true,
+                  selected: selected == i,
+                  label: item.$1,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () => onTap(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(color: selected == i ? item.$2 : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ExcludeSemantics(
+                          child: Text(item.$1,
+                              maxLines: 1,
+                              style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: selected == i ? FontWeight.w600 : FontWeight.w500, color: selected == i ? Colors.white : item.$2)),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ]),
+          ]),
+        ),
       );
 
   Widget _periodView() {
@@ -149,9 +165,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     final period = _period;
     if (period == null) return const Center(child: CircularProgressIndicator());
     return Column(children: [
-      // Two and two, like the figures on Jämför år.
-      _switchRow([('Moms', AppTheme.compare), ('Arbetsgivare', AppTheme.compare)], _skv < 2 ? _skv : -1, (i) => setState(() => _skv = i), last: false),
-      _switchRow([('Övrigt', AppTheme.compare), ('Betalningar', AppTheme.compare)], _skv >= 2 ? _skv - 2 : -1, (i) => setState(() => _skv = i + 2)),
+      _switchRow([('Moms', AppTheme.compare), ('Arbetsgivare', AppTheme.compare), ('Övrigt', AppTheme.compare), ('Betalningar', AppTheme.compare)], _skv, (i) => setState(() => _skv = i)),
       Expanded(
         child: ResultView(
           period: period,
@@ -420,7 +434,7 @@ class MonthlyTable extends StatelessWidget {
           onPrint: () => printMonthly(context, data),
         ),
         const SizedBox(height: 12),
-        if (r.rows.isEmpty && r.onlineCount == 0)
+        if (r.rows.isEmpty && r.onlineCount == 0 && r.billedCount == 0)
           const EmptyState(icon: AppIcons.report, text: 'Inga registreringar den här månaden.')
         else
           Card(
@@ -469,6 +483,9 @@ class MonthlyTable extends StatelessWidget {
                       trailing: AppIcons.chevronRight,
                     ),
                   ),
+                if (r.billedCount > 0)
+                  _band('Försäljningsfakturor (${r.billedCount} st)', r.totalBilled,
+                      background: AppTheme.onlineTint, color: AppTheme.online, icon: AppIcons.salesInvoice),
                 _band('Total försäljning', r.totalAllSales, background: AppTheme.seedDeep, color: Colors.white, strong: true),
               ],
             ),
@@ -642,6 +659,7 @@ class _YearView extends StatelessWidget {
                   sales: await c.repo.dailySalesBetween('$year-01-01', '$year-12-31'),
                   invoices: await c.repo.invoicesForReports('$year-01-01', '$year-12-31'),
                   online: await c.repo.onlineSalesBetween('$year-01-01', '$year-12-31'),
+                  billed: await c.repo.salesInvoicesBetween('$year-01-01', '$year-12-31'),
                 ),
                 await c.repo.profile(),
               ),

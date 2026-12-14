@@ -191,6 +191,15 @@ Priority: **M** must, **S** should, **C** could. "Verified by" names automated t
 | FR-60 | The Z-report reader pairs amounts read on the line above their names (categories and card/cash) and says so; photos of one long receipt are joined so the part seen in two photos counts once; Grand total and Bokföringsunderlag are never the day's sales. Payment terms "Kontant" on a paper suggest Kontant as the payment method. | M | `z_layout_before_test` |
 | FR-60 | In Quee Nycklar the owner signs in once, sees the orders (Ny, Betald, Skickad, Avslagen), marks one paid, and only then creates the signed code, which is sent to the customer's app; the code can also be copied. Orders never activated are deleted after 30 days. Activated customers are listed under Kunder, sorted by name in letter groups with search on name or org number; each can get a new code with another last day ("Ändra"), and is deleted when two days have passed after its last valid day. The APK is signed with one fixed key (GitHub secrets), so updates install over the old app. | M | `cloud_test` (key app), Manual |
 | FR-61 | The in-app user guide opens in the app from pre-cut picture slices (no PDF is rendered on the phone) with a contents list that jumps to a chapter. | S | `guide_assets_test`, Manual |
+| FR-62 | A month, quarter, half-year or year can be picked directly in a window that opens under the period's name. | S | Manual |
+| FR-63 | A business without a cash register can say so; no Z-report is then expected, shown or reminded about. | S | `no_till_year_end_test` |
+| FR-64 | The overview lists the settings the app needs that are not filled in, each opening its page. | S | Manual |
+| FR-65 | The accountant package that ends the financial year is marked and lists the documents the owner must add. | S | `no_till_year_end_test` |
+| FR-66 | The review and manual-entry pages have a calculator with percent in the title bar, exact to the öre, whose result can be copied. | S | `calculator_test` |
+| FR-67 | History shows one year at a time, folded by the month of the document. | S | Manual |
+| FR-68 | A badly read Z-report row is shown by the name of the closest field the owner set up that counts the same way. | S | `z_field_name_test` |
+| FR-69a | An invoice the owner sent is registered as income (scan, import or typed): a receivable on the invoice date with output VAT per rate, and bank against the receivable when marked paid. It is never booked as a cost. | M | `sales_invoice_test` |
+| FR-69b | A scanned or imported invoice with the owner's organisation number outside the buyer block is asked about (income or cost) before the form opens. | M | `own_invoice_test` |
 
 ## 5. Non-functional requirements
 

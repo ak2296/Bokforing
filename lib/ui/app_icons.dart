@@ -22,6 +22,7 @@ class AppIcons {
   static const IconData chevronRight = TablerIcons.chevron_right;
   static const IconData close = TablerIcons.x;
   static const IconData cloudUpload = TablerIcons.cloud_upload;
+  static const IconData calculator = TablerIcons.calculator;
   static const IconData copy = TablerIcons.copy;
   static const IconData dashboard = TablerIcons.layout_dashboard;
   static const IconData delete = TablerIcons.trash;
@@ -56,6 +57,7 @@ class AppIcons {
   static const IconData report = TablerIcons.chart_bar;
   static const IconData restore = TablerIcons.restore;
   static const IconData rules = TablerIcons.list_details;
+  static const IconData salesInvoice = TablerIcons.file_arrow_right;
   static const IconData save = TablerIcons.download;
   static const IconData scan = TablerIcons.scan;
   static const IconData schedule = TablerIcons.clock;

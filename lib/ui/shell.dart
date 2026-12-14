@@ -124,7 +124,7 @@ class _ShellState extends State<Shell> {
       TourStep(_tabKeys[0], 'Översikt', 'Månadens siffror, kommande betalningar och sådant som behöver din uppmärksamhet samlas här.'),
       TourStep(_tabKeys[2], 'Börja här: Skanna',
           'Tryck Skanna och fotografera en faktura, ett kvitto, en Z-rapport eller ett lönebesked. Appen läser av det och du kontrollerar uppgifterna. Inget sparas förrän du godkänner.'),
-      TourStep(_tabKeys[1], 'Försäljning', 'Dina Z-rapporter och din onlineförsäljning, dag för dag.'),
+      TourStep(_tabKeys[1], 'Försäljning', 'All din försäljning, dag för dag.'),
       TourStep(_tabKeys[3], 'Utgifter', 'Fakturor och kvitton, och vad som återstår att betala.'),
       TourStep(_tabKeys[4], 'Rapporter',
           'Kontroll, Period, Bokslut, SKV och Redovisning. Här ser du vad som behöver ses över, momsen och arbetsgivardeklarationen, och skickar underlaget till din redovisare.'),
@@ -156,7 +156,13 @@ class _ShellState extends State<Shell> {
       ExpensesPage(),
       ReportsPage(),
     ];
-    return Scaffold(
+    // The phone's back button goes to Översikt first; only from there it leaves the app.
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _go(0);
+      },
+      child: Scaffold(
       extendBody: true,
       appBar: AppBar(
         toolbarHeight: 64,
@@ -208,6 +214,7 @@ class _ShellState extends State<Shell> {
           onFlash: (at, color) => _flash.value = _FlashEvent(at, color),
         ),
       ),
+    ),
     );
   }
 }

@@ -5,6 +5,7 @@ import '../app_icons.dart';
 import '../../app/app_controller.dart';
 import '../../app/month_data.dart';
 import 'blur_overlay.dart';
+import 'period_sheet.dart';
 
 // The month's data lives in app; exported here so existing imports keep working.
 export '../../app/month_data.dart' show MonthData, YearMonth;
@@ -22,7 +23,14 @@ class MonthSwitcher extends StatelessWidget {
               tooltip: 'Föregående månad',
               icon: const Icon(AppIcons.chevronLeft),
               onPressed: () => onChanged(value.previous)),
-          Text(value.title, style: Theme.of(context).textTheme.titleMedium),
+          Builder(builder: (at) => TextButton.icon(
+              onPressed: () async {
+                final p = await pickMonth(at, value.year, value.month);
+                if (p != null) onChanged(YearMonth(p.$1, p.$2));
+              },
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(AppIcons.expand, size: 16),
+              label: Text(value.title, style: Theme.of(context).textTheme.titleMedium))),
           IconButton(
               tooltip: 'Nästa månad',
               icon: const Icon(AppIcons.chevronRight),

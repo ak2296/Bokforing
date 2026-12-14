@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/report_period.dart';
 import '../app_icons.dart';
+import '../widgets/period_sheet.dart';
 
 /// Month, quarter, half-year or year, and arrows to the one before and after.
 class PeriodPicker extends StatelessWidget {
@@ -29,7 +30,17 @@ class PeriodPicker extends StatelessWidget {
       ),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         IconButton(tooltip: 'Föregående', icon: const Icon(AppIcons.chevronLeft), onPressed: () => onChanged(value.step(-1))),
-        Flexible(child: Text(value.title, textAlign: TextAlign.center, style: t.titleMedium)),
+        Flexible(
+          child: Builder(builder: (at) => TextButton.icon(
+            onPressed: () async {
+              final p = await pickPeriod(at, value);
+              if (p != null) onChanged(p);
+            },
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(AppIcons.expand, size: 16),
+            label: Text(value.title, textAlign: TextAlign.center, style: t.titleMedium),
+          )),
+        ),
         IconButton(tooltip: 'Nästa', icon: const Icon(AppIcons.chevronRight), onPressed: () => onChanged(value.step(1))),
       ]),
     ]);

@@ -61,6 +61,7 @@ class _PackagePageState extends State<PackagePage> {
 
   /// Yellow items the owner confirmed to send as they are; cleared when anything changes.
   final Set<String> _accepted = {};
+  final Set<String> _excluded = {};
   bool _busy = false;
   bool _started = false;
 
@@ -259,6 +260,7 @@ class _PackagePageState extends State<PackagePage> {
               PeriodPicker(value: period, onChanged: (v) {
                 setState(() {
                   _accepted.clear();
+                  _excluded.clear();
                   _period = v;
                   _edited = false;
                   _msg.clear();
@@ -273,6 +275,9 @@ class _PackagePageState extends State<PackagePage> {
                     d.accepted
                       ..clear()
                       ..addAll(_accepted);
+                    d.excluded
+                      ..clear()
+                      ..addAll(_excluded);
                     final ready = packageContents(d);
                     _syncMessage(d);
                     return ListView(
@@ -295,12 +300,24 @@ class _PackagePageState extends State<PackagePage> {
                         ),
                         if (!d.hasVerifications) ...[
                           const SizedBox(height: 10),
-                          _Notice('Det finns inga verifikationer för ${d.period.title}. Skanna Z-rapporter, fakturor och kvitton för perioden. Då fylls rapporterna i.'),
+                          _Notice('Det finns inga verifikationer för ${d.period.title}. Skanna försäljning, fakturor och kvitton för perioden. Då fylls rapporterna i.'),
                         ],
                         if (!_acc.hasAccountantEmail) ...[
                           const SizedBox(height: 10),
                           _Notice('Lägg in din redovisares e-post så öppnas mejlet färdigt med mottagare, text och alla filer.',
                               button: 'Fyll i redovisare', onPressed: () => _open(const AccountingPage())),
+                        ],
+                        if (d.yearEnd) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(color: AppTheme.pumpkin, borderRadius: BorderRadius.circular(14)),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('Årsbokslut', style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                              Text('Det här är årets sista paket. Bokslutet kräver fler underlag, se listan under rapporterna.',
+                                  style: t.bodyMedium?.copyWith(color: Colors.white)),
+                            ]),
+                          ),
                         ],
                         if (d.status != PackageStatus.empty) ...[
                           const SizedBox(height: 10),
@@ -314,6 +331,20 @@ class _PackagePageState extends State<PackagePage> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('DET HÄR INGÅR', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
                               for (final i in d.allItems) _row(context, d, i),
+                              if (d.yearEnd) ...[
+                                const Divider(),
+                                Text('BIFOGA SJÄLV TILL BOKSLUTET', style: t.labelMedium?.copyWith(color: AppTheme.pumpkin, fontWeight: FontWeight.w700)),
+                                for (final x in PackageData.yearEndDocs)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 5),
+                                    child: Row(children: [
+                                      Icon(AppIcons.add, size: 16, color: AppTheme.pumpkin),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: Text(x, style: t.bodyMedium)),
+                                    ]),
+                                  ),
+                                const SizedBox(height: 6),
+                              ],
                             ]),
                           ),
                         ),
@@ -382,7 +413,7 @@ class _PackagePageState extends State<PackagePage> {
     };
     final sub = switch (d.status) {
       PackageStatus.accepted => 'Din redovisare ser dem i "Att känna till"',
-      PackageStatus.open => 'Tryck för att öppna listan och rätta eller godkänna',
+      PackageStatus.open => d.issues.isEmpty ? 'Du kan skicka ändå, eller bocka ur dokument' : 'Tryck för att öppna listan och rätta eller godkänna',
       _ => null,
     };
     return Material(
@@ -390,7 +421,7 @@ class _PackagePageState extends State<PackagePage> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: open ? AppTheme.warningBorder : AppTheme.hairline)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: d.status == PackageStatus.ready ? null : () => _review(d),
+        onTap: d.status == PackageStatus.ready || d.issues.isEmpty ? null : () => _review(d),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
@@ -407,7 +438,7 @@ class _PackagePageState extends State<PackagePage> {
                 if (sub != null) Text(sub, style: t.bodySmall?.copyWith(color: color)),
               ]),
             ),
-            if (d.status != PackageStatus.ready) Icon(AppIcons.chevronRight, size: 18, color: color),
+            if (d.status != PackageStatus.ready && d.issues.isNotEmpty) Icon(AppIcons.chevronRight, size: 18, color: color),
           ]),
         ),
       ),
@@ -441,44 +472,69 @@ class _PackagePageState extends State<PackagePage> {
     }
   }
 
+  /// One document: a box that decides whether it goes into the package, and to the right
+  /// how complete it is, with a bar and what is missing.
   Widget _row(BuildContext context, PackageData d, PackageItem i) {
     final t = Theme.of(context).textTheme;
-    final yellow = PackageData.needsOk(i);
-    final accepted = yellow && _accepted.contains(i.id);
-    final ok = i.included && !yellow;
-    final color = ok ? AppTheme.seed : AppTheme.warning;
-    final label = ok ? 'klar' : accepted ? 'godkänd av dig' : (i.problem ?? '');
-    return InkWell(
-      onTap: yellow ? () => _review(d) : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: ok ? AppTheme.seed : accepted ? AppTheme.warning : Colors.transparent,
-              border: ok ? null : Border.all(color: AppTheme.warning, width: 1.5),
-              borderRadius: BorderRadius.circular(6),
+    final empty = i.problem == 'Tom' || (!i.included && i.problem != null);
+    final ticked = d.selected(i) && !empty;
+    // The page of open points is not a report to complete: it just follows along.
+    final note = i.id == 'attkanna';
+    final ready = i.ready;
+    final color = empty || note ? AppTheme.muted : (ready ? AppTheme.seed : AppTheme.warning);
+    final state = empty
+        ? (i.problem == 'Tom' ? 'Tom' : 'Saknas')
+        : note
+            ? 'Följer med'
+            : ready
+            ? 'Klar'
+            : (i.missingText ?? i.problem ?? 'Att se över');
+    return Semantics(
+      label: '${i.title}, $state',
+      child: InkWell(
+        onTap: empty
+            ? (i.action != null ? () => _review(d) : null)
+            : () => setState(() => ticked ? _excluded.add(i.id) : _excluded.remove(i.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            SizedBox(
+              width: 32,
+              height: 32,
+              child: Checkbox(
+                value: ticked,
+                onChanged: empty ? null : (v) => setState(() => v == true ? _excluded.remove(i.id) : _excluded.add(i.id)),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
             ),
-            child: ok || accepted ? const Icon(AppIcons.check, size: 14, color: Colors.white) : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(i.title),
-              Text(i.detail, style: t.bodySmall?.copyWith(color: yellow ? AppTheme.warning : null)),
-            ]),
-          ),
-          Text(label, style: t.labelMedium?.copyWith(color: color, fontWeight: yellow ? FontWeight.w600 : null)),
-        ]),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(i.title, style: t.bodyMedium?.copyWith(color: ticked ? null : AppTheme.muted)),
+                Text(i.detail, style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 96,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(state, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
+                if (!empty && !note) ...[
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(value: ready ? 1 : i.progress, minHeight: 5, color: color, backgroundColor: AppTheme.hairline),
+                  ),
+                ],
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
 }
 
-/// "Att se över": every yellow point, each opening where it is fixed, and the owner's
-/// own confirmation to send the package although some of it is not as it should be.
 class _ReviewSheet extends StatefulWidget {
   final PackageData data;
   const _ReviewSheet(this.data);

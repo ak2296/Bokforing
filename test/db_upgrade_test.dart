@@ -16,6 +16,7 @@ Future<String> oldDatabase(Directory dir) async {
   await repo.saveProfile(const BusinessProfile(name: 'Exempel AB', orgNumber: '556000-0167', address: 'Storgatan 1'));
   await repo.setSetting('agi_contact', 'kept');
   await db.execute('DROP TABLE tax_payments');
+  await db.execute('DROP TABLE sales_invoices');
   await db.execute('ALTER TABLE business_profile DROP COLUMN post_code');
   await db.execute('ALTER TABLE business_profile DROP COLUMN city');
   await db.execute('PRAGMA user_version = 13');
@@ -45,6 +46,8 @@ void main() {
     expect((await repo.profile()).postLine, '123 45 Skattstad');
     await repo.saveTaxPayment(const TaxPayment(kind: TaxPayment.agi, tag: '2026-11', paidDate: '2026-12-14', amount: Money(100000)));
     expect((await repo.taxPayment(TaxPayment.agi, '2026-11'))?.amount, const Money(100000));
+    await repo.saveSalesInvoice(const SalesInvoice(invoiceDate: '2026-12-01', customer: 'Kund AB', total: Money(125000), meta: RecordMeta(source: RecordSource.manual)));
+    expect((await repo.salesInvoicesBetween('2026-12-01', '2026-12-31')).single.total, const Money(125000));
     await db.close();
   });
 

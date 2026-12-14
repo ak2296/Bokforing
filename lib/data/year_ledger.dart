@@ -9,6 +9,7 @@ Future<Ledger> loadLedgerBetween(Repository repo, String from, String to) async 
       sales: await repo.dailySalesBetween(from, to),
       invoices: await repo.invoicesBetween('2000-01-01', to),
       online: await repo.onlineSalesBetween(from, to),
+      billed: await repo.salesInvoicesBetween('2000-01-01', to),
       payslips: await repo.payslipsBetween(from, to),
       taxPayments: await repo.taxPaymentsBetween(from, to),
       form: await repo.companyForm(),

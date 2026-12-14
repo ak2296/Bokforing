@@ -21,7 +21,9 @@ const _background = Color(0xFF0C1411);
 /// sharp; otherwise, when the document looks steady, it only suggests it.
 class CameraPage extends StatefulWidget {
   final bool online;
-  const CameraPage({super.key, this.online = false});
+  /// The owner's invoice to a customer is being photographed.
+  final bool sale;
+  const CameraPage({super.key, this.online = false, this.sale = false});
 
   static final _frames = <String, List<double>>{};
 
@@ -407,19 +409,6 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     }
   }
 
-  Widget _autoButton() => Semantics(
-        button: true,
-        label: 'Automatisk bild: ${_auto ? 'på' : 'av'}. Tryck för att byta.',
-        child: TextButton.icon(
-          onPressed: () => setState(() {
-            _auto = !_auto;
-            _armed = false;
-          }),
-          icon: Icon(AppIcons.scan, size: 20, color: _auto ? _accent : Colors.white70),
-          label: Text('Auto ${_auto ? 'På' : 'Av'}', style: TextStyle(color: _auto ? _accent : Colors.white70, fontSize: 13)),
-        ),
-      );
-
   Widget _flashButton() {
     final (icon, label) = switch (_flash) {
       FlashMode.auto => (AppIcons.flash, 'Auto'),
@@ -548,7 +537,9 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
               ? 'Dokument upptäckt'
               : widget.online
                   ? 'Placera partnerns betalningsbekräftelse inom ramen'
-                  : 'Placera fakturan eller Z-rapporten inom ramen';
+                  : widget.sale
+                      ? 'Placera din försäljningsfaktura inom ramen'
+                      : 'Placera fakturan eller Z-rapporten inom ramen';
       body = Column(
         children: [
           // The frame takes all the room between the title and the button.
@@ -602,60 +593,19 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _shots.isNotEmpty
-                      ? Text('${_shots.length} ${_shots.length == 1 ? 'bild' : 'bilder'}',
-                          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13))
-                      : _ModeButton(
-                          icon: AppIcons.file,
-                          label: 'Hela',
-                          selected: !_inParts,
-                          onTap: () => setState(() => _inParts = false),
-                        ),
-                ),
-                GestureDetector(
-                  onTap: _busy ? null : _capture,
-                  child: Semantics(
-                    button: true,
-                    label: 'Ta bild',
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _steady ? _accent : Colors.white, width: 3),
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: _steady ? _accent : Colors.white),
-                        child: _busy
-                            ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 3))
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: _shots.isNotEmpty
-                      ? Center(
-                          child: FilledButton.tonal(
-                            onPressed: _busy ? null : () => Navigator.pop(context, List<String>.of(_shots)),
-                            child: const Text('Klar'),
-                          ),
-                        )
-                      : _ModeButton(
-                          icon: AppIcons.files,
-                          label: 'I delar',
-                          selected: _inParts,
-                          onTap: () => setState(() => _inParts = true),
-                        ),
-                ),
-              ],
-            ),
+          CaptureBar(
+            inParts: _inParts,
+            auto: _auto,
+            shots: _shots.length,
+            busy: _busy,
+            steady: _steady,
+            onParts: (v) => setState(() => _inParts = v),
+            onAuto: (v) => setState(() {
+              _auto = v;
+              _armed = false;
+            }),
+            onShutter: _capture,
+            onDone: () => Navigator.pop(context, List<String>.of(_shots)),
           ),
           if (_inParts && _shots.isEmpty)
             const Padding(
@@ -673,8 +623,12 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         foregroundColor: Colors.white,
         toolbarHeight: 44,
         titleTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 14),
-        title: Text(widget.online ? 'Skanna onlineförsäljning' : 'Skanna dokument'),
-        actions: [if (_controller != null) ...[_autoButton(), _flashButton()]],
+        title: Text(widget.online
+            ? 'Skanna onlineförsäljning'
+            : widget.sale
+                ? 'Skanna försäljningsfaktura'
+                : 'Skanna dokument'),
+        actions: [if (_controller != null) _flashButton()],
       ),
       body: SafeArea(child: body),
     );
@@ -697,32 +651,6 @@ class _Hint extends StatelessWidget {
       );
 }
 
-class _ModeButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _ModeButton({required this.icon, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? _accent : const Color(0xFFAEB9B3);
-    return InkResponse(
-      onTap: onTap,
-      child: Semantics(
-        selected: selected,
-        button: true,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: selected ? FontWeight.w500 : FontWeight.w400)),
-        ]),
-      ),
-    );
-  }
-}
-
-/// Corner markers instead of a full box, so the document stays visible.
 class _FramePainter extends CustomPainter {
   final bool detected;
   const _FramePainter(this.detected);
@@ -877,6 +805,105 @@ class _Message extends StatelessWidget {
               const SizedBox(height: 16),
               action,
             ],
+          ),
+        ),
+      );
+}
+
+/// The bottom of the camera: a switch for one photo or "I delar", the shutter, and a switch
+/// for taking the photo by itself. Once photos are taken in parts, the count and "Klar"
+/// take the place of the parts switch.
+class CaptureBar extends StatelessWidget {
+  final bool inParts;
+  final bool auto;
+  final int shots;
+  final bool busy;
+  final bool steady;
+  final ValueChanged<bool> onParts;
+  final ValueChanged<bool> onAuto;
+  final VoidCallback onShutter;
+  final VoidCallback onDone;
+  const CaptureBar({
+    super.key,
+    required this.inParts,
+    required this.auto,
+    required this.shots,
+    required this.busy,
+    required this.steady,
+    required this.onParts,
+    required this.onAuto,
+    required this.onShutter,
+    required this.onDone,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: shots == 0
+                ? _CameraSwitch(label: inParts ? 'I delar' : 'Hela', on: inParts, onChanged: onParts, semantics: 'Ta dokumentet i delar')
+                : _CameraSwitch(label: 'Auto ${auto ? 'på' : 'av'}', on: auto, onChanged: onAuto, semantics: 'Automatisk bild', above: '$shots ${shots == 1 ? 'bild' : 'bilder'}'),
+          ),
+          GestureDetector(
+            onTap: busy ? null : onShutter,
+            child: Semantics(
+              button: true,
+              label: 'Ta bild',
+              child: Container(
+                width: 68,
+                height: 68,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: steady ? _accent : Colors.white, width: 3)),
+                child: Container(
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: steady ? _accent : Colors.white),
+                  child: busy ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 3)) : null,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: shots == 0
+                ? _CameraSwitch(label: 'Auto ${auto ? 'på' : 'av'}', on: auto, onChanged: onAuto, semantics: 'Automatisk bild')
+                : Center(child: FilledButton.tonal(onPressed: busy ? null : onDone, child: const Text('Klar'))),
+          ),
+        ]),
+      );
+}
+
+/// A toggle switch on the dark camera with its name under it.
+class _CameraSwitch extends StatelessWidget {
+  final String label;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final String semantics;
+  final String? above;
+  const _CameraSwitch({required this.label, required this.on, required this.onChanged, required this.semantics, this.above});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: semantics,
+        toggled: on,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => onChanged(!on),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (above != null) Text(above!, style: const TextStyle(color: Colors.white, fontSize: 12)),
+              ExcludeSemantics(
+                child: Switch(
+                  value: on,
+                  onChanged: onChanged,
+                  activeThumbColor: _background,
+                  activeTrackColor: _accent,
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: Colors.white24,
+                  trackOutlineColor: WidgetStatePropertyAll(on ? _accent : Colors.white54),
+                ),
+              ),
+              Text(label, style: TextStyle(color: on ? _accent : Colors.white70, fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w400)),
+            ]),
           ),
         ),
       );

@@ -2,6 +2,9 @@ class SettingsKeys {
   const SettingsKeys._();
   static const setupDone = 'setup_done';
 
+  /// Set when the business has no cash register, so no Z-reports are expected.
+  static const noTill = 'no_till';
+
   /// Look for a new version once a day (on by default), when it was last done
   /// (ISO date), and whether the last look found a newer release.
   static const updateCheck = 'update_check';

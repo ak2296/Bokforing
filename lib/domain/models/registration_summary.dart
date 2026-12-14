@@ -30,6 +30,7 @@ class RegistrationSummary {
         'invoice' => paid && dueDate == null ? 'Kvitto' : 'Faktura',
         'online' => 'Onlineförsäljning',
         'payslip' => 'Lönebesked',
+        'sale' => 'Försäljningsfaktura',
         _ => 'Z-rapport',
       };
 }

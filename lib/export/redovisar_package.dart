@@ -46,6 +46,27 @@ class PackageItem {
 
   /// False when the document is left out of the package.
   final bool included;
+
+  /// What has to hold for the document to be complete, each with whether it does.
+  final List<(String, bool)> checks;
+
+  /// Whether there is nothing left to do before it can be sent.
+  bool get ready => problem == null && checks.every((c) => c.$2);
+
+  /// The share of the checks that hold, 1 when there are none.
+  double get progress => checks.isEmpty ? (problem == null ? 1 : 0) : checks.where((c) => c.$2).length / checks.length;
+
+  /// The first thing that is missing, or null when nothing is.
+  String? get missingText {
+    for (final c in checks) {
+      if (!c.$2) return c.$1;
+    }
+    return null;
+  }
+
+  PackageItem withChecks(List<(String, bool)> checks) => PackageItem(
+      id: id, title: title, detail: detail, table: table, monthly: monthly, sie: sie, sieName: sieName, problem: problem, action: action, included: included, checks: checks);
+
   const PackageItem({
     required this.id,
     required this.title,
@@ -57,6 +78,7 @@ class PackageItem {
     this.problem,
     this.action,
     this.included = true,
+    this.checks = const [],
   });
 }
 
@@ -87,16 +109,34 @@ class PackageData {
 
   /// Ids of the yellow items the owner has confirmed to send as they are.
   final Set<String> accepted = {};
+
+  /// Ids of the documents the owner has ticked off the package.
+  final Set<String> excluded = {};
   PackageData(this.period, this.profile, this.month, this.items, this.hasVerifications, {this.issues = const []});
+
+  /// No cash register: Z-reports are not asked for.
+  bool noTill = false;
+
+  /// The package that ends the financial year: the accountant closes the books on it.
+  bool get yearEnd => period.to == period.yearTo;
+
+  /// What the closing needs and Quee cannot make; the owner sends these along.
+  static const yearEndDocs = [
+    'Kontoutdrag för skattekontot (Skatteverket, Mina sidor)',
+    'Kontoutdrag från banken för årets sista dag',
+    'Räknad kassa och inventering av lagret',
+    'Obetalda fakturor, egna och leverantörers',
+    'Underlag för inventarier och lån',
+  ];
 
   String get folderName => 'Redovisarpaket ${period.fileTag}';
 
   /// A yellow item (something to look at or fill in) that can be confirmed.
   static bool needsOk(PackageItem i) => i.problem != null && i.problem != 'Tom';
 
-  /// Goes into the package: not left out, not empty, and when yellow only after the
-  /// owner confirmed it.
-  bool selected(PackageItem i) => i.included && i.problem != 'Tom' && (!needsOk(i) || accepted.contains(i.id));
+  /// Goes into the package: not left out, not empty and ticked by the owner. What is not
+  /// complete is listed on "Att känna till".
+  bool selected(PackageItem i) => i.included && i.problem != 'Tom' && !excluded.contains(i.id);
 
   List<PackageItem> get printable => [
         for (final i in allItems) if (i.table != null && i.included && (i.problem == 'Tom' || selected(i))) i,
@@ -127,15 +167,18 @@ class PackageData {
   /// Where the package stands, for the line at the top of the page.
   PackageStatus get status {
     if (!hasVerifications) return PackageStatus.empty;
-    final yellow = [for (final i in items) if (needsOk(i) && i.included) i];
-    if (yellow.isEmpty && issues.isEmpty) return PackageStatus.ready;
-    if (yellow.isNotEmpty && yellow.every((i) => accepted.contains(i.id))) return PackageStatus.accepted;
-    if (yellow.isEmpty) return PackageStatus.ready;
+    final yellow = [for (final i in items) if (needsOk(i) && selected(i)) i];
+    final unfinished = [for (final i in items) if (!i.ready && !needsOk(i) && selected(i)) i];
+    if (yellow.isNotEmpty && yellow.every((i) => accepted.contains(i.id)) && unfinished.isEmpty) return PackageStatus.accepted;
+    if (yellow.isEmpty && unfinished.isEmpty) return PackageStatus.ready;
     return PackageStatus.open;
   }
 
   /// Points still open, for "N saker att se över".
   int get openCount => status == PackageStatus.open ? issues.length : 0;
+
+  /// Ticked documents that are not complete yet.
+  int get notReady => [for (final i in items) if (!i.ready && selected(i)) i].length;
 }
 
 /// Where a package stands before it is sent.
@@ -169,11 +212,12 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final taxPayments = await repo.taxPaymentsBetween(from, to);
   final payments = [for (final p in taxPayments) if (p.kind != TaxPayment.yearTax) p];
   final upToEnd = await repo.invoicesBetween('2000-01-01', to);
+  final billed = await repo.salesInvoicesBetween('2000-01-01', to);
   final inPeriod = [for (final i in upToEnd) if (i.bookingDate.compareTo(from) >= 0 && i.bookingDate.compareTo(to) <= 0) i];
 
   final form = await repo.companyForm();
   final vouchers =
-      SieExport.vouchers(fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, payslips: payslips, taxPayments: taxPayments, form: form);
+      SieExport.vouchers(fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, form: form);
   final ledger = Ledger.of(vouchers);
   final title = period.title;
   final empty = vouchers.isEmpty;
@@ -207,6 +251,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       sales: await repo.dailySalesBetween(balances.date, to),
       invoices: upToEnd,
       online: await repo.onlineSalesBetween(balances.date, to),
+      billed: billed,
       payslips: await repo.payslipsBetween(balances.date, to),
       taxPayments: await repo.taxPaymentsBetween(balances.date, to),
       form: form,
@@ -241,7 +286,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final differences = [for (final s in sales) if (!s.reportedTotal.isZero && !s.difference.isZero) s.businessDate];
   final incomplete = inPeriod.where((i) => i.isIncomplete).toList();
   final checks = <(String, String, String)>[
-    ('Z-rapport för alla öppna dagar', '$scanned av $counted', missing.isEmpty ? 'OK' : 'Saknas: ${missing.take(8).join(', ')}${missing.length > 8 ? ' ...' : ''}'),
+    if (!closed.noTill) ('Z-rapport för alla öppna dagar', '$scanned av $counted', missing.isEmpty ? 'OK' : 'Saknas: ${missing.take(8).join(', ')}${missing.length > 8 ? ' ...' : ''}'),
     ('Z-rapport som skiljer sig från raderna', '${differences.length}', differences.isEmpty ? 'OK' : differences.join(', ')),
     (
       'Fakturor med uppgifter att fylla i',
@@ -266,16 +311,27 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     sales: sales,
     invoices: upToEnd,
     online: online,
+    billed: billed,
     payslips: payslips,
     taxPayments: taxPayments,
     form: form,
   );
 
+  // What has to hold for each document to be complete.
+  final today = DateTime.now();
+  final over = ('Perioden pågår', period.toDate.isBefore(DateTime(today.year, today.month, today.day)));
+  final zOk = ('${missing.length} ${missing.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport', missing.isEmpty);
+  final zMatch = ('En Z-rapport skiljer sig', differences.isEmpty);
+  final invOk = ('${incomplete.length} ${incomplete.length == 1 ? 'faktura' : 'fakturor'} att fylla i', incomplete.isEmpty);
+  final balOk = ('Ingående balanser saknas', !balances.isEmpty && balances.date.compareTo(to) <= 0);
+  final pnrOk = ('Personnummer saknas', payslips.every((p) => p.personnummer.trim().isNotEmpty));
+  final common = [over, zOk, zMatch, invOk];
+
   // Month by month inside the period (the monthly report when it is one month).
   PackageItem overview;
   if (month != null) {
     final r = month.report;
-    final noData = r.rows.isEmpty && r.onlineCount == 0;
+    final noData = r.rows.isEmpty && r.onlineCount == 0 && r.billedCount == 0;
     overview = PackageItem(
       id: 'manad',
       title: 'Månadsrapport',
@@ -283,6 +339,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       table: monthlyTable(r),
       monthly: true,
       problem: noData ? 'Tom' : null,
+      checks: common,
     );
   } else {
     final rows = <YearRow>[];
@@ -292,6 +349,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
         sales: await repo.dailySalesBetween('$y-01-01', '$y-12-31'),
         invoices: await repo.invoicesForReports('$y-01-01', '$y-12-31'),
         online: await repo.onlineSalesBetween('$y-01-01', '$y-12-31'),
+        billed: await repo.salesInvoicesBetween('$y-01-01', '$y-12-31'),
       );
       for (final (py, pm) in period.months) {
         if (py == y) rows.add(yr.rows[pm - 1]);
@@ -320,12 +378,13 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
         ],
       ),
       problem: noData ? 'Tom' : null,
+      checks: common,
     );
   }
 
   final cashDays = [...sales.where((s) => s.hasCashData), ...online.where((o) => o.isGame)];
   PackageItem ledgerItem(String id, String name, ReportTable Function(Ledger, String) build) =>
-      PackageItem(id: id, title: name, detail: empty ? none : 'PDF + Excel', table: build(ledger, title), problem: empty ? 'Tom' : null);
+      PackageItem(id: id, title: name, detail: empty ? none : 'PDF + Excel', table: build(ledger, title), problem: empty ? 'Tom' : null, checks: common);
 
   final items = <PackageItem>[
     overview,
@@ -334,13 +393,15 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
         title: 'Momsunderlag',
         detail: empty ? none : 'Rutor 05, 10-12, 48, 49',
         table: vatBasisTable(ledger, title),
-        problem: empty ? 'Tom' : null),
+        problem: empty ? 'Tom' : null,
+        checks: common),
     PackageItem(
       id: 'kassa',
       title: 'Kassarapport',
       detail: cashDays.isEmpty ? 'Ingen försäljning med kontant och kort i perioden' : 'Kontant och kort per dag, PDF + Excel',
       table: cashReportTable(sales, title, online: online),
       problem: cashDays.isEmpty ? 'Tom' : null,
+      checks: [over, zOk, zMatch],
     ),
     PackageItem(
       id: 'agi',
@@ -351,6 +412,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
           AgiReturn.fromPayslips(y, m, [for (final p in payslips) if (p.payoutDate.startsWith('$y-${m.toString().padLeft(2, '0')}')) p]),
       ]),
       problem: payslips.isEmpty ? 'Tom' : null,
+      checks: [over, pnrOk],
     ),
     PackageItem(
       id: 'skvbet',
@@ -358,6 +420,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       detail: payments.isEmpty ? 'Inga betalningar markerade i perioden' : 'Moms och arbetsgivardeklaration, PDF + Excel',
       table: taxPaymentsTable(title, payments, taxPaymentLabel),
       problem: payments.isEmpty ? 'Tom' : null,
+      checks: [over],
     ),
     ledgerItem('ver', 'Verifikationslista', voucherListTable),
     ledgerItem('huvudbok', 'Huvudbok', generalLedgerTable),
@@ -370,14 +433,16 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       sie: SieExport.encode(sieText),
       sieName: 'sie_${period.fileTag}.se',
       problem: empty ? 'Tom' : null,
+      checks: common,
     ),
-    balanceItem,
+    balanceItem.withChecks([over, balOk, zOk, invOk]),
     PackageItem(
       id: 'kontroll',
       title: 'Kontrollrapport',
       detail: controlDetail,
       table: controlTable(checks, title),
       problem: issues > 0 ? 'Se över' : null,
+      checks: common,
     ),
   ];
   final issueList = <ReviewIssue>[
@@ -390,7 +455,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       ReviewIssue('${i.supplier.isEmpty ? 'Okänd leverantör' : i.supplier}: fyll i ${i.missingFields.join(', ')}', IssueTarget.invoice, invoice: i),
     if (balanceItem.problem != null) ReviewIssue('${balanceItem.title}: ${balanceItem.detail}', IssueTarget.balances),
   ];
-  return PackageData(period, profile, month, items, !empty, issues: issueList);
+  return PackageData(period, profile, month, items, !empty, issues: issueList)..noTill = closed.noTill;
 }
 
 /// Månad för månad inside a period of more than one month, as a report: "Årsrapport" for a
@@ -405,6 +470,7 @@ Future<ReportTable> loadPeriodTable(AppController c, ReportPeriod period) async 
       sales: await repo.dailySalesBetween('$y-01-01', '$y-12-31'),
       invoices: await repo.invoicesForReports('$y-01-01', '$y-12-31'),
       online: await repo.onlineSalesBetween('$y-01-01', '$y-12-31'),
+      billed: await repo.salesInvoicesBetween('$y-01-01', '$y-12-31'),
     );
     for (final (py, pm) in period.months) {
       if (py == y) rows.add(yr.rows[pm - 1]);
@@ -461,7 +527,9 @@ String packageStatusText(PackageData d) => switch (d.status) {
       PackageStatus.empty => 'Inget registrerat för perioden',
       PackageStatus.ready => 'Klart att skicka',
       PackageStatus.accepted => 'Klart, med ${d.issues.length} ${d.issues.length == 1 ? 'punkt' : 'punkter'} som ägaren har godkänt',
-      PackageStatus.open => d.issues.isEmpty ? 'Något att se över' : '${d.issues.length} ${d.issues.length == 1 ? 'sak' : 'saker'} att se över',
+      PackageStatus.open => d.issues.isEmpty
+          ? d.notReady == 1 ? '1 dokument är inte klart' : '${d.notReady} dokument är inte klara'
+          : '${d.issues.length} ${d.issues.length == 1 ? 'sak' : 'saker'} att se över',
     };
 
 /// The README inside the package. [message] is the owner's text to the accountant.
@@ -475,6 +543,11 @@ String packageReadme(PackageData d, {String message = ''}) => [
       '',
       'Innehåll:',
       for (final i in packageContents(d)) '- ${i.title}',
+      if (d.yearEnd) ...[
+        '',
+        'Årsbokslut: ägaren skickar även med:',
+        for (final x in PackageData.yearEndDocs) '- $x',
+      ],
       if (d.issues.isNotEmpty) ...[
         '',
         'Att känna till:',
@@ -506,6 +579,11 @@ String packageMailBody(PackageData d, {required String greeting, required String
     ] else if (d.status == PackageStatus.ready) ...[
       '',
       'Allt ser komplett ut.',
+    ],
+    if (d.yearEnd) ...[
+      '',
+      'Det här är årets sista underlag. Till bokslutet skickar jag även:',
+      for (final x in PackageData.yearEndDocs) '- $x',
     ],
     '',
     'Hör av dig om något saknas.',

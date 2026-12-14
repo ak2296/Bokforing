@@ -67,8 +67,10 @@ class HarvestProgress {
         ZCoverage.of(year: m.$1, month: m.$2, today: today, scannedDates: scanned, closed: closed).missing.isEmpty);
     return [
       ('Perioden är slut', end != null && end.isBefore(DateTime(today.year, today.month, today.day))),
-      ('Z-rapport för alla öppna dagar', scanned.isNotEmpty && allDays),
-      ('Z-rapporterna stämmer med raderna', !sales.any((s) => !s.reportedTotal.isZero && !s.difference.isZero)),
+      if (!closed.noTill) ...[
+        ('Z-rapport för alla öppna dagar', scanned.isNotEmpty && allDays),
+        ('Z-rapporterna stämmer med raderna', !sales.any((s) => !s.reportedTotal.isZero && !s.difference.isZero)),
+      ],
       ('Fakturorna är ifyllda', !invoices.any((i) => i.isIncomplete)),
     ];
   }

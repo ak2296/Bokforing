@@ -70,7 +70,8 @@ class AppTheme {
   /// The heroes of the report tabs: Månad seed green, År [sales] blue, Jämför
   /// violet, Bokslut pumpkin (Resultat) and graphite (Balans), Redovisning petrol.
   static Color get compare => dark ? const Color(0xFF8A6FF0) : const Color(0xFF7C5CFF);
-  static Color get balance => dark ? const Color(0xFF5F7771) : const Color(0xFF4B5F5A);
+  /// Balans: a bright blue, apart from the darker blue of the year views.
+  static Color get balance => dark ? const Color(0xFF2F6FD0) : const Color(0xFF1565C0);
   /// The Kontroll tab and its hero: an amber deep enough for white text (about 5:1 in light
   /// mode, 4.7:1 in dark mode), where [warning] is a pale amber in dark mode.
   static Color get control => dark ? const Color(0xFFA3660A) : const Color(0xFF946000);

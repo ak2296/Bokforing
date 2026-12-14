@@ -1,6 +1,6 @@
 import 'text_patterns.dart';
 
-enum DocumentType { invoice, zReport, onlineSale, payslip, unknown }
+enum DocumentType { invoice, zReport, onlineSale, payslip, salesInvoice, unknown }
 
 extension DocumentTypeText on DocumentType {
   String get label => switch (this) {
@@ -8,6 +8,7 @@ extension DocumentTypeText on DocumentType {
         DocumentType.zReport => 'Z-rapport',
         DocumentType.onlineSale => 'Onlineförsäljning',
         DocumentType.payslip => 'Lönebesked',
+        DocumentType.salesInvoice => 'Försäljningsfaktura (intäkt)',
         DocumentType.unknown => 'Annat',
       };
 }

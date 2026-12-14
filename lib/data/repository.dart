@@ -24,6 +24,7 @@ part 'repository/scan_store.dart';
 part 'repository/sales_store.dart';
 part 'repository/invoice_store.dart';
 part 'repository/online_store.dart';
+part 'repository/sales_invoice_store.dart';
 part 'repository/payslip_store.dart';
 part 'repository/tax_payment_store.dart';
 part 'repository/overview_store.dart';
@@ -50,7 +51,8 @@ abstract class _RepositoryBase {
       conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<ClosedDays> closedDays() async =>
-      ClosedDays.decode(await setting(SettingsKeys.closedWeekdays), await setting(SettingsKeys.closedDates));
+      ClosedDays.decode(await setting(SettingsKeys.closedWeekdays), await setting(SettingsKeys.closedDates),
+          noTill: await boolSetting(SettingsKeys.noTill));
 
   Future<void> saveClosedDays(ClosedDays c) async {
     await setSetting(SettingsKeys.closedWeekdays, c.encodeWeekdays());
@@ -201,6 +203,7 @@ class Repository extends _RepositoryBase
         _TaxPaymentStore,
         _InvoiceStore,
         _OnlineStore,
+        _SalesInvoiceStore,
         _OverviewStore {
   @override
   final Database db;

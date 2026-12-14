@@ -11,11 +11,13 @@ void main() {
       images: {'bild-1.jpg': Uint8List.fromList([1, 2, 3])},
       ocrText: 'Z-RAPPORT\nAvhämtning 125,00',
       ocrJson: '{"blocks":[]}',
+      settings: {'regler': [{'text': 'drycka', 'kategori': 2}]},
       kind: 'Z-rapport',
       build: 29934175,
       created: DateTime(2026, 11, 30, 15),
     );
     final files = {for (final f in ZipDecoder().decodeBytes(zip)) f.name: f.content as List<int>};
+    expect(utf8.decode(files['installningar.json']!), contains('drycka'));
     expect(files['bild-1.jpg'], [1, 2, 3]);
     expect(utf8.decode(files['avlast-text.txt']!), contains('Avhämtning'));
     expect(utf8.decode(files['rader-med-positioner.json']!), '{"blocks":[]}');

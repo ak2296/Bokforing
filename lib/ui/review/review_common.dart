@@ -6,12 +6,15 @@ import '../app_icons.dart';
 
 import 'package:file_picker/file_picker.dart';
 
+import '../../app/app_controller.dart';
 import '../../app/app_update.dart';
+import '../../domain/classifier.dart';
 import '../../domain/dates.dart';
 import '../../export/scan_debug_file.dart';
 import '../scan/scan_context.dart';
 import '../theme.dart';
 import '../widgets/blur_overlay.dart';
+import '../widgets/calculator.dart';
 
 enum DuplicateChoice { showExisting, saveAnyway, cancel }
 
@@ -143,7 +146,7 @@ class ReviewScaffold extends StatelessWidget {
         if (!didPop) _cancel(context);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: AppBar(title: Text(title), actions: const [CalculatorButton()]),
         body: SafeArea(
           child: Column(
             children: [
@@ -213,7 +216,16 @@ class _Preview extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final now = DateTime.now();
+      final repo = AppScope.read(context).repo;
+      final settings = scan.type != DocumentType.zReport
+          ? null
+          : {
+              'kategorier': [for (final c in await repo.categories()) {'namn': c.name, 'moms': c.vat.label}],
+              'regler': [for (final r in await repo.zLabelRules()) {'text': r.label, 'kategori': r.categoryId}],
+              'kategoriId': {for (final c in await repo.categories()) '${c.id}': c.name},
+            };
       final bytes = buildScanDebugZip(
+        settings: settings,
         images: {
           for (final (i, p) in scan.imagePaths.indexed) 'bild-${i + 1}.jpg': await File(p).readAsBytes(),
           for (final (i, p) in scan.originalPaths.indexed)

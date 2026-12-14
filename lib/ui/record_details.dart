@@ -9,6 +9,7 @@ import '../domain/models.dart';
 import '../domain/validation.dart';
 import 'review/invoice_review_page.dart';
 import 'review/online_review_page.dart';
+import 'review/sales_invoice_review_page.dart';
 import 'review/payslip_review_page.dart';
 import 'review/z_review_page.dart';
 import 'theme.dart';
@@ -20,6 +21,12 @@ Future<void> openRecord(BuildContext context, String kind, int id) async {
     final navigator = Navigator.of(context);
     final sale = await AppScope.read(context).repo.onlineSale(id);
     if (sale != null) navigator.push(MaterialPageRoute(builder: (_) => OnlineReviewPage(existing: sale)));
+    return;
+  }
+  if (kind == 'sale') {
+    final navigator = Navigator.of(context);
+    final sale = await AppScope.read(context).repo.salesInvoice(id);
+    if (sale != null) navigator.push(MaterialPageRoute(builder: (_) => SalesInvoiceReviewPage(existing: sale)));
     return;
   }
   if (kind == 'payslip') {

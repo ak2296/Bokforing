@@ -43,36 +43,74 @@ class ControlTab extends StatelessWidget {
                 color: AppTheme.control,
                 label: 'Att se över, ${period.title}',
                 value: open == 0 ? 'Allt ser bra ut' : '$open ${open == 1 ? 'sak' : 'saker'}',
-                chips: [('Z-rapporter saknas', '$missing'), ('Att fylla i', '$fill'), ('Förfallna', '$overdue')],
+                chips: [if (!d.noTill) ('Z-rapporter saknas', '$missing'), ('Att fylla i', '$fill'), ('Förfallna', '$overdue')],
               ),
               const SizedBox(height: 12),
-              for (final i in d.issues)
-                _Tile(
-                  title: i.text,
-                  sub: switch (i.target) {
-                    IssueTarget.zReport => 'Tryck för att öppna Z-rapporten',
-                    IssueTarget.invoice => 'Tryck för att fylla i fakturan',
-                    IssueTarget.balances => 'Tryck för att lägga in ingående balanser',
-                    IssueTarget.none => 'Tryck för att skanna Z-rapporten, eller markera dagen som stängd under Inställningar',
-                  },
-                  status: issueStatus(i),
-                  onTap: i.target == IssueTarget.none
-                      ? () {
-                          // The Skanna page, where the paper is chosen, not the camera.
-                          Navigator.of(context).popUntil((r) => r.isFirst);
-                          AppScope.read(context).tabRequests.value = 2;
-                        }
-                      : () => openReviewIssue(context, i),
-                ),
-              if (overdue > 0) _Tile(title: '$overdue ${overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', sub: 'Obetalda fakturor, tryck för listan', status: CheckStatus.wrong, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))),
-              if (overdue == 0) good('Obetalda fakturor', 'Inga har förfallit'),
-              _bankTile(flags, sales),
+              if (!d.noTill) _Group('Z-rapporter', [
+                for (final i in d.issues)
+                  if (i.target == IssueTarget.zReport || i.target == IssueTarget.none) _issue(context, i),
+              ], good: good('Z-rapporter', 'Alla öppna dagar har en rapport som stämmer')),
+              _Group('Fakturor', [
+                for (final i in d.issues)
+                  if (i.target == IssueTarget.invoice) _issue(context, i),
+                if (overdue > 0) _Tile(title: '$overdue ${overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', sub: 'Obetalda fakturor, tryck för listan', status: CheckStatus.wrong, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))),
+              ], good: good('Fakturor', 'Inget att fylla i och inga har förfallit')),
+              _Group('Balans', [
+                for (final i in d.issues)
+                  if (i.target == IssueTarget.balances) _issue(context, i),
+              ], good: good('Balans', 'Inget att se över')),
+              _Group('Bank', [_bankTile(flags, sales)], good: const SizedBox.shrink()),
               const SizedBox(height: 8),
               Text('Det här är samma punkter som i Redovisarpaket. Sådant du inte kan rätta kan du godkänna där.', style: t.bodySmall),
             ],
           );
         },
       );
+
+  Widget _issue(BuildContext context, ReviewIssue i) => _Tile(
+        title: i.text,
+        sub: switch (i.target) {
+          IssueTarget.zReport => 'Tryck för att öppna Z-rapporten',
+          IssueTarget.invoice => 'Tryck för att fylla i fakturan',
+          IssueTarget.balances => 'Tryck för att lägga in ingående balanser',
+          IssueTarget.none => 'Tryck för att skanna Z-rapporten, eller markera dagen som stängd under Inställningar',
+        },
+        status: issueStatus(i),
+        onTap: i.target == IssueTarget.none
+            ? () {
+                // The Skanna page, where the paper is chosen, not the camera.
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                AppScope.read(context).tabRequests.value = 2;
+              }
+            : () => openReviewIssue(context, i),
+      );
+}
+
+/// One kind of point in Kontroll under its heading with how many there are, or a green
+/// line when there is nothing.
+class _Group extends StatelessWidget {
+  final String title;
+  final List<Widget> items;
+  final Widget good;
+  const _Group(this.title, this.items, {required this.good});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Row(children: [
+            Expanded(child: Text(title.toUpperCase(), style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4))),
+            if (items.length > 1) Text('${items.length}', style: t.labelMedium?.copyWith(color: AppTheme.muted)),
+          ]),
+        ),
+        if (items.isEmpty) good else ...items,
+      ]),
+    );
+  }
 }
 
 /// How a point in Kontroll stands: green when it is fine, yellow when a document or

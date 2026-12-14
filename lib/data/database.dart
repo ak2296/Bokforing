@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 15;
+  static const version = 16;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -74,6 +74,11 @@ class AppDatabase {
           if (oldVersion < 15) {
             final batch = db.batch();
             _v15Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 16) {
+            final batch = db.batch();
+            _v16Tables(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -212,6 +217,7 @@ class AppDatabase {
     _v13Changes(batch);
     _v14Tables(batch);
     _v15Changes(batch);
+    _v16Tables(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -285,6 +291,29 @@ class AppDatabase {
   static void _v15Changes(Batch batch) {
     batch.execute("ALTER TABLE business_profile ADD COLUMN post_code TEXT NOT NULL DEFAULT ''");
     batch.execute("ALTER TABLE business_profile ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
+
+  /// v16: invoices the owner sent to customers.
+  static void _v16Tables(Batch batch) {
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS sales_invoices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        invoice_date TEXT NOT NULL,
+        due_date TEXT,
+        customer TEXT NOT NULL DEFAULT '',
+        invoice_number TEXT NOT NULL DEFAULT '',
+        total_ore INTEGER NOT NULL,
+        vat_total_ore INTEGER NOT NULL DEFAULT 0,
+        vat_lines TEXT NOT NULL DEFAULT '[]',
+        paid_date TEXT,
+        source TEXT NOT NULL,
+        manually_edited INTEGER NOT NULL DEFAULT 0,
+        confirmed INTEGER NOT NULL DEFAULT 0,
+        scan_id INTEGER REFERENCES document_scans(id),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_sales_invoices_date ON sales_invoices(invoice_date)');
   }
 
   /// v14: payments to skattekontot (AGI and moms), one per kind and period.

@@ -785,6 +785,7 @@ class _CompanyPageState extends State<CompanyPage> {
 
   /// A customer's code fixes the company name and org number.
   bool _locked = false;
+  bool _till = true;
 
   static const _months = [
     'Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni', 'Juli', 'Augusti', 'September', 'Oktober', 'November',
@@ -810,8 +811,10 @@ class _CompanyPageState extends State<CompanyPage> {
     final names = await repo.ownNames();
     final license = await repo.licenseState();
     final tax = await repo.taxEstimate();
+    final noTill = await repo.boolSetting(SettingsKeys.noTill);
     if (!mounted) return;
     setState(() {
+      _till = !noTill;
       _taxMode = tax.mode;
       _taxPercent.text = '${tax.percentTenths ~/ 10}${tax.percentTenths % 10 == 0 ? '' : ',${tax.percentTenths % 10}'}';
       _taxAmount.text = tax.yearlyAmount.isZero ? '' : tax.yearlyAmount.toInput();
@@ -887,6 +890,14 @@ class _CompanyPageState extends State<CompanyPage> {
               const SizedBox(width: 12),
               Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
             ]),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Jag har kassaregister'),
+              subtitle: Text(_till ? 'Appen väntar en Z-rapport för varje öppen dag.' : 'Inga Z-rapporter väntas.'),
+              value: _till,
+              onChanged: (v) => setState(() => _till = v),
+            ),
             const SizedBox(height: 16),
             const Text('Företagsform'),
             const SizedBox(height: 8),
@@ -979,6 +990,7 @@ class _CompanyPageState extends State<CompanyPage> {
                     BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
                 unawaited(ActivationService(controller.repo, ActivationCloud(SecureLockStore())).syncAddress());
                 if (_form != null) await controller.repo.setCompanyForm(_form!);
+                await controller.repo.setBoolSetting(SettingsKeys.noTill, !_till);
                 final pct = double.tryParse(_taxPercent.text.trim().replaceAll(',', '.'));
                 await controller.repo.setTaxEstimate(
                     _taxMode,
@@ -1101,7 +1113,7 @@ class PrivacyPage extends StatelessWidget {
           padding: EdgeInsets.all(16),
           child: Text(
             'Dina uppgifter stannar i telefonen.\n\n'
-            '• Fakturor, Z-rapporter och bokföringsuppgifter sparas bara i appens lokala databas.\n'
+            '• Fakturor, försäljning och bokföringsuppgifter sparas bara i appens lokala databas.\n'
             '• Texten i dokumenten läses av direkt i telefonen. Inga bilder eller uppgifter skickas till någon server.\n'
             '• Appen innehåller ingen reklam, ingen statistikinsamling och inga spårningsverktyg.\n'
             '• Säkerhetskopior skapas bara när du själv väljer det, och du väljer var filen sparas.\n\n'

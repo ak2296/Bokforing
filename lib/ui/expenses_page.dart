@@ -15,6 +15,7 @@ import 'incomplete_page.dart';
 import 'record_details.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
+import 'widgets/period_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/ledger_parts.dart';
 import 'widgets/unpaid_level.dart';
@@ -141,6 +142,10 @@ class _ExpensesPageState extends State<ExpensesPage> {
             children: [
               MonthPill(
                 title: _ym.title,
+                onTitle: (at) async {
+                  final p = await pickMonth(at, _ym.year, _ym.month);
+                  if (p != null && mounted) setState(() => _ym = YearMonth(p.$1, p.$2));
+                },
                 onPrevious: () => setState(() => _ym = _ym.previous),
                 onNext: () => setState(() => _ym = _ym.next),
               ),
