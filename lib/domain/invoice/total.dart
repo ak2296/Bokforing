@@ -70,7 +70,7 @@ extension _Total on InvoiceParser {
         final joined = Money.parse(joinSource.replaceAll(RegExp(r'(?<=\d)\s+(?=\d)'), '').replaceAll(RegExp(r'[^\d,.\-]'), ''));
         if (joined == expected) raw = AmountToken(expected, raw.start, raw.end, true);
       }
-      if (raw.value.isZero || (raw.value.isNegative && !allowNegative)) continue;
+      if (raw.value.isZero || (raw.value.isNegative && !allowNegative && label != 'grand total fees')) continue;
       // A total can never be smaller than the VAT in it.
       if (vatSum != null && raw.value.abs() < vatSum.abs()) continue;
       // Compare magnitudes; a kreditnota gets its sign afterwards.

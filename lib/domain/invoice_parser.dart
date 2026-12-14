@@ -216,6 +216,8 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
     'totalt inkl': 90,
     'total incl': 90,
     'total including': 90,
+    // A card company's monthly statement: the fees, printed with a minus.
+    'grand total fees': 95,
     'grand total': 85,
     'totalt': 80,
     'total': 70,
@@ -415,7 +417,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
     final giroSlip = norm.any((n) => RegExp(r'girering\s*av').hasMatch(n));
     // A paper that says it carries no moms turns "Ingen moms" on, like Kreditnota.
     final saysNoVat = norm.any((n) => RegExp(
-            r'momsfri|ej momspliktig|inte momspliktig|momsbefriad|undantag(?:en)? från (?:skatteplikt|moms)|ingen moms')
+            r'momsfri|exempt(?:ed)? from vat|ej momspliktig|inte momspliktig|momsbefriad|undantag(?:en)? från (?:skatteplikt|moms)|ingen moms')
         .hasMatch(n));
     if (!vatTotal.hasValue && (giroSlip || saysNoVat)) {
       vatTotal = Extracted(Money.zero, Confidence.medium,
@@ -628,7 +630,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
   // ---------- Dates ----------
 
   static const _invoiceDateLabels = [
-    'fakturadatum', 'faktureringsdag', 'faktureringsdatum', 'köpdatum', 'kvittodatum', 'utfärdad', 'invoice date',
+    'fakturadatum', 'faktureringsdag', 'faktureringsdatum', 'köpdatum', 'kvittodatum', 'utfärdad', 'invoice date', 'issued on',
     'date of issue', 'issue date', 'receipt date', 'datum', 'date',
   ];
   static const _dueDateLabels = [
@@ -815,7 +817,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
     'faktura', 'kvitto', 'datum', 'org', 'organisation', 'tel', 'telefon', 'www', 'http', '@', 'kund', 'kundnr',
     'kundnummer', 'sida', 'kopia', 'betald', 'ocr', 'bankgiro', 'plusgiro', 'att betala', 'adress', 'box ',
     'kontantnota', 'nota', 'orgnr', 'org.nr', 'momsreg', 'vat',
-    'inbetalning', 'girering',
+    'inbetalning', 'girering', 'registration',
   ];
 
   static String _squeeze(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9åäö]'), '');

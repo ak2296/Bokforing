@@ -63,6 +63,8 @@ class DocumentClassifier {
     'amount due': 3,
     'due date': 3,
     'bill to': 2,
+    'debit note': 4,
+    'grand total fees': 6,
     'payment terms': 3,
     'subtotal': 1,
     'vat': 1,

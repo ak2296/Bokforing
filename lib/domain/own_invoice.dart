@@ -25,7 +25,8 @@ Iterable<(String, List<String>)> _buyerBlocks(List<String> lines) sync* {
 /// is not in the buyer's block, where a supplier prints their customer's details.
 bool looksOwnInvoice(String text, {required String orgNumber, required Iterable<String> ownNames}) {
   final org = orgNumber.replaceAll(RegExp(r'\D'), '');
-  if (org.length < 10) return false;
+  // A card company's fee statement prints the owner's number too.
+  if (org.length < 10 || _squeeze(text).contains('grandtotalfees')) return false;
   final lines = text.split('\n');
   if (!lines.any((l) => l.replaceAll(RegExp(r'[\s\-–]'), '').contains(org))) return false;
   final own = [for (final n in ownNames) if (_squeeze(n).length >= 3) _squeeze(n)];

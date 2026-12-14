@@ -1,3 +1,5 @@
+import 'package:bokforing/domain/own_invoice.dart';
+import 'package:bokforing/domain/classifier.dart';
 import 'package:bokforing/domain/invoice_parser.dart';
 import 'package:bokforing/domain/money.dart';
 import 'package:bokforing/domain/ocr_models.dart';
@@ -74,6 +76,31 @@ GRAND TOTAL FEES: -l 535.08
 '''));
     expect(d.supplier.value ?? '', isNot(contains('pizzer')));
     expect(d.ownNameQuestion, isNull);
+  });
+
+  test("a card company's fee statement is a cost without moms, never the owner's sale", () {
+    const paper = '''
+Exempel pub o pizzeria
+REGISTRATION NUMBER 5560000175
+Monthly Financial Statement - Debit Note
+Debit Note in accordance with Greek Law. Exempted from VAT in accordance with Greek Law
+PERIOD: 2026-10-01 - 2026-10-31
+GRAND TOTAL FEES: -1 535,08
+MasterCard 183 300,50 1 577 -922,06
+TOTAL -304 942,51 5 -6,00
+GRAND TOTAL FEES -1 535,08
+VIVABANK BANKING S.A.
+Issued on 2026-10-31
+''';
+    final d = const InvoiceParser(ownName: 'Exempel pub o pizzeria', ownOrgNumber: '556000-0175').parse(OcrResult.fromPlainText(paper));
+    expect(const DocumentClassifier().classify(paper).type, DocumentType.invoice);
+    expect(const DocumentClassifier().classify(paper).isCertain, isTrue);
+    expect(looksOwnInvoice(paper, orgNumber: '556000-0175', ownNames: const ['Exempel pub o pizzeria']), isFalse);
+    expect(d.total.value, const Money(153508));
+    expect(d.vatTotal.value, Money.zero);
+    expect(d.date.value, '2026-10-31');
+    expect(d.supplier.value, contains('VIVABANK'));
+    expect(d.isCredit, isFalse);
   });
 
   test("the customer's org number row is never the supplier", () {

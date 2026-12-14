@@ -234,7 +234,7 @@ extension _Supplier on InvoiceParser {
     final top = rows.take((rows.length * 0.35).ceil().clamp(1, 12)).where((r) => !isOwn(r.text)).toList();
     // A company name: first at the top, then anywhere (often in the footer).
     // The buyer's own block ("Betalare ANKAN RESTAURANG AB") is not the supplier.
-    final company = RegExp(r'\b(AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Oy|AS|ApS)\b');
+    final company = RegExp(r'\b(?:(?:AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Oy|AS|ApS)\b|S\.A\.)');
     // A company named inside a sentence ("avtal med Svensk Scen & Film AB
     // (org.nr …)") is not the sender.
     bool inSentence(String column) {
