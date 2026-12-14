@@ -285,11 +285,15 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         await _openReview(DocumentType.onlineSale);
         return;
       }
-      if (!onlinePaper && !otherPaper && mounted) {
+      // A Z-report or pay slip also prints the owner's org number, even when unsure.
+      final dayPaper = c.type == DocumentType.zReport || c.type == DocumentType.payslip;
+      if (!onlinePaper && !dayPaper && mounted) {
         final repo = AppScope.read(context).repo;
         final profile = await repo.profile();
         final names = [profile.name, ...await repo.ownNames()];
-        if (looksOwnInvoice(merged.text, orgNumber: profile.orgNumber, ownNames: names)) {
+        // Booked from this supplier before: no need to ask again.
+        final known = namesKnownSupplier(merged.text, suppliers: await repo.knownSuppliers(), ownNames: names);
+        if (!known && looksOwnInvoice(merged.text, orgNumber: profile.orgNumber, ownNames: names)) {
           if (!mounted) return;
           setState(() {
             _state = ScanState.mismatch;
@@ -576,18 +580,18 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
         final found = _mismatchType == DocumentType.salesInvoice;
         body = _Panel(
           icon: AppIcons.help,
-          title: found ? 'Det här ser ut som din försäljningsfaktura' : 'Det här ser ut som: ${_mismatchType!.label}',
+          title: found ? 'Är det här din försäljning?' : 'Det här ser ut som: ${_mismatchType!.label}',
           primary: FilledButton(
             onPressed: () => _openReview(_mismatchType!),
-            child: Text(found ? 'Ja, försäljning (intäkt)' : 'Ja, ${_mismatchType!.label}'),
+            child: Text(found ? 'Ja, det är min försäljning' : 'Ja, ${_mismatchType!.label}'),
           ),
           secondary: OutlinedButton(
             onPressed: () => _openReview(found ? DocumentType.invoice : DocumentType.salesInvoice),
-            child: Text(found ? 'Nej, det är en kostnad' : 'Nej, min försäljningsfaktura'),
+            child: Text(found ? 'Nej, inte försäljning' : 'Nej, min försäljningsfaktura'),
           ),
           children: [
             Text(found
-                ? 'Ditt organisationsnummer står som avsändare. Då är det en intäkt, inte en utgift.'
+                ? 'Ditt organisationsnummer står på pappret. Svara Ja bara om du sålt något till den som får det.'
                 : 'Du tryckte på Skanna försäljningsfaktura. Vad är det du har fotograferat?'),
           ],
         );

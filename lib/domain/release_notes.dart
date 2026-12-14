@@ -14,6 +14,10 @@ class ReleaseNote {
 }
 
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(52, '14 december 2026', 'Enklare fråga vid skanning', [
+    ('Lär sig:', 'har du sparat en kostnad från leverantören förut frågar appen inte igen.'),
+    ('Din försäljning?', 'när appen är osäker frågar den bara om pappret är din försäljning eller inte.'),
+  ]),
   ReleaseNote(51, '14 december 2026', 'Inkomstdeklarationen överst', [
     ('Skatteverket:', 'under övriga deklarationer ligger inkomstdeklarationen nu före periodisk sammanställning.'),
   ]),

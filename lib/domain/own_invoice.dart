@@ -32,6 +32,18 @@ bool looksOwnInvoice(String text, {required String orgNumber, required Iterable<
   return !_buyerBlocks(lines).any((b) => b.$2.any((l) => own.any(_squeeze(l).contains)));
 }
 
+/// A supplier the owner has booked a cost from is named on the paper, outside the
+/// buyer's block: it is their paper, not the owner's sale. The whole saved name must
+/// be there, so a product line with a brand in it does not count.
+bool namesKnownSupplier(String text, {required Iterable<String> suppliers, required Iterable<String> ownNames}) {
+  final own = [for (final n in ownNames) if (_squeeze(n).length >= 3) _squeeze(n)];
+  final lines = text.split('\n');
+  final buyer = [for (final b in _buyerBlocks(lines)) _squeeze(b.$1)];
+  final all = _squeeze(text);
+  return suppliers.map(_squeeze).any((s) =>
+      s.length >= 4 && all.contains(s) && !own.any(s.contains) && !buyer.any((b) => b.contains(s)));
+}
+
 /// The customer on an own invoice: the name after a buyer label.
 String? customerOn(String text, {required Iterable<String> ownNames}) {
   final own = [for (final n in ownNames) if (_squeeze(n).length >= 3) _squeeze(n)];

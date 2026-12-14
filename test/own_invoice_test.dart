@@ -23,4 +23,11 @@ void main() {
     expect(customerOn('Kund\nBokhandeln Norr AB', ownNames: names), 'Bokhandeln Norr AB');
     expect(customerOn('Faktura 1001', ownNames: names), isNull);
   });
+
+  test('a paper from a supplier booked before is theirs, unless that name is the buyer', () {
+    bool known(String text) => namesKnownSupplier(text, suppliers: const ['Exempelbryggeriet AB'], ownNames: const ['Testkrogen']);
+    expect(known('KREDITNOTA\nOrg.nr 556000-0175\nExempelbryggeriet AB, Box 1'), isTrue);
+    expect(known('FAKTURA\nKund: Exempelbryggeriet AB'), isFalse);
+    expect(known('FAKTURA\nExempelbryggeriet lager 24 st'), isFalse);
+  });
 }
