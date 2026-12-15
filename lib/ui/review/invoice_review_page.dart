@@ -377,7 +377,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
       if (!toSave.paid && toSave.dueDate != null) await controller.reminders?.requestPermission();
       controller.dataChanged();
       if (!mounted) return;
-      showSaved(context, date: inv.invoiceDate);
+      showSaved(context, date: inv.bookingDate);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

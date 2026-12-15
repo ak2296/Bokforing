@@ -59,7 +59,7 @@ Priority: **M** must, **S** should, **C** could. "Verified by" names automated t
 | FR-16 | An invoice can be marked "Ingen moms"; the moms fields become inactive, and a 0 % row is stored. | M | `search_incomplete_test` |
 | FR-17 | An invoice with several moms rates shows one row per rate; with one rate no duplicate amount is shown. | M | Manual |
 | FR-18 | Each invoice has a cost type (for example Varuinköp, Lokalhyra, El, Säkerhet). The app suggests the type per supplier. | M | `report_fixes_test`, `month_export_test` |
-| FR-19 | An expense counts on its due date (förfallodatum); if it has none (receipt) it counts on its own date. | M | Manual. No automated test of `Invoice.bookingDate` yet (gap G-1 in 04). |
+| FR-19 | An expense counts on its due date (förfallodatum); if it has none (receipt) it counts on its own date. | M | `invoice_dates_test` (both dates read apart in five layouts; `Invoice.bookingDate`; Historik and Senaste registreringar use it too). |
 | FR-20 | Paid status is suggested (receipt, card payment, stamp BETALD) and confirmed by the user; unpaid invoices appear under "Att betala". | M | `payments_test` |
 | FR-21 | A payslip is a record of its own; its cost (bruttolön and arbetsgivaravgift, no moms) appears in expenses, reports and SIE on the payout date. | M | `payslip_records_test` |
 | FR-22 | The app learns, from the user's corrections, the printed label that precedes a value for a supplier, and reads that label first next time. It never stores values. | S | `hints_duplicates_test` |

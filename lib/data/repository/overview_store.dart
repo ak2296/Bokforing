@@ -4,7 +4,7 @@ part of '../repository.dart';
 mixin _OverviewStore on _RepositoryBase {
   Future<List<RegistrationSummary>> recentRegistrations({int limit = 10}) async {
     final rows = await db.rawQuery('''
-      SELECT 'invoice' AS kind, id, invoice_date AS date, total_ore AS amount,
+      SELECT 'invoice' AS kind, id, COALESCE(NULLIF(due_date, ''), invoice_date) AS date, total_ore AS amount,
              vat_total_ore AS vat, supplier AS title, confirmed, created_at,
              paid, due_date
       FROM invoices
