@@ -46,6 +46,32 @@ void main() {
     expect(yearEnds('2026-01-01', DateTime(2025, 5, 1)), isEmpty);
   });
 
+  test('the count is due in the last week of the year, until it is counted or left out', () {
+    expect(stockCountDue(DateTime(2026, 12, 24), '2026-01-01', const []), isNull);
+    expect(stockCountDue(DateTime(2026, 12, 25), '2026-01-01', const []), '2026-12-31');
+    expect(stockCountDue(DateTime(2026, 12, 31), '2026-01-01', const []), '2026-12-31');
+    expect(stockCountDue(DateTime(2026, 12, 28), '2026-01-01', [_count('2026-12-31', 5)]), isNull);
+    expect(stockCountDue(DateTime(2026, 12, 28), '2026-01-01', [_count('2026-12-31', 5, skipped: true)]), isNull);
+    expect(stockCountDue(DateTime(2026, 6, 28), '2025-07-01', const []), '2026-06-30');
+  });
+
+  test('the SIE file holds the stock voucher as the standard asks', () {
+    const profile = BusinessProfile(name: 'Exempel AB', orgNumber: '556000-0167', address: 'Storgatan 1');
+    final text = SieExport.build(
+        profile: profile, fromIso: '2026-01-01', toIso: '2026-12-31', yearStartIso: '2026-01-01', yearEndIso: '2026-12-31',
+        sales: const [], invoices: const [], stock: [const StockChange('2026-12-31', Money(20000)), const StockChange('2027-12-31', Money(-5050))]);
+    final lines = text.split('\r\n');
+    expect(lines, contains('#KONTO 1460 "Lager av handelsvaror"'));
+    expect(lines, contains('#KONTO 4960 "Förändring av lager av handelsvaror"'));
+    final i = lines.indexOf('#VER I 1 20261231 "Förändring av varulager"');
+    expect(i, greaterThan(0));
+    expect(lines.sublist(i + 1, i + 5), ['{', '   #TRANS 1460 {} 200.00', '   #TRANS 4960 {} -200.00', '}']);
+    // 2027 is outside the file's year.
+    expect(text.contains('20271231'), isFalse);
+    // PC8 turns the letters into single bytes.
+    expect(SieExport.encode('Förändring').length, 'Förändring'.length);
+  });
+
   test('closing counts are saved and read back', () {
     final back = ClosingStock.decodeAll(ClosingStock.encodeAll([_count('2026-12-31', 1000, r97: true), _count('2027-12-31', 5, skipped: true)]));
     expect(back.length, 2);

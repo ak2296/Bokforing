@@ -118,5 +118,17 @@ List<String> yearEnds(String openingDate, DateTime today) {
   return out;
 }
 
+/// The last day of the financial year when it is time to count the stock: [today] is in the
+/// last week of the year (the last day and the six before it) and that year has no count yet,
+/// not even one left out. Null otherwise.
+String? stockCountDue(DateTime today, String openingDate, List<ClosingStock> counts) {
+  final ends = yearEnds(openingDate, today);
+  if (ends.isEmpty) return null;
+  final end = DateTime.parse(ends.last);
+  final days = DateTime.utc(end.year, end.month, end.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  if (days < 0 || days > 6) return null;
+  return counts.any((c) => c.date == ends.last) ? null : ends.last;
+}
+
 /// Half a prisbasbelopp: a stock worth no more can be left out of a förenklat årsbokslut.
 const smallStockLimits = {2025: 29400, 2026: 29600};

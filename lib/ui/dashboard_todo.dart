@@ -12,7 +12,10 @@ import '../domain/closed_days.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import '../domain/balances.dart';
+import '../domain/cost_types.dart';
 import '../domain/report_period.dart';
+import '../domain/stock_count.dart';
 import '../domain/tax_matcher.dart';
 import '../data/tax_due_finder.dart';
 import 'app_icons.dart';
@@ -44,7 +47,10 @@ class DashboardTodo {
 
   /// Settings the app needs that are not filled in.
   final Set<Setup> setup;
-  const DashboardTodo(this.agi, this.missingZ, {this.vat = const [], this.setup = const {}});
+
+  /// The last day of the year when the stock is to be counted (last week of the year), or null.
+  final String? stockDue;
+  const DashboardTodo(this.agi, this.missingZ, {this.vat = const [], this.setup = const {}, this.stockDue});
 
   static Future<DashboardTodo> load(AppController c, {DateTime? now}) async {
     final today = now ?? DateTime.now();
@@ -71,13 +77,25 @@ class DashboardTodo {
       // The overview works without the moms line.
     }
     final profile = await c.repo.profile();
+    final balances = await loadBalances(c.repo);
+    final closings = await loadClosingStocks(c.repo);
+    var stockDue = stockCountDue(today, balances.date, closings);
+    // Only a business that has stock: an entered stock, an earlier count or purchases of goods this year.
+    if (stockDue != null &&
+        !balances.entries.any((e) => e.kind == BalanceKind.stock) &&
+        closings.isEmpty) {
+      final end = DateTime.parse(stockDue);
+      final from = SwedishDates.iso(DateTime(end.year - 1, end.month, end.day + 1));
+      final bought = (await c.repo.invoicesBetween(from, stockDue)).any((i) => i.costType == CostType.goods.key);
+      if (!bought) stockDue = null;
+    }
     final setup = <Setup>{
       if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty || await c.repo.companyForm() == null) Setup.company,
       if (!await c.repo.boolSetting(SettingsKeys.noTill) && (await c.repo.categories()).isEmpty) Setup.categories,
       if (((await c.repo.setting(SettingsKeys.accountantEmail)) ?? '').trim().isEmpty) Setup.accountant,
-      if ((await loadBalances(c.repo)).isEmpty) Setup.balances,
+      if (balances.isEmpty) Setup.balances,
     };
-    return DashboardTodo(agi, cover.missing, vat: vat, setup: setup);
+    return DashboardTodo(agi, cover.missing, vat: vat, setup: setup, stockDue: stockDue);
   }
 }
 
@@ -159,6 +177,9 @@ class TodoCard extends StatelessWidget {
             todo.missingZ.length == 1
                 ? () => AppScope.read(context).tabRequests.value = 2
                 : () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p))))),
+      if (todo.stockDue != null)
+        _Item(1, AppIcons.inbox, AppTheme.warning, AppTheme.warningTint, 'Räkna lagret',
+            'Sista dagen på året är ${SwedishDates.mediumDay(todo.stockDue!)}. Det styr årets resultat.', () => open(const BalancesPage())),
       if (incomplete > 0)
         _Item(2, AppIcons.edit, AppTheme.fix, AppTheme.fixTint, '$incomplete ${incomplete == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter', 'Tryck för att fylla i det som saknas',
             () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title))),

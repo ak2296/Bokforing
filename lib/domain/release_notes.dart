@@ -18,6 +18,7 @@ const releaseNotes = <ReleaseNote>[
   ReleaseNote(58, '17 december 2026', 'Lager vid årets slut', [
     ('Räkna lagret:', 'under Inställningar → Ingående balanser räknar du lagret sista dagen på året. Det blir nästa års ingående lager.'),
     ('Rätt resultat:', 'ändringen av lagret sänker eller höjer årets varukostnad i resultatrapporten, i SIE-filen och i balansräkningen.'),
+    ('Påminnelse:', 'sista veckan på året visas "Räkna lagret" under Att göra, om du har lager.'),
     ('Valfritt:', 'värdera till 97 % av inköpspriset, eller lämna ett litet lager utanför böckerna (enskild firma).'),
   ]),
   ReleaseNote(57, '16 december 2026', 'Lön kan betalas kontant', [
