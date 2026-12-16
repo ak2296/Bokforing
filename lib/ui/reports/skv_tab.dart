@@ -30,6 +30,7 @@ import '../bank_import_page.dart';
 import '../export_actions.dart';
 import '../harvest.dart'; // HARVEST
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/ledger_parts.dart';
 import 'agi_page.dart';
 import 'moms_file_page.dart';
@@ -735,7 +736,10 @@ class _SkvTabState extends State<SkvTab> {
           ]),
         ],
     };
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 112), children: children);
+    // Two columns on a tablet: split at the heading nearest the middle.
+    var k = children.indexWhere((w) => w is _Head, children.length ~/ 2);
+    if (k <= 0 && children.length >= 4) k = children.length ~/ 2;
+    return AdaptiveList(left: k <= 0 ? children : children.sublist(0, k), right: k <= 0 ? const [] : children.sublist(k));
   }
 
   /// The aktiebolag's inkomstdeklaration: INK2, INK2S and INK2R from the bookkeeping.

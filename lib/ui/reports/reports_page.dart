@@ -189,7 +189,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => TabletWidth(maxWidth: _tabs.index == 0 ? 1200 : 960, child: Column(
+  Widget build(BuildContext context) => TabletWidth(maxWidth: 1200, child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -409,9 +409,9 @@ class MonthlyTable extends StatelessWidget {
 
     final diff = r.vatDifference;
     final cash = CashSummary.of(data.sales, data.invoices, online: data.online, deposits: data.deposits);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-      children: [
+    return AdaptiveList(
+      phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+      left: [
         ReportHero(
           color: AppTheme.seed,
           label: 'Total försäljning, ${r.title}',
@@ -437,6 +437,8 @@ class MonthlyTable extends StatelessWidget {
           onPrint: () => printMonthly(context, data),
         ),
         const SizedBox(height: 12),
+      ],
+      right: [
         if (r.rows.isEmpty && r.onlineCount == 0 && r.billedCount == 0)
           const EmptyState(icon: AppIcons.report, text: 'Inga registreringar den här månaden.')
         else
@@ -671,9 +673,9 @@ class _YearView extends StatelessWidget {
                 final bold = moneyStyle.copyWith(fontWeight: FontWeight.bold);
                 DataCell money(Money v, {bool strong = false}) => DataCell(
                     Text(v.format(unit: false), style: strong ? bold : moneyStyle));
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-                  children: [
+                return AdaptiveList(
+                  phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+                  left: [
                     ReportHero(
                       color: AppTheme.sales,
                       label: 'Försäljning $year',
@@ -692,6 +694,8 @@ class _YearView extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     _YearCharts(y),
+                  ],
+                  right: [
                     const SizedBox(height: 4),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,

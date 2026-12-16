@@ -27,6 +27,7 @@ import '../harvest.dart'; // HARVEST
 import '../export_actions.dart';
 import '../incomplete_page.dart';
 import '../theme.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart';
 import '../widgets/result_charts.dart';
@@ -267,9 +268,9 @@ class _ResultBody extends StatelessWidget {
             Text(v.format(), style: strong ? bold : moneyStyle),
           ]),
         );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-      children: [
+    return AdaptiveList(
+      phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+      left: [
         ReportHero(
           color: AppTheme.pumpkin,
           label: 'Resultat ${p.title}',
@@ -302,6 +303,8 @@ class _ResultBody extends StatelessWidget {
             ),
           ),
         ],
+      ],
+      right: [
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -449,7 +452,7 @@ class _BalanceBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = data.period;
     if (data.balances.isEmpty || data.balances.date.compareTo(p.to) > 0) {
-      return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 112), children: [
+      return AdaptiveList(phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112), left: [
         _NeedsCard(
           icon: AppIcons.report,
           text: data.balances.isEmpty
@@ -487,9 +490,9 @@ class _BalanceBody extends StatelessWidget {
             Text(m.format(), style: moneyStyle.copyWith(fontWeight: FontWeight.w600)),
           ]),
         ]);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-      children: [
+    return AdaptiveList(
+      phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+      left: [
         ReportHero(
           color: AppTheme.balance,
           label: 'Balans ${SwedishDates.mediumDay(s.asOf)} (utkast)',
@@ -518,6 +521,8 @@ class _BalanceBody extends StatelessWidget {
             ]),
           ),
         ),
+      ],
+      right: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -562,9 +567,9 @@ class _AccountingBody extends StatelessWidget {
       if (s != null && context.mounted) await go(s);
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-      children: [
+    return AdaptiveList(
+      phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+      left: [
         ReportHero(
           color: AppTheme.accounting,
           label: 'Redovisning ${p.title}',
@@ -620,6 +625,8 @@ class _AccountingBody extends StatelessWidget {
             )),
           ),
         ]),
+      ],
+      right: [
         const _Step(2, 'Bokföringsrapporter',
             text: 'Byggda på samma verifikationer som SIE-filen: bara det som finns registrerat i appen, utan ingående balanser.'),
         if (noVouchers)

@@ -13,14 +13,19 @@ class AdaptiveList extends StatelessWidget {
   final List<Widget> left;
   final List<Widget> right;
   final double leftWidth;
-  const AdaptiveList({super.key, required this.left, this.right = const [], this.leftWidth = 440});
+  final EdgeInsets phonePadding;
+  const AdaptiveList(
+      {super.key,
+      required this.left,
+      this.right = const [],
+      this.leftWidth = 440,
+      this.phonePadding = const EdgeInsets.fromLTRB(16, 4, 16, 112)});
 
-  static const _phonePadding = EdgeInsets.fromLTRB(16, 4, 16, 112);
   static const _tabletPadding = EdgeInsets.fromLTRB(24, 8, 24, 24);
 
   @override
   Widget build(BuildContext context) {
-    if (!isTablet(context)) return ListView(padding: _phonePadding, children: [...left, ...right]);
+    if (!isTablet(context)) return ListView(padding: phonePadding, children: [...left, ...right]);
     return LayoutBuilder(builder: (context, box) {
       if (right.isEmpty || box.maxWidth < 900) {
         return Align(
