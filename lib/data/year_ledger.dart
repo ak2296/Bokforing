@@ -14,5 +14,6 @@ Future<Ledger> loadLedgerBetween(Repository repo, String from, String to) async 
       payslips: await repo.payslipsBetween(from, to),
       taxPayments: await repo.taxPaymentsBetween(from, to),
       deposits: await loadDeposits(repo),
+      stock: await loadStockChanges(repo),
       form: await repo.companyForm(),
     ));

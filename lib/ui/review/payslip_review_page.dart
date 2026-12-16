@@ -78,7 +78,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
       rest -= amount;
       out.add(PaymentPart(_split[i].method, amount));
     }
-    return out;
+    // A split with a zero part or a wrong sum is saved as one way.
+    return PaymentPart.valid(out, net) ? out : const [];
   }
 
   @override

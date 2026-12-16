@@ -3,6 +3,9 @@ class SettingsKeys {
   static const setupDone = 'setup_done';
   static const cashDeposits = 'cash_deposits';
 
+  /// The stock counted at the end of each financial year.
+  static const closingStocks = 'closing_stocks';
+
   /// Set when the business has no cash register, so no Z-reports are expected.
   static const noTill = 'no_till';
 

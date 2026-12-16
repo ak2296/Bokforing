@@ -15,6 +15,11 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(58, '17 december 2026', 'Lager vid årets slut', [
+    ('Räkna lagret:', 'under Inställningar → Ingående balanser räknar du lagret sista dagen på året. Det blir nästa års ingående lager.'),
+    ('Rätt resultat:', 'ändringen av lagret sänker eller höjer årets varukostnad i resultatrapporten, i SIE-filen och i balansräkningen.'),
+    ('Valfritt:', 'värdera till 97 % av inköpspriset, eller lämna ett litet lager utanför böckerna (enskild firma).'),
+  ]),
   ReleaseNote(57, '16 december 2026', 'Lön kan betalas kontant', [
     ('Lönebesked:', 'välj hur lönen betalades: bank, kontant eller privat, eller dela upp den på två sätt.'),
     ('Kontant i hela kronor:', 'det som betalas kontant visas och räknas alltid i hela kronor, även när Avrunda utgifter är av.'),
@@ -24,9 +29,6 @@ const releaseNotes = <ReleaseNote>[
   ]),
   ReleaseNote(55, '15 december 2026', 'Fakturans dag i Historik', [
     ('Rätt dag överallt:', 'en faktura står nu på sin förfallodag i Historik och Senaste registreringar, som i Utgifter och rapporterna. Sparad-meddelandet nämner också rätt månad.'),
-  ]),
-  ReleaseNote(54, '14 december 2026', 'Månadsbeskedet utan frågan', [
-    ('Kortbolagets besked:', 'appen ska nu se direkt att det är en kostnad, utan att fråga om typen.'),
   ]),
 ];
 

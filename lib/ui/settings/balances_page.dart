@@ -9,6 +9,7 @@ import '../../domain/balances.dart';
 import '../../domain/bank_statement.dart';
 import '../../domain/dates.dart';
 import '../../domain/money.dart';
+import '../../domain/stock_count.dart';
 import '../../domain/sie_import.dart';
 import '../../domain/cash_summary.dart';
 import '../../domain/company_form.dart';
@@ -37,14 +38,17 @@ class _BalancesPageState extends State<BalancesPage> {
 
   bool _soleTrader = false;
   bool _company = false;
+  List<ClosingStock> _closings = const [];
 
   Future<void> _load() async {
     final repo = AppScope.read(context).repo;
     final b = await loadBalances(repo);
     final form = await repo.companyForm();
+    final closings = await loadClosingStocks(repo);
     if (mounted) {
       setState(() {
         _b = b;
+        _closings = closings;
         _soleTrader = form == CompanyForm.enskildFirma;
         _company = form == CompanyForm.aktiebolag;
       });
@@ -178,6 +182,8 @@ class _BalancesPageState extends State<BalancesPage> {
                 _group(context, 'Skulder', b.entries.where((e) => !e.kind.isAsset).toList(), asset: false, total: b.debts),
                 const SizedBox(height: 10),
                 _plans(context, b),
+                const SizedBox(height: 10),
+                _closingStock(context, b),
               ],
             ),
     );
@@ -264,6 +270,79 @@ class _BalancesPageState extends State<BalancesPage> {
         if (e.monthsLeft != null) '${e.monthsLeft} mån kvar',
         if (e.ratePercent != null) '${e.ratePercent.toString().replaceAll('.', ',')} % ränta',
       ].join(' · ');
+
+  Future<void> _countClosing(String date) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StockCountPage(id: 'closing', closingDate: date)));
+    if (mounted) await _load();
+  }
+
+  /// "Lager vid årets slut": the stock counted on the last day of each year. It is next year's
+  /// opening stock and changes the year's cost of goods.
+  Widget _closingStock(BuildContext context, OpeningBalances b) {
+    final t = Theme.of(context).textTheme;
+    final ends = yearEnds(b.date, DateTime.now());
+    if (ends.isEmpty) return const SizedBox.shrink();
+    final steps = {for (final s in stockSteps(b, _closings)) s.date: s};
+    final counts = {for (final c in _closings) c.date: c};
+    final last = ends.lastWhere(steps.containsKey, orElse: () => '');
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('LAGER VID ÅRETS SLUT', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+          const SizedBox(height: 4),
+          Text(
+              'Räkna lagret den sista dagen på året. Det blir nästa års ingående lager och sänker eller höjer årets varukostnad. Har du inget lager behöver du inte göra något.',
+              style: t.bodySmall),
+          const SizedBox(height: 4),
+          for (final end in ends.reversed)
+            InkWell(
+              onTap: () => _countClosing(end),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(SwedishDates.mediumDay(end)),
+                      Text(
+                          counts[end] == null
+                              ? 'Inte räknat'
+                              : counts[end]!.skipped
+                                  ? 'Utanför böckerna'
+                                  : 'Räknat · ${counts[end]!.rows.length} varor',
+                          style: t.bodySmall),
+                    ]),
+                  ),
+                  Text(counts[end] == null || counts[end]!.skipped ? '–' : counts[end]!.value.format(),
+                      style: moneyStyle.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 4),
+                  Icon(AppIcons.chevronRight, size: 20, color: AppTheme.muted),
+                ]),
+              ),
+            ),
+          if (last.isNotEmpty && !steps[last]!.skipped && !steps[last]!.change.isZero) ...[
+            const Divider(),
+            Text('Förändring av varulager ${last.substring(0, 4)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            _stockLine('Ingående lager', steps[last]!.opening),
+            _stockLine('Utgående lager ${SwedishDates.mediumDay(last)}', steps[last]!.closing),
+            const Divider(),
+            _stockLine(steps[last]!.change.isNegative ? 'Höjer årets kostnad med' : 'Sänker årets kostnad med', steps[last]!.change.abs(),
+                strong: true),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _stockLine(String label, Money v, {bool strong = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(children: [
+          Expanded(child: Text(label, style: strong ? const TextStyle(fontWeight: FontWeight.w700) : null)),
+          Text(v.format(), style: moneyStyle.copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w600)),
+        ]),
+      );
 
   /// Plans the entries give: write-off per year and the first month of a loan.
   Widget _plans(BuildContext context, OpeningBalances b) {

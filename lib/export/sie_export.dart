@@ -6,6 +6,7 @@ import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/sie_import.dart';
+import '../domain/stock_count.dart';
 import '../domain/vat.dart';
 import '../domain/voucher.dart';
 
@@ -28,9 +29,13 @@ class SieExport {
   static const vatSettlement = 2650;
   static const taxCost = 8910;
   static const taxDebt = 2512;
+  static const stockAccount = 1460;
+  static const stockChangeAccount = 4960;
 
   static const _accountNames = {
     1510: 'Kundfordringar',
+    1460: 'Lager av handelsvaror',
+    4960: 'Förändring av lager av handelsvaror',
     1910: 'Kassa',
     3740: 'Öres- och kronutjämning',
     1930: 'Företagskonto',
@@ -82,6 +87,7 @@ class SieExport {
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
     List<CashDeposit> deposits = const [],
+    List<StockChange> stock = const [],
     CompanyForm? form,
   }) {
     bool inPeriod(String? d) => d != null && d.compareTo(fromIso) >= 0 && d.compareTo(toIso) <= 0;
@@ -216,6 +222,14 @@ class SieExport {
       vers.add(v);
     }
 
+    // The stock counted at the end of the year against the stock in the books: a larger stock is
+    // an asset and lowers the cost of goods (4960).
+    for (final s in stock.where((s) => inPeriod(s.date))) {
+      vers.add(_Ver('I', s.date, 'Förändring av varulager')
+        ..add(stockAccount, s.amount)
+        ..add(stockChangeAccount, -s.amount));
+    }
+
     for (final d in deposits.where((d) => inPeriod(d.date))) {
       vers.add(_Ver('H', d.date, 'Insättning på banken')
         ..add(bank, d.amount)
@@ -274,11 +288,12 @@ class SieExport {
     List<Payslip> payslips = const [],
     List<TaxPayment> taxPayments = const [],
     List<CashDeposit> deposits = const [],
+    List<StockChange> stock = const [],
     DateTime? generated,
     CompanyForm? form,
   }) {
     final vouchers = SieExport.vouchers(
-        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, form: form);
+        fromIso: fromIso, toIso: toIso, sales: sales, invoices: invoices, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, stock: stock, form: form);
     final names = <int, String>{};
     for (final v in vouchers) {
       for (final r in v.rows) {

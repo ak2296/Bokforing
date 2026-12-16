@@ -11,6 +11,7 @@ import '../../domain/cost_types.dart';
 import '../../domain/models.dart';
 import '../../data/balances_store.dart';
 import '../../domain/balances.dart';
+import '../../domain/stock_count.dart';
 import '../../domain/ledger.dart';
 import '../../domain/report_period.dart';
 import '../settings/balances_page.dart';
@@ -102,8 +103,11 @@ class _Data {
   /// Invoices to customers up to the period's end, so a payment of an older one is booked.
   final List<SalesInvoice> billed;
   final List<CashDeposit> deposits;
+
+  /// What the year-end stock counts change in the books.
+  final List<StockChange> stock;
   const _Data(this.period, this.report, this.profile, this.sales, this.invoices, this.online, this.payslips, this.taxPayments, this.balances,
-      {this.form, this.billed = const [], this.deposits = const []});
+      {this.form, this.billed = const [], this.deposits = const [], this.stock = const []});
 
   /// The balance sheet on the last day of the period: the opening balances plus
   /// every verification from the balance date. Null when there is no opening balance
@@ -121,6 +125,7 @@ class _Data {
       payslips: await c.repo.payslipsBetween(from, period.to),
       taxPayments: await c.repo.taxPaymentsBetween(from, period.to),
       deposits: deposits,
+      stock: stock,
       form: form,
     ));
     return BalanceSheet.build(balances, ledger, period.to);
@@ -134,11 +139,12 @@ class _Data {
     // Payments made in the period for invoices from before it belong in the SIE file.
     final upToEnd = await c.repo.invoicesBetween('2000-01-01', p.to);
     final billed = await c.repo.salesInvoicesBetween('2000-01-01', p.to);
+    final stock = await loadStockChanges(c.repo);
     final report = ResultReport.build(
-        title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online, billed: billed);
+        title: p.title, fromIso: p.from, toIso: p.to, sales: sales, invoices: invoices, online: online, billed: billed, stock: stock);
     final payslips = await c.repo.payslipsBetween(p.from, p.to);
     return _Data(p, report, await c.repo.profile(), sales, upToEnd, online, payslips, await c.repo.taxPaymentsBetween(p.from, p.to), await loadBalances(c.repo),
-        form: await c.repo.companyForm(), billed: billed, deposits: await loadDeposits(c.repo));
+        form: await c.repo.companyForm(), billed: billed, deposits: await loadDeposits(c.repo), stock: stock);
   }
 
   /// The verifications of the period, as the SIE file gets them.
@@ -152,6 +158,7 @@ class _Data {
         payslips: payslips,
         taxPayments: taxPayments,
         deposits: deposits,
+        stock: stock,
         form: form,
       ));
 
@@ -169,6 +176,7 @@ class _Data {
         if (!r.billedSales.isZero) ['Försäljningsfakturor exkl. moms', m(r.billedSales), ''],
         ['Summa intäkter', m(r.sales), ''],
         for (final c in r.costs) [c.label, m(-c.net), '${c.count}'],
+        if (!r.stockChange.isZero) ['Förändring av varulager', m(r.stockChange), ''],
         ['Summa kostnader', m(-r.totalCosts), ''],
       ],
       totals: ['Resultat', m(r.result), ''],
@@ -193,6 +201,7 @@ Future<void> _exportSie(BuildContext context, _Data data) async {
       payslips: data.payslips,
       taxPayments: data.taxPayments,
       deposits: data.deposits,
+      stock: data.stock,
       form: data.form,
     );
     final bytes = SieExport.encode(text);
@@ -320,6 +329,7 @@ class _ResultBody extends StatelessWidget {
               if (r.costs.isEmpty) const Text('Inga fakturor eller kvitton under perioden.'),
               for (final c in r.costs)
                 row(c.label, -c.net, sub: _countText(c)),
+              if (!r.stockChange.isZero) row('Förändring av varulager', r.stockChange, sub: 'Utgående minus ingående lager'),
               row('Summa kostnader', -r.totalCosts, strong: true),
               const Divider(),
               row('Resultat', r.result, strong: true),
@@ -619,6 +629,7 @@ class _AccountingBody extends StatelessWidget {
                   payslips: data.payslips,
                   taxPayments: data.taxPayments,
                   deposits: data.deposits,
+                  stock: data.stock,
                   form: data.form,
                 ),
               ),

@@ -217,8 +217,10 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
 
   final form = await repo.companyForm();
   final deposits = await loadDeposits(repo);
+  final stock = await loadStockChanges(repo);
+  final closingStocks = await loadClosingStocks(repo);
   final vouchers = SieExport.vouchers(
-      fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, form: form);
+      fromIso: from, toIso: to, sales: sales, invoices: upToEnd, online: online, billed: billed, payslips: payslips, taxPayments: taxPayments, deposits: deposits, stock: stock, form: form);
   final ledger = Ledger.of(vouchers);
   final title = period.title;
   final empty = vouchers.isEmpty;
@@ -256,6 +258,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       payslips: await repo.payslipsBetween(balances.date, to),
       taxPayments: await repo.taxPaymentsBetween(balances.date, to),
       deposits: deposits,
+      stock: stock,
       form: form,
     ));
     final sheet = BalanceSheet.build(balances, bl, to);
@@ -318,6 +321,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     payslips: payslips,
     taxPayments: taxPayments,
     deposits: deposits,
+    stock: stock,
     form: form,
   );
 
@@ -447,6 +451,16 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
           title: 'Lagerlista',
           detail: '${e.rows.length} varor ${balances.date}, PDF + Excel',
           table: stockCountTable(e, balances.date),
+          checks: [over],
+        ),
+    // The stock counted at the end of a year in the period.
+    for (final c in closingStocks)
+      if (c.rows.isNotEmpty && !c.skipped && c.date.compareTo(from) >= 0 && c.date.compareTo(to) <= 0)
+        PackageItem(
+          id: 'lagerslut${c.date}',
+          title: 'Lagerlista ${c.date}',
+          detail: '${c.rows.length} varor, värde ${c.value.format()}, PDF + Excel',
+          table: stockCountTable(BalanceEntry(id: 'closing', kind: BalanceKind.stock, name: '', amount: c.counted, rows: c.rows), c.date),
           checks: [over],
         ),
     PackageItem(

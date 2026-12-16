@@ -1,6 +1,7 @@
 import 'cost_types.dart';
 import 'models.dart';
 import 'money.dart';
+import 'stock_count.dart';
 
 /// One cost row of the resultatrapport.
 class ResultCost {
@@ -27,6 +28,9 @@ class ResultReport {
   final Money billedSales;
   final List<ResultCost> costs;
 
+  /// Closing minus opening stock in the period. A larger stock lowers the cost of goods.
+  final Money stockChange;
+
   const ResultReport({
     required this.title,
     required this.fromIso,
@@ -35,10 +39,11 @@ class ResultReport {
     required this.onlineSales,
     this.billedSales = Money.zero,
     required this.costs,
+    this.stockChange = Money.zero,
   });
 
   Money get sales => cashSales + onlineSales + billedSales;
-  Money get totalCosts => Money.sum(costs.map((c) => c.net));
+  Money get totalCosts => Money.sum(costs.map((c) => c.net)) - stockChange;
   Money get result => sales - totalCosts;
 
   /// Invoices with no cost type, to remind the user to choose one.
@@ -52,6 +57,7 @@ class ResultReport {
     required List<Invoice> invoices,
     List<OnlineSale> online = const [],
     List<SalesInvoice> billed = const [],
+    List<StockChange> stock = const [],
   }) {
     bool inPeriod(String d) => d.compareTo(fromIso) >= 0 && d.compareTo(toIso) <= 0;
     final days = sales.where((s) => inPeriod(s.businessDate));
@@ -77,6 +83,7 @@ class ResultReport {
       onlineSales: Money.sum(paid.map((o) => o.amount - o.vat)),
       billedSales: Money.sum(billed.where((b) => inPeriod(b.invoiceDate)).map((b) => b.net)),
       costs: [for (final k in keys) ResultCost(k, CostType.labelFor(k), byType[k]!.$1, byType[k]!.$2)],
+      stockChange: Money.sum(stock.where((s) => inPeriod(s.date)).map((s) => s.amount)),
     );
   }
 }

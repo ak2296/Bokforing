@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/balances_store.dart';
 import '../../domain/money.dart';
 import '../../domain/result_report.dart';
 import '../../domain/tax_estimate.dart';
@@ -44,6 +45,7 @@ class ResultSummaryCard extends StatelessWidget {
             invoices: await c.repo.invoicesForReports(from, to),
             online: await c.repo.onlineSalesBetween(from, to),
             billed: await c.repo.salesInvoicesBetween('2000-01-01', to),
+            stock: await loadStockChanges(c.repo),
           );
           return (report, await c.repo.taxEstimate());
         },
