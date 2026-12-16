@@ -4,6 +4,7 @@ import '../../app/app_controller.dart';
 import '../../domain/dates.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart';
+import '../../domain/pay_method.dart';
 import '../../domain/payslip_parser.dart';
 import '../../domain/text_patterns.dart';
 import '../scan/scan_context.dart';
@@ -12,6 +13,7 @@ import '../settings/activation_page.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/fields.dart';
+import '../widgets/pay_method_choice.dart';
 import 'review_common.dart';
 
 /// "Kontrollera uppgifterna" for a lönebesked: scan, manual entry or editing a
@@ -37,6 +39,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
   late final TextEditingController _name, _pnr, _from, _to, _payout, _gross, _fee, _tax;
   bool _edited = false;
   bool _saving = false;
+  PayMethod _payMethod = PayMethod.bank;
+  List<PaymentPart> _split = [];
 
   @override
   void initState() {
@@ -53,6 +57,28 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
     _gross = TextEditingController(text: money(e?.gross ?? d?.gross.value));
     _fee = TextEditingController(text: money(e?.employerFee ?? d?.employerFee.value));
     _tax = TextEditingController(text: money(e?.tax ?? d?.tax.value));
+    _payMethod = e?.payMethod ?? PayMethod.bank;
+    if (e != null && e.paymentSplit.length > 1) _split = [...e.paymentSplit];
+  }
+
+  /// What is paid out, bruttolön minus preliminär skatt, or null while unclear.
+  Money? get _net {
+    final g = Money.parse(_gross.text);
+    final t = Money.parse(_tax.text);
+    return g == null || t == null ? null : g - t;
+  }
+
+  /// The split with the last part as the rest, so the parts always add up to the net pay.
+  List<PaymentPart> _splitOf(Money net) {
+    if (_split.length < 2) return const [];
+    var rest = net;
+    final out = <PaymentPart>[];
+    for (var i = 0; i < _split.length; i++) {
+      final amount = i == _split.length - 1 ? rest : _split[i].amount;
+      rest -= amount;
+      out.add(PaymentPart(_split[i].method, amount));
+    }
+    return out;
   }
 
   @override
@@ -103,6 +129,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
       gross: gross,
       employerFee: fee,
       tax: tax,
+      payMethod: _payMethod,
+      paymentSplit: _splitOf(gross - tax),
       meta: RecordMeta(
         source: widget.existing?.meta.source ?? (widget.scan == null ? RecordSource.manual : RecordSource.ocr),
         manuallyEdited: _edited,
@@ -130,6 +158,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
         gross: payslip.gross,
         employerFee: payslip.employerFee,
         tax: payslip.tax,
+        payMethod: payslip.payMethod,
+        paymentSplit: payslip.paymentSplit,
         meta: scanId == null ? payslip.meta : payslip.meta.copyWith(scanId: scanId),
       ));
       controller.dataChanged();
@@ -294,6 +324,23 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
             ),
             const SizedBox(height: 16),
             _summary(context),
+            const SizedBox(height: 12),
+            PayMethodChoice(
+              value: _payMethod,
+              total: _net,
+              split: _split,
+              onSplit: (p) => setState(() {
+                _split = p;
+                _edited = true;
+              }),
+              onChanged: (m) => setState(() {
+                _payMethod = m;
+                _edited = true;
+              }),
+            ),
+            const SizedBox(height: 4),
+            Text('Betalar du lönen kontant betalas den i hela kronor: kontantdelen avrundas utan ören.',
+                style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
             Text('Ett lönebesked har ingen moms.', style: Theme.of(context).textTheme.bodySmall),
             if (widget.existing != null) ...[

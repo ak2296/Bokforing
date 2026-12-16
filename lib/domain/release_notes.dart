@@ -15,6 +15,10 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(57, '16 december 2026', 'Lön kan betalas kontant', [
+    ('Lönebesked:', 'välj hur lönen betalades: bank, kontant eller privat, eller dela upp den på två sätt.'),
+    ('Kontant i hela kronor:', 'det som betalas kontant visas och räknas alltid i hela kronor, även när Avrunda utgifter är av.'),
+  ]),
   ReleaseNote(56, '16 december 2026', 'Anpassad för surfplatta', [
     ('Surfplatta:', 'flikarna ligger i en list till vänster och Översikt, Försäljning, Utgifter, Skanna och alla flikar i Rapporter visar två kolumner. Telefonen är oförändrad.'),
   ]),
@@ -23,9 +27,6 @@ const releaseNotes = <ReleaseNote>[
   ]),
   ReleaseNote(54, '14 december 2026', 'Månadsbeskedet utan frågan', [
     ('Kortbolagets besked:', 'appen ska nu se direkt att det är en kostnad, utan att fråga om typen.'),
-  ]),
-  ReleaseNote(53, '14 december 2026', 'Kortbolagets månadsbesked', [
-    ('Avgifter:', 'månadsbeskedet från kortbolaget läses nu som en kostnad utan moms, med avgiftssumman och datumet.'),
   ]),
 ];
 

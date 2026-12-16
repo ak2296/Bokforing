@@ -56,6 +56,26 @@ extension InvoiceCopy on Invoice {
         paymentSplit: paymentSplit,
       );
 
+  /// What reports and lists show: whole kronor when [all] ("Avrunda utgifter"),
+  /// and always for what was paid in cash, as no öre are paid in cash. A split
+  /// payment rounds its cash part only; the total follows it.
+  Invoice forShow(bool all) => all ? roundedToKr() : cashRounded();
+
+  /// This invoice with what was paid in cash in whole kronor.
+  Invoice cashRounded() {
+    if (!paid) return this;
+    if (paymentSplit.length <= 1) return payMethod == PayMethod.cash ? roundedToKr() : this;
+    final parts = [for (final p in paymentSplit) p.method == PayMethod.cash ? PaymentPart(p.method, p.amount.roundedToKr()) : p];
+    final diff = Money.sum(parts.map((p) => p.amount)) - Money.sum(paymentSplit.map((p) => p.amount));
+    if (diff.isZero) return this;
+    return Invoice(
+      id: id, invoiceDate: invoiceDate, supplier: supplier, invoiceNumber: invoiceNumber,
+      total: total + diff, vatTotal: vatTotal, vatCalculated: vatCalculated, dueDate: dueDate,
+      ocrReference: ocrReference, vatLines: vatLines, meta: meta, paid: paid, paidDate: paidDate,
+      bankgiro: bankgiro, plusgiro: plusgiro, costType: costType, payMethod: payMethod, paymentSplit: parts,
+    );
+  }
+
   /// What the reports need but the invoice lacks, in Swedish, e.g.
   /// `['kostnadstyp', 'moms']`. Empty when the invoice is complete.
   List<String> get missingFields => [

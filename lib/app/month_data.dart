@@ -74,7 +74,7 @@ class MonthData {
         month: ym.month,
         categories: cats,
         sales: sales,
-        invoices: rounded ? [for (final i in expenses) i.roundedToKr()] : expenses,
+        invoices: [for (final i in expenses) i.forShow(rounded)],
         online: online,
         billed: billed);
     return MonthData(profile, cats, sales, invoices, online, report, rounded: rounded, payslips: payslips, billed: billed, deposits: deposits);

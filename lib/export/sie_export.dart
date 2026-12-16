@@ -205,12 +205,15 @@ class SieExport {
     // confirm.
     for (final p in payslips.where((p) => inPeriod(p.payoutDate))) {
       final who = p.employeeName.trim();
-      vers.add(_Ver('D', p.payoutDate, who.isEmpty ? 'Lönebesked' : 'Lönebesked $who')
+      final v = _Ver('D', p.payoutDate, who.isEmpty ? 'Lönebesked' : 'Lönebesked $who')
         ..add(CostType.salaries.account, p.gross)
         ..add(CostType.socialFees.account, p.employerFee)
         ..add(personalTax, -p.tax)
-        ..add(socialFeesDebt, -p.employerFee)
-        ..add(bank, -(p.gross - p.tax)));
+        ..add(socialFeesDebt, -p.employerFee);
+      for (final x in p.parts) {
+        v.add(x.method.account(form), -x.amount);
+      }
+      vers.add(v);
     }
 
     for (final d in deposits.where((d) => inPeriod(d.date))) {

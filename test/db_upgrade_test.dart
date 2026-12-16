@@ -19,6 +19,8 @@ Future<String> oldDatabase(Directory dir) async {
   await db.execute('DROP TABLE sales_invoices');
   await db.execute('ALTER TABLE business_profile DROP COLUMN post_code');
   await db.execute('ALTER TABLE business_profile DROP COLUMN city');
+  await db.execute('ALTER TABLE payslips DROP COLUMN pay_method');
+  await db.execute('ALTER TABLE payslips DROP COLUMN pay_split');
   await db.execute('PRAGMA user_version = 13');
   await db.close();
   return path;

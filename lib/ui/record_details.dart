@@ -354,6 +354,8 @@ class PayslipDetailsPage extends StatelessWidget {
                   _Row('Arbetsgivaravgift', p.employerFee.format(), money: true),
                   _Row('Preliminär skatt', p.tax.format(), money: true),
                   _Row('Utbetalas (brutto minus skatt)', p.net.format(), money: true),
+                  _Row('Utbetalades med',
+                      p.paymentSplit.length > 1 ? [for (final x in p.paymentSplit) '${x.method.label} ${x.amount.format(compact: true)}'].join(' + ') : p.payMethod.label),
                   _Row('Kostnad för företaget', p.cost.format(), money: true),
                 ]),
                 _section(context, 'Spårbarhet', _metaRows(p.meta)),

@@ -23,6 +23,12 @@ class Payslip {
   final Money tax;
   final RecordMeta meta;
 
+  /// How the net pay was paid out; cash is paid in whole kronor.
+  final PayMethod payMethod;
+
+  /// When the pay was split (part cash, part bank): the parts, adding up to [net]. Empty when not split.
+  final List<PaymentPart> paymentSplit;
+
   const Payslip({
     this.id,
     required this.payoutDate,
@@ -34,6 +40,8 @@ class Payslip {
     this.personnummer = '',
     this.periodFrom,
     this.periodTo,
+    this.payMethod = PayMethod.bank,
+    this.paymentSplit = const [],
   });
 
   /// What the payslip costs the company.
@@ -42,6 +50,18 @@ class Payslip {
   /// What the employee gets: bruttolön minus preliminär skatt.
   Money get net => gross - tax;
 
+  /// What was paid out in which way: the split, or all of [net] with [payMethod].
+  List<PaymentPart> get parts => paymentSplit.length > 1 ? paymentSplit : [PaymentPart(payMethod, net)];
+
+  /// What cash payment adds to the pay: the cash part is paid in whole kronor.
+  Money get cashRounding => Money.sum(parts.where((p) => p.method == PayMethod.cash).map((p) => p.amount.roundedToKr() - p.amount));
+
+  /// The bruttolön as the reports count it, with the cash part in whole kronor.
+  Money get shownGross => gross + cashRounding;
+
+  /// The cost as shown; with [all] ("Avrunda utgifter") in whole kronor.
+  Money shownCost(bool all) => all ? (shownGross + employerFee).roundedToKr() : shownGross + employerFee;
+
   /// The cost as two paid expenses without moms (Löner and Sociala avgifter),
   /// so reports and the resultatrapport add them up like any expense. They
   /// are for reports only, never saved and never shown as invoices.
@@ -49,7 +69,7 @@ class Payslip {
         Invoice(
           invoiceDate: payoutDate,
           supplier: employeeName,
-          total: gross,
+          total: shownGross,
           vatTotal: Money.zero,
           costType: 'loner',
           paid: true,

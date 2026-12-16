@@ -47,13 +47,18 @@ class CashSummary {
   /// Z-reports without cash or card figures (older ones): the totals miss them.
   int get zDaysWithoutPayments => zDays - zDaysWithPayments;
 
-  factory CashSummary.of(List<DailySales> sales, List<Invoice> invoices, {List<OnlineSale> online = const [], List<CashDeposit> deposits = const []}) {
+  factory CashSummary.of(List<DailySales> sales, List<Invoice> invoices,
+      {List<OnlineSale> online = const [], List<CashDeposit> deposits = const [], List<Payslip> payslips = const []}) {
     Money sum(Iterable<Money> v) => Money.sum(v);
     Money paidWith(PayMethod m) => sum([
       for (final i in invoices)
         if (i.paid)
-          for (final p in i.parts)
+          for (final p in i.cashRounded().parts)
           if (p.method == m) p.amount,
+      // Pay out net, in whole kronor when it is cash.
+      for (final s in payslips)
+        for (final p in s.parts)
+          if (p.method == m) m == PayMethod.cash ? p.amount.roundedToKr() : p.amount,
     ]);
     return CashSummary(
       cashIn: sum([...sales.map((d) => d.cash ?? Money.zero), for (final o in online) o.cash ?? Money.zero]),

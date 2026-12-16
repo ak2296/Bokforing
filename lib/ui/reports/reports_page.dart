@@ -408,7 +408,7 @@ class MonthlyTable extends StatelessWidget {
     ];
 
     final diff = r.vatDifference;
-    final cash = CashSummary.of(data.sales, data.invoices, online: data.online, deposits: data.deposits);
+    final cash = CashSummary.of(data.sales, data.invoices, online: data.online, deposits: data.deposits, payslips: data.payslips);
     return AdaptiveList(
       phonePadding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
       left: [

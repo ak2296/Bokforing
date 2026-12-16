@@ -110,18 +110,18 @@ class _ExpensesPageState extends State<ExpensesPage> {
         ),
         builder: (context, data) {
           final (m, unpaid, all, flags) = data;
-          final cash = CashSummary.of(m.sales, m.invoices, online: m.online, deposits: m.deposits);
+          final cash = CashSummary.of(m.sales, m.invoices, online: m.online, deposits: m.deposits, payslips: m.payslips);
           final r = m.report;
           final byType = <String, Money>{};
           for (final i in m.invoices) {
             final label = CostType.labelFor(i.costType);
-            final shown = m.rounded ? i.roundedToKr() : i;
+            final shown = i.forShow(m.rounded);
             byType[label] = (byType[label] ?? Money.zero) + (shown.total - shown.vatTotal);
           }
           // Lönebesked count as Löner and Sociala avgifter.
           for (final p in m.payslips) {
             for (final e in p.asExpenses()) {
-              final shown = m.rounded ? e.roundedToKr() : e;
+              final shown = e.forShow(m.rounded);
               final label = CostType.labelFor(e.costType);
               byType[label] = (byType[label] ?? Money.zero) + shown.total;
             }
@@ -192,7 +192,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
               ],
               SectionTitle('Fakturor och kvitton',
                   trailing: searching
-                      ? '${hits.length} träffar · ${Money.sum(hits.map((i) => m.rounded ? i.total.roundedToKr() : i.total)).format(compact: true)}'
+                      ? '${hits.length} träffar · ${Money.sum(hits.map((i) => i.forShow(m.rounded).total)).format(compact: true)}'
                       : (rows.isEmpty ? null : '${rows.length} st')),
               _searchField(context),
               const SizedBox(height: 8),
@@ -238,7 +238,7 @@ Widget _payslipRow(BuildContext context, Payslip p, {bool rounded = false}) => L
         'Löner och sociala avgifter',
         if (p.periodFrom != null && p.periodFrom!.length >= 7) 'period ${p.periodFrom!.substring(0, 7)}',
       ].join(' · '),
-      amount: rounded ? p.cost.roundedToKr() : p.cost,
+      amount: p.shownCost(rounded),
       badgeBackground: _expenseTint,
       badgeColor: _expense,
       chips: [StatusChip('Lönebesked', color: AppTheme.seed, background: AppTheme.tint)],
@@ -253,9 +253,9 @@ Widget _invoiceRow(BuildContext context, Invoice inv, {bool rounded = false}) =>
       subtitle: [
         if (CostType.byKey(inv.costType) != null) CostType.labelFor(inv.costType),
         if (inv.invoiceNumber.isNotEmpty) 'Nr ${inv.invoiceNumber}',
-        'Moms ${(rounded ? inv.vatTotal.roundedToKr() : inv.vatTotal).format(compact: true)}',
+        'Moms ${inv.forShow(rounded).vatTotal.format(compact: true)}',
       ].join(' · '),
-      amount: rounded ? inv.total.roundedToKr() : inv.total,
+      amount: inv.forShow(rounded).total,
       badgeBackground: _expenseTint,
       badgeColor: _expense,
       amountColor: inv.total.isNegative || inv.paid

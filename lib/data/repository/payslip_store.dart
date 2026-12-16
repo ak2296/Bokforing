@@ -14,6 +14,8 @@ mixin _PayslipStore on _RepositoryBase {
           'gross_ore': s.gross.ore,
           'employer_fee_ore': s.employerFee.ore,
           'tax_ore': s.tax.ore,
+          'pay_method': s.payMethod.name,
+          'pay_split': s.paymentSplit.length > 1 ? PaymentPart.encode(s.paymentSplit) : null,
           'source': s.meta.source.name,
           'manually_edited': s.meta.manuallyEdited ? 1 : 0,
           'confirmed': 1,
@@ -42,6 +44,8 @@ mixin _PayslipStore on _RepositoryBase {
         gross: Money(r['gross_ore'] as int),
         employerFee: Money(r['employer_fee_ore'] as int),
         tax: Money(r['tax_ore'] as int),
+        payMethod: PayMethod.parse(r['pay_method'] as String?),
+        paymentSplit: PaymentPart.decode(r['pay_split'] as String?),
         meta: _meta(r),
       );
 

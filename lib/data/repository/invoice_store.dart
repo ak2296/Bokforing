@@ -81,7 +81,8 @@ mixin _InvoiceStore on _RepositoryBase, _PayslipStore {
       ...await invoicesBetween(fromIso, toIso),
       for (final p in await payslipsBetween(fromIso, toIso)) ...p.asExpenses(),
     ];
-    return await boolSetting(SettingsKeys.roundExpenses) ? [for (final i in list) i.roundedToKr()] : list;
+    final all = await boolSetting(SettingsKeys.roundExpenses);
+    return [for (final i in list) i.forShow(all)];
   }
 
   Future<List<Invoice>> findDuplicateInvoices(Invoice inv) async {
