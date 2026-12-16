@@ -19,6 +19,7 @@ import '../review/online_review_page.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/report_charts.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart' show HeroStat;
 import 'report_hero.dart';
@@ -188,7 +189,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => TabletWidth(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -215,7 +216,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
             ),
           ),
         ],
-      );
+      ));
 }
 
 /// The five report tabs as one pill: the chosen tab is filled with the colour of

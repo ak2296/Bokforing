@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/adaptive.dart';
 
 class AppTheme {
   const AppTheme._();
@@ -111,6 +112,7 @@ class AppTheme {
     final radius12 = BorderRadius.circular(14);
     return base.copyWith(
       scaffoldBackgroundColor: background,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: TabletPageTransitions()}),
       textTheme: text.copyWith(
         headlineMedium: text.headlineMedium?.copyWith(fontSize: 26, fontWeight: FontWeight.w500, color: ink),
         headlineSmall: text.headlineSmall?.copyWith(fontSize: 21, fontWeight: FontWeight.w500, color: ink),

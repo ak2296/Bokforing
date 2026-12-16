@@ -16,6 +16,7 @@ import 'record_details.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
 import 'widgets/period_sheet.dart';
+import 'widgets/adaptive.dart';
 import 'widgets/common.dart';
 import 'widgets/ledger_parts.dart';
 import 'widgets/unpaid_level.dart';
@@ -137,9 +138,8 @@ class _ExpensesPageState extends State<ExpensesPage> {
           final searching = _filter.active;
           final hits = all.where(_filter.matches).toList()..sort((a, b) => b.bookingDate.compareTo(a.bookingDate));
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-            children: [
+          return AdaptiveList(
+            left: [
               MonthPill(
                 title: _ym.title,
                 onTitle: (at) async {
@@ -184,6 +184,8 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 onPressed: () =>
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankImportPage())),
               ),
+            ],
+            right: [
               if (incomplete > 0) ...[
                 const SizedBox(height: 10),
                 IncompleteNotice(count: incomplete, from: _ym.firstDay, to: _ym.lastDay, period: _ym.title),

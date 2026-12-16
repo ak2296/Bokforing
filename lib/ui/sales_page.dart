@@ -13,6 +13,7 @@ import 'record_details.dart';
 import 'scan/scan_flow.dart';
 import 'theme.dart';
 import 'widgets/period_sheet.dart';
+import 'widgets/adaptive.dart';
 import 'widgets/common.dart';
 import 'widgets/ledger_parts.dart';
 import 'widgets/blur_overlay.dart';
@@ -112,9 +113,8 @@ class _SalesPageState extends State<SalesPage> {
               ),
           ]..sort((a, b) => b.$1.compareTo(a.$1));
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-            children: [
+          return AdaptiveList(
+            left: [
               MonthPill(
                 title: _ym.title,
                 onTitle: (at) async {

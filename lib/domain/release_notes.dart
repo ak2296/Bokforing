@@ -15,6 +15,9 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(56, '16 december 2026', 'Anpassad för surfplatta', [
+    ('Surfplatta:', 'flikarna ligger i en list till vänster och Översikt, Utgifter och Skanna visar två kolumner. Telefonen är oförändrad.'),
+  ]),
   ReleaseNote(55, '15 december 2026', 'Fakturans dag i Historik', [
     ('Rätt dag överallt:', 'en faktura står nu på sin förfallodag i Historik och Senaste registreringar, som i Utgifter och rapporterna. Sparad-meddelandet nämner också rätt månad.'),
   ]),
@@ -23,10 +26,6 @@ const releaseNotes = <ReleaseNote>[
   ]),
   ReleaseNote(53, '14 december 2026', 'Kortbolagets månadsbesked', [
     ('Avgifter:', 'månadsbeskedet från kortbolaget läses nu som en kostnad utan moms, med avgiftssumman och datumet.'),
-  ]),
-  ReleaseNote(52, '14 december 2026', 'Enklare fråga vid skanning', [
-    ('Lär sig:', 'har du sparat en kostnad från leverantören förut frågar appen inte igen.'),
-    ('Din försäljning?', 'när appen är osäker frågar den bara om pappret är din försäljning eller inte.'),
   ]),
 ];
 

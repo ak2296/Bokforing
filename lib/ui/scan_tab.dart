@@ -13,6 +13,7 @@ import 'review/sales_invoice_review_page.dart';
 import 'review/z_review_page.dart';
 import 'scan/scan_flow.dart';
 import 'theme.dart';
+import 'widgets/adaptive.dart';
 import 'widgets/common.dart';
 import 'widgets/blur_overlay.dart';
 
@@ -62,81 +63,112 @@ class ScanTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    // Side by side: the two ways in that need no camera.
+    final tiles = Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: _Tile(
+                icon: AppIcons.file, label: 'Importera fil', note: 'PDF eller bild', onTap: () => importFile(context)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _Tile(icon: AppIcons.edit, label: 'Fyll i själv', note: 'Utan papper', onTap: () => _manual(context)),
+          ),
+        ]),
+      ),
+    );
+    Widget recentBlock(int limit) => Reloading<List<RegistrationSummary>>(
+          loader: (c) => c.repo.recentRegistrations(limit: limit),
+          builder: (context, recent) => recent.isEmpty
+              ? const SizedBox.shrink()
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 6, 0, 0),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text('Senast registrerat', style: t.titleSmall),
+                      TextButton(onPressed: () => _open(context, const HistoryPage()), child: const Text('Visa alla')),
+                    ]),
+                  ),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final (i, e) in recent.indexed) ...[
+                        if (i > 0) const Divider(height: 1),
+                        ListTile(
+                          dense: true,
+                          title: Text(e.title.isEmpty ? e.typeLabel : e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text([
+                            if (e.title.isNotEmpty) e.typeLabel,
+                            SwedishDates.shortDay(e.date),
+                          ].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: Text(e.amount.format(compact: true), style: moneyStyle),
+                          onTap: () => openRecord(context, e.kind, e.id),
+                        ),
+                      ],
+                    ]),
+                  ),
+                ]),
+        );
+    // The camera panel; on a phone pinned within reach of the thumb, running on behind the bottom bar.
+    Widget camera({required bool card}) => Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: card ? BorderRadius.circular(28) : const BorderRadius.vertical(top: Radius.circular(28)),
+            border: card ? Border.all(color: AppTheme.hairline) : Border(top: BorderSide(color: AppTheme.hairline)),
+          ),
+          padding: EdgeInsets.fromLTRB(16, 14, 16, card ? 16 : MediaQuery.paddingOf(context).bottom + 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text('Tryck för att fotografera', style: t.bodySmall?.copyWith(color: AppTheme.muted)),
+            ),
+            const _SaleScanButton(),
+            const SizedBox(height: 8),
+            const _ScanButton(),
+          ]),
+        );
+    if (isTablet(context)) {
+      // A tablet: the ways in and the camera on the left, what was registered last on the right.
+      return LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 900) {
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+                tiles,
+                const SizedBox(height: 12),
+                camera(card: true),
+                const SizedBox(height: 8),
+                recentBlock(6),
+              ]),
+            ),
+          );
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 548,
+            child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 12, 24), children: [
+              tiles,
+              const SizedBox(height: 12),
+              camera(card: true),
+            ]),
+          ),
+          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 24, 24), children: [recentBlock(6)])),
+        ]);
+      });
+    }
     return Column(children: [
       Expanded(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          children: [
-            // Side by side: the two ways in that need no camera.
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 4),
-              child: IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(
-                    child: _Tile(
-                        icon: AppIcons.file, label: 'Importera fil', note: 'PDF eller bild', onTap: () => importFile(context)),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _Tile(icon: AppIcons.edit, label: 'Fyll i själv', note: 'Utan papper', onTap: () => _manual(context)),
-                  ),
-                ]),
-              ),
-            ),
-            Reloading<List<RegistrationSummary>>(
-              loader: (c) => c.repo.recentRegistrations(limit: 3),
-              builder: (context, recent) => recent.isEmpty
-                  ? const SizedBox.shrink()
-                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 6, 0, 0),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text('Senast registrerat', style: t.titleSmall),
-                          TextButton(onPressed: () => _open(context, const HistoryPage()), child: const Text('Visa alla')),
-                        ]),
-                      ),
-                      Card(
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(children: [
-                          for (final (i, e) in recent.indexed) ...[
-                            if (i > 0) const Divider(height: 1),
-                            ListTile(
-                              dense: true,
-                              title: Text(e.title.isEmpty ? e.typeLabel : e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text([
-                                if (e.title.isNotEmpty) e.typeLabel,
-                                SwedishDates.shortDay(e.date),
-                              ].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              trailing: Text(e.amount.format(compact: true), style: moneyStyle),
-                              onTap: () => openRecord(context, e.kind, e.id),
-                            ),
-                          ],
-                        ]),
-                      ),
-                    ]),
-            ),
-          ],
+          children: [tiles, recentBlock(3)],
         ),
       ),
-      // The camera panel, pinned within reach of the thumb; it runs on behind the bottom bar.
-      Container(
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: AppTheme.hairline)),
-        ),
-        padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.paddingOf(context).bottom + 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text('Tryck för att fotografera', style: t.bodySmall?.copyWith(color: AppTheme.muted)),
-          ),
-          const _SaleScanButton(),
-          const SizedBox(height: 8),
-          const _ScanButton(),
-        ]),
-      ),
+      camera(card: false),
     ]);
   }
 }

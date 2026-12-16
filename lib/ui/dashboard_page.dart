@@ -19,6 +19,7 @@ import 'dashboard_todo.dart';
 import 'settings/activation_page.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
+import 'widgets/adaptive.dart';
 import 'widgets/charts.dart';
 import 'widgets/common.dart';
 
@@ -63,9 +64,8 @@ class DashboardPage extends StatelessWidget {
                 : (ym.month - back + 12, lastYear.rows[ym.month - back + 11]),
         ];
         final diff = r.vatDifference;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-          children: [
+        return AdaptiveList(
+          left: [
             if (license.status != LicenseStatus.active)
               Card(
                 child: ListTile(
@@ -84,6 +84,8 @@ class DashboardPage extends StatelessWidget {
             const SizedBox(height: 12),
             TodoCard(unpaid: unpaid, todo: todo, incomplete: month.invoices.where((i) => i.isIncomplete).length, ym: ym),
             UpcomingCard(unpaid: unpaid, todo: todo),
+          ],
+          right: [
             const SizedBox(height: 20),
             _TrendPanel(months: months, weekdays: extras.weekdayAverages),
             Text('Beräknad moms. Ersätter inte momsdeklarationen.', style: t.bodySmall),

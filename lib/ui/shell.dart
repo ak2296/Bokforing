@@ -21,6 +21,7 @@ import 'settings/whats_new_page.dart';
 import 'settings/settings_page.dart';
 import 'theme.dart';
 import 'tour.dart';
+import 'widgets/adaptive.dart';
 import 'widgets/common.dart';
 import 'widgets/blur_overlay.dart';
 
@@ -156,6 +157,28 @@ class _ShellState extends State<Shell> {
       ExpensesPage(),
       ReportsPage(),
     ];
+    // A tablet has a rail on the left instead of the bar at the bottom.
+    final tablet = isTablet(context);
+    final content = SafeArea(
+      bottom: false,
+      child: Stack(children: [
+        IndexedStack(
+          index: _index == _scanTab ? 1 : 0,
+          children: [
+            PageView(
+              controller: _pages,
+              physics: tablet ? const NeverScrollableScrollPhysics() : null,
+              onPageChanged: (p) {
+                if (_index != _scanTab) setState(() => _index = _swipeTabs[p]);
+              },
+              children: [for (final p in swipePages) _KeepAlive(child: p)],
+            ),
+            const ScanTab(),
+          ],
+        ),
+        Positioned.fill(child: IgnorePointer(child: _FlashLayer(events: _flash))),
+      ]),
+    );
     // The phone's back button goes to Översikt first; only from there it leaves the app.
     return PopScope(
       canPop: _index == 0,
@@ -163,7 +186,7 @@ class _ShellState extends State<Shell> {
         if (!didPop) _go(0);
       },
       child: Scaffold(
-      extendBody: true,
+      extendBody: !tablet,
       appBar: AppBar(
         toolbarHeight: 64,
         title: _index == 0 ? const _CompanyTitle() : Text(_titles[_index]),
@@ -180,26 +203,18 @@ class _ShellState extends State<Shell> {
           const SizedBox(width: 4),
         ],
       ),
-      body: SafeArea(
-        bottom: false,
-        child: Stack(children: [
-          IndexedStack(
-            index: _index == _scanTab ? 1 : 0,
-            children: [
-              PageView(
-                controller: _pages,
-                onPageChanged: (p) {
-                  if (_index != _scanTab) setState(() => _index = _swipeTabs[p]);
-                },
-                children: [for (final p in swipePages) _KeepAlive(child: p)],
+      body: tablet
+          ? Row(children: [
+              _Rail(
+                index: _index,
+                onTap: _go,
+                keys: _tabKeys,
+                onFlash: (at, color) => _flash.value = _FlashEvent(at, color),
               ),
-              const ScanTab(),
-            ],
-          ),
-          Positioned.fill(child: IgnorePointer(child: _FlashLayer(events: _flash))),
-        ]),
-      ),
-      bottomNavigationBar: DecoratedBox(
+              Expanded(child: content),
+            ])
+          : content,
+      bottomNavigationBar: tablet ? null : DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -215,6 +230,79 @@ class _ShellState extends State<Shell> {
         ),
       ),
     ),
+    );
+  }
+}
+
+/// The tablet's navigation: a rail on the left. Skanna is the pumpkin button on top,
+/// then the four pages. Same tabs, keys and flash as the bar on a phone.
+class _Rail extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  final List<GlobalKey> keys;
+  final void Function(Offset at, Color color) onFlash;
+  const _Rail({required this.index, required this.onTap, required this.keys, required this.onFlash});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(int i) {
+      final scan = i == 2;
+      final selected = i == index;
+      final label = _BottomBar._items[i].$1;
+      final color = scan ? AppTheme.pumpkinText : (selected ? AppTheme.seed : AppTheme.muted);
+      final light = scan ? const Color(0xFF2FD08F) : AppTheme.pumpkin;
+      return KeyedSubtree(
+        key: keys[i],
+        child: InkResponse(
+          onTap: () => onTap(i),
+          onTapDown: (d) => onFlash(d.globalPosition, light),
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          child: Semantics(
+            selected: selected,
+            button: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 56,
+                  height: scan ? 56 : 32,
+                  decoration: BoxDecoration(
+                    color: scan ? AppTheme.pumpkin : (selected ? AppTheme.tint : Colors.transparent),
+                    borderRadius: BorderRadius.circular(scan ? 18 : 16),
+                    border: scan && selected ? Border.all(color: AppTheme.pumpkinText, width: 3) : null,
+                  ),
+                  child: Icon(_BottomBar._items[i].$2, size: scan ? 24 : 22, color: scan ? Colors.white : color),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 11, fontWeight: selected || scan ? FontWeight.w600 : FontWeight.w500, color: color),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      right: false,
+      child: SizedBox(
+        width: 96,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(children: [
+            const SizedBox(height: 12),
+            item(2),
+            const SizedBox(height: 14),
+            for (final i in const [0, 1, 3, 4]) ...[item(i), const SizedBox(height: 2)],
+          ]),
+        ),
+      ),
     );
   }
 }
