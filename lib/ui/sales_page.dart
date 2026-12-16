@@ -173,6 +173,8 @@ class _SalesPageState extends State<SalesPage> {
                 label: const Text('Matcha försäljning mot bankfil'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BankMatchPage(invoices: false))),
               ),
+            ],
+            right: [
               SectionTitle('Dagar', trailing: entries.isEmpty ? null : '${entries.length} st'),
               if (entries.isEmpty)
                 const _Empty(icon: AppIcons.register, text: 'Ingen försäljning den här månaden.')

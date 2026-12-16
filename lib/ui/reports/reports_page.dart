@@ -189,7 +189,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => TabletWidth(child: Column(
+  Widget build(BuildContext context) => TabletWidth(maxWidth: _tabs.index == 0 ? 1200 : 960, child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),

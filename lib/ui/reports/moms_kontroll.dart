@@ -10,6 +10,7 @@ import '../../export/redovisar_package.dart';
 import '../app_icons.dart';
 import '../theme.dart';
 import '../unpaid_page.dart';
+import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
 import 'package_page.dart';
 import 'report_hero.dart';
@@ -36,9 +37,8 @@ class ControlTab extends StatelessWidget {
           final fill = d.issues.where((i) => i.target == IssueTarget.invoice).length;
           final open = d.issues.length + (overdue > 0 ? 1 : 0);
           Widget good(String title, String sub) => _Tile(title: title, sub: sub, status: CheckStatus.ok);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-            children: [
+          return AdaptiveList(
+            left: [
               ReportHero(
                 color: AppTheme.control,
                 label: 'Att se över, ${period.title}',
@@ -46,6 +46,8 @@ class ControlTab extends StatelessWidget {
                 chips: [if (!d.noTill) ('Z-rapporter saknas', '$missing'), ('Att fylla i', '$fill'), ('Förfallna', '$overdue')],
               ),
               const SizedBox(height: 12),
+            ],
+            right: [
               if (!d.noTill) _Group('Z-rapporter', [
                 for (final i in d.issues)
                   if (i.target == IssueTarget.zReport || i.target == IssueTarget.none) _issue(context, i),

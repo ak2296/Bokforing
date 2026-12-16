@@ -16,7 +16,7 @@ class ReleaseNote {
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
   ReleaseNote(56, '16 december 2026', 'Anpassad för surfplatta', [
-    ('Surfplatta:', 'flikarna ligger i en list till vänster och Översikt, Utgifter och Skanna visar två kolumner. Telefonen är oförändrad.'),
+    ('Surfplatta:', 'flikarna ligger i en list till vänster och Översikt, Försäljning, Utgifter, Skanna och Kontroll visar två kolumner. Telefonen är oförändrad.'),
   ]),
   ReleaseNote(55, '15 december 2026', 'Fakturans dag i Historik', [
     ('Rätt dag överallt:', 'en faktura står nu på sin förfallodag i Historik och Senaste registreringar, som i Utgifter och rapporterna. Sparad-meddelandet nämner också rätt månad.'),
