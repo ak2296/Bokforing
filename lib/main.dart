@@ -16,6 +16,7 @@ import 'app/pin_lock.dart';
 import 'ui/lock/pin_screens.dart';
 import 'ui/setup_wizard.dart';
 import 'ui/shell.dart';
+import 'ui/widgets/adaptive.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -94,7 +95,7 @@ class _BokforingAppState extends State<BokforingApp> {
           },
           home: _setupDone
               ? const Shell()
-              : SetupWizard(onDone: () => setState(() => _setupDone = true)),
+              : TabletWidth(maxWidth: 840, child: SetupWizard(onDone: () => setState(() => _setupDone = true))),
         ),
         ),
       );
@@ -136,10 +137,11 @@ class _ThemeRefreshState extends State<_ThemeRefresh> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// On a tablet the screens keep a comfortable reading width in the middle,
-/// instead of lines and tables stretched across the whole display.
+/// On a wide tablet the screens keep a comfortable width in the middle, instead of being
+/// stretched across the whole display. Wide enough (1400 dp) for the two-column pages,
+/// which need 900 dp beside the rail; a narrower cap kept every tablet in one column.
 class _Readable extends StatelessWidget {
-  static const maxWidth = 840.0;
+  static const maxWidth = 1400.0;
   final Widget child;
   const _Readable({required this.child});
 
