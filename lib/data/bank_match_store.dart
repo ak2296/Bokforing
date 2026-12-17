@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../domain/bank_check.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'repository.dart';
@@ -49,6 +50,64 @@ Future<BankMatchFlags> loadBankMatch(Repository repo) async {
     return const BankMatchFlags();
   }
 }
+
+const _okKey = 'bank_ok';
+
+/// What the owner approved by hand although the bank file did not show it, for example
+/// card takings that the card company pays out in the next month. Z-report days (ISO) and
+/// invoice ids. Kept across bank files so the answer stays "stämmer" everywhere.
+class BankApprovals {
+  final Set<String> days;
+  final Set<int> invoices;
+  const BankApprovals({this.days = const {}, this.invoices = const {}});
+}
+
+Future<BankApprovals> loadBankApprovals(Repository repo) async {
+  final raw = await repo.setting(_okKey);
+  if (raw == null || raw.isEmpty) return const BankApprovals();
+  try {
+    final j = jsonDecode(raw) as Map;
+    return BankApprovals(
+      days: {for (final d in (j['z'] as List? ?? [])) '$d'},
+      invoices: {for (final i in (j['i'] as List? ?? [])) if (i is num) i.toInt()},
+    );
+  } catch (_) {
+    return const BankApprovals();
+  }
+}
+
+/// Approves ([ok] true) or takes back the approval of Z-report [days] and invoice [ids].
+/// An approved item counts as found in every check; taking it back leaves it as not found
+/// until a bank file shows it.
+Future<void> setBankApproval(Repository repo, {List<String> days = const [], List<int> ids = const [], required bool ok}) async {
+  final a = await loadBankApprovals(repo);
+  final d = {...a.days}, i = {...a.invoices};
+  if (ok) {
+    d.addAll(days);
+    i.addAll(ids);
+  } else {
+    d.removeAll(days);
+    i.removeAll(ids);
+  }
+  await repo.setSetting(_okKey, jsonEncode({'z': d.toList(), 'i': i.toList()}));
+  await saveBankMatch(repo, z: {for (final x in days) x: ok}, invoices: {for (final x in ids) x: ok});
+}
+
+const _checkKey = 'bank_check';
+
+/// The last bank file's answers with the reason for each "not found", so the card on
+/// Försäljning and on Utgifter can show what did not match without the file.
+Future<BankCheckResult?> loadBankCheck(Repository repo) async {
+  final raw = await repo.setting(_checkKey);
+  if (raw == null || raw.isEmpty) return null;
+  try {
+    return BankCheckResult.fromJson(jsonDecode(raw) as Map);
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> saveBankCheck(Repository repo, BankCheckResult r) => repo.setSetting(_checkKey, r.toJson());
 
 /// Adds the newest answers to what is already kept.
 Future<void> saveBankMatch(Repository repo, {Map<String, bool> z = const {}, Map<int, bool> invoices = const {}}) async {

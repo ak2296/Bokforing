@@ -112,6 +112,10 @@ class PackageData {
 
   /// Ids of the documents the owner has ticked off the package.
   final Set<String> excluded = {};
+
+  /// Files the owner attaches, for example the month's bank file: (file name, bytes). They
+  /// go into the package as they are and are not kept in the app.
+  final List<(String, Uint8List)> attachments = [];
   PackageData(this.period, this.profile, this.month, this.items, this.hasVerifications, {this.issues = const []});
 
   /// No cash register: Z-reports are not asked for.
@@ -545,6 +549,9 @@ Future<Uint8List> zipPackage(PackageData d, {required String readme}) async {
       add(name, bytes);
     }
   }
+  for (final (name, bytes) in d.attachments) {
+    add(name, bytes);
+  }
   add('LÄSMIG.txt', Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(readme)]));
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
@@ -570,6 +577,7 @@ String packageReadme(PackageData d, {String message = ''}) => [
       '',
       'Innehåll:',
       for (final i in packageContents(d)) '- ${i.title}',
+      for (final (name, _) in d.attachments) '- $name (bifogad av ägaren)',
       if (d.yearEnd) ...[
         '',
         'Årsbokslut: ägaren skickar även med:',
@@ -596,7 +604,7 @@ String packageMailBody(PackageData d, {required String greeting, required String
   return [
     greeting.isEmpty ? 'Hej!' : 'Hej $greeting!',
     '',
-    'Här kommer underlag för ${d.period.title} (${d.period.from} - ${d.period.to}) från $company: rapporter som PDF och Excel samt SIE-fil.',
+    'Här kommer underlag för ${d.period.title} (${d.period.from} - ${d.period.to}) från $company: rapporter som PDF och Excel samt SIE-fil.${d.attachments.isEmpty ? '' : ' Bifogat finns även ${d.attachments.map((a) => a.$1).join(', ')}.'}',
     if (d.issues.isNotEmpty) ...[
       '',
       d.status == PackageStatus.accepted

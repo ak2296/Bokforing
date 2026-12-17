@@ -67,6 +67,16 @@ void main() {
     expect(c.cashOut, const Money(10100 + 1440100));
   });
 
+  test('the arbetsgivaravgift of a cash payslip is never cash: not in the till, not paid with cash', () {
+    final p = _slip(method: PayMethod.cash);
+    final fee = p.asExpenses().firstWhere((e) => e.costType == 'sociala');
+    expect(fee.total, p.employerFee);
+    expect(fee.payMethod, PayMethod.bank);
+    expect(fee.parts.every((x) => x.method != PayMethod.cash), isTrue);
+    // Only the net pay (whole kronor) leaves the till.
+    expect(CashSummary.of(const [], const [], payslips: [p]).cashOut, const Money(1440100));
+  });
+
   test('how a payslip was paid is saved and read back', () async {
     sqfliteFfiInit();
     final repo = Repository(await AppDatabase.open(factory: databaseFactoryFfiNoIsolate, path: inMemoryDatabasePath));

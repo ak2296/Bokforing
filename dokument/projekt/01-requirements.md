@@ -260,6 +260,9 @@ Acceptance: I can edit or delete a record after confirmation; the change is list
 **US-10 – Match bank payments.** *As an owner, I want to match my bank file with unpaid invoices, so I do not mark each one by hand.*
 Acceptance: the app proposes matches with exactly equal amounts; nothing changes until I confirm; the file is not kept.
 
+**US-11 – See why the bank does not match.** *As an owner, I want one bank file to check both card takings and paid invoices and receipts, and to see why a line did not match, so I can fix it.*
+Acceptance: one file answers both Försäljning and Utgifter; the last answer (yes or no and a short reason per Z-report group, invoice and game) is kept and shown on both pages and from Kontroll without reading the file again; no bank text or balance is kept. Kontroll shows only what belongs to the selected period, including overdue invoices. A file (for example the bank file) can be attached to the Redovisarpaket and is not kept in the app.
+
 ## 7. Traceability summary
 
 All "Must" requirements have either an automated test or a manual checklist item in the test plan (03). Requirements with only manual verification: FR-01, FR-02, FR-03, FR-09, FR-11, FR-17, FR-19, FR-24, FR-35, FR-44, FR-45, FR-46. NFR-07 is not measured. See 04 for the gaps this implies.

@@ -111,7 +111,7 @@ void main() {
       expect(list.map((i) => i.total), [const Money(1850050), const Money(581349)]);
       await repo.setBoolSetting(SettingsKeys.roundExpenses, true);
       list = await repo.invoicesForReports('2026-10-01', '2026-10-31');
-      expect(list.map((i) => i.total), [const Money(1850100), const Money(581300)]);
+      expect(list.map((i) => i.total), [const Money(1850100), const Money(581349)]); // arbetsgivaravgift is never rounded
       // Never among the real invoices: not in the unpaid list or the checks of what is missing.
       expect(await repo.invoicesBetween('2026-10-01', '2026-10-31'), isEmpty);
       expect(await repo.unpaidInvoices(), isEmpty);

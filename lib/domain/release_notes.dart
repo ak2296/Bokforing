@@ -15,6 +15,13 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(59, '17 december 2026', 'Bankkontroll visar varför', [
+    ('En bankfil, två kontroller:', 'filen kontrollerar både Z-rapporternas kort och dina kvitton och fakturor. Resultatet sparas och syns på både Försäljning och Utgifter, utan att du läser in filen igen.'),
+    ('Se varför:', 'det som inte stämmer visar en kort förklaring, till exempel att insättningen är för låg, för hög eller saknas i filen.'),
+    ('Kontroll:', 'fliken visar nu bara det som hör till vald månad eller period. Tryck på bankraden för att se detaljerna.'),
+    ('Bifoga bankfilen:', 'i Redovisarpaketet kan du bifoga månadens bankfil och andra filer. De följer med i mappen och mejlet men sparas inte i appen.'),
+    ('Avrundning:', 'moms, skatt och arbetsgivaravgift avrundas aldrig, inte ens när Avrunda utgifter är på.'),
+  ]),
   ReleaseNote(58, '17 december 2026', 'Lager vid årets slut', [
     ('Räkna lagret:', 'under Inställningar → Ingående balanser räknar du lagret sista dagen på året. Det blir nästa års ingående lager.'),
     ('Rätt resultat:', 'ändringen av lagret sänker eller höjer årets varukostnad i resultatrapporten, i SIE-filen och i balansräkningen.'),
@@ -27,9 +34,6 @@ const releaseNotes = <ReleaseNote>[
   ]),
   ReleaseNote(56, '16 december 2026', 'Anpassad för surfplatta', [
     ('Surfplatta:', 'flikarna ligger i en list till vänster och Översikt, Försäljning, Utgifter, Skanna och alla flikar i Rapporter visar två kolumner. Telefonen är oförändrad.'),
-  ]),
-  ReleaseNote(55, '15 december 2026', 'Fakturans dag i Historik', [
-    ('Rätt dag överallt:', 'en faktura står nu på sin förfallodag i Historik och Senaste registreringar, som i Utgifter och rapporterna. Sparad-meddelandet nämner också rätt månad.'),
   ]),
 ];
 

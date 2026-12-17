@@ -32,7 +32,7 @@ extension InvoiceCopy on Invoice {
         paymentSplit: paymentSplit ?? this.paymentSplit,
       );
 
-  /// A copy with summa and moms in whole kronor, for reports and lists when
+  /// A copy with summa in whole kronor (moms and arbetsgivaravgift stay exact), for reports and lists when
   /// "Avrunda utgifter" is on. Never saved, and never used for payment,
   /// SIE, matching with the bank or checks of what is missing.
   Invoice roundedToKr() => Invoice(
@@ -40,8 +40,9 @@ extension InvoiceCopy on Invoice {
         invoiceDate: invoiceDate,
         supplier: supplier,
         invoiceNumber: invoiceNumber,
-        total: total.roundedToKr(),
-        vatTotal: vatTotal.roundedToKr(),
+        // Arbetsgivaravgift (sociala) and moms are never rounded, only the total of other costs.
+        total: costType == 'sociala' ? total : total.roundedToKr(),
+        vatTotal: vatTotal,
         vatCalculated: vatCalculated,
         dueDate: dueDate,
         ocrReference: ocrReference,

@@ -62,6 +62,9 @@ class _PackagePageState extends State<PackagePage> {
   /// Yellow items the owner confirmed to send as they are; cleared when anything changes.
   final Set<String> _accepted = {};
   final Set<String> _excluded = {};
+
+  /// Files the owner attached (the month's bank file, for example). Not kept in the app.
+  final List<(String, Uint8List)> _attachments = [];
   bool _busy = false;
   bool _started = false;
 
@@ -157,6 +160,22 @@ class _PackagePageState extends State<PackagePage> {
     }
   }
 
+  Future<void> _attach() async {
+    final picked = await FilePicker.pickFiles();
+    if (picked.isEmpty || !mounted) return;
+    final added = <(String, Uint8List)>[];
+    for (final f in picked) {
+      added.add((f.name, Uint8List.fromList(await f.readAsBytes())));
+    }
+    if (!mounted) return;
+    setState(() {
+      for (final a in added) {
+        _attachments.removeWhere((x) => x.$1 == a.$1);
+        _attachments.add(a);
+      }
+    });
+  }
+
   Future<void> _saveFolder(PackageData d) => _run(() async {
         final bytes = await zipPackage(d, readme: packageReadme(d, message: _message(d)));
         final saved = await FilePicker.saveFile(dialogTitle: 'Spara redovisarpaket', fileName: '${d.folderName}.zip', bytes: bytes);
@@ -179,6 +198,11 @@ class _PackagePageState extends State<PackagePage> {
         await f.writeAsBytes(bytes, flush: true);
         paths.add(f.path);
       }
+    }
+    for (final (name, bytes) in d.attachments) {
+      final f = File(p.join(dir.path, name));
+      await f.writeAsBytes(bytes, flush: true);
+      paths.add(f.path);
     }
     return paths;
   }
@@ -261,6 +285,7 @@ class _PackagePageState extends State<PackagePage> {
                 setState(() {
                   _accepted.clear();
                   _excluded.clear();
+                  _attachments.clear();
                   _period = v;
                   _edited = false;
                   _msg.clear();
@@ -278,6 +303,9 @@ class _PackagePageState extends State<PackagePage> {
                     d.excluded
                       ..clear()
                       ..addAll(_excluded);
+                    d.attachments
+                      ..clear()
+                      ..addAll(_attachments);
                     final ready = packageContents(d);
                     _syncMessage(d);
                     return ListView(
@@ -345,6 +373,39 @@ class _PackagePageState extends State<PackagePage> {
                                   ),
                                 const SizedBox(height: 6),
                               ],
+                            ]),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('BIFOGA SJÄLV', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+                              const SizedBox(height: 4),
+                              Text('Bankfilen för perioden och annat din redovisare vill ha följer med i mappen och mejlet. Filerna sparas inte i appen.', style: t.bodySmall),
+                              for (final a in _attachments)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Row(children: [
+                                    Icon(AppIcons.file, size: 16, color: AppTheme.seed),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: Text(a.$1, style: t.bodyMedium, overflow: TextOverflow.ellipsis)),
+                                    IconButton(
+                                      tooltip: 'Ta bort ${a.$1}',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(AppIcons.close, size: 18),
+                                      onPressed: () => setState(() => _attachments.remove(a)),
+                                    ),
+                                  ]),
+                                ),
+                              const SizedBox(height: 6),
+                              OutlinedButton.icon(
+                                icon: const Icon(AppIcons.add, size: 18),
+                                label: Text(_attachments.isEmpty ? 'Bifoga bankfil' : 'Bifoga fler filer'),
+                                onPressed: _busy ? null : _attach,
+                              ),
                             ]),
                           ),
                         ),

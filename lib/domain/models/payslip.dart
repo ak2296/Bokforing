@@ -60,7 +60,7 @@ class Payslip {
   Money get shownGross => gross + cashRounding;
 
   /// The cost as shown; with [all] ("Avrunda utgifter") in whole kronor.
-  Money shownCost(bool all) => all ? (shownGross + employerFee).roundedToKr() : shownGross + employerFee;
+  Money shownCost(bool all) => all ? shownGross.roundedToKr() + employerFee : shownGross + employerFee;
 
   /// The cost as two paid expenses without moms (Löner and Sociala avgifter),
   /// so reports and the resultatrapport add them up like any expense. They

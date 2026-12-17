@@ -32,7 +32,7 @@ void main() {
     final i = _inv(52134, 2947);
     final r = i.roundedToKr();
     expect(r.total, const Money(52100));
-    expect(r.vatTotal, const Money(2900));
+    expect(r.vatTotal, const Money(2947)); // moms is never rounded
     expect(r.supplier, i.supplier);
     expect(r.invoiceDate, i.invoiceDate);
     expect(r.costType, i.costType);
@@ -46,7 +46,7 @@ void main() {
     expect(report(list).totalExpenses, const Money(2080));
     final rounded = report([for (final i in list) i.roundedToKr()]);
     expect(rounded.totalExpenses, const Money(2000));
-    expect(rounded.totalInputVat, const Money(400));
+    expect(rounded.totalInputVat, const Money(416));
   });
 
   group('invoicesForReports', () {
@@ -67,7 +67,7 @@ void main() {
       await repo.setBoolSetting(SettingsKeys.roundExpenses, true);
       final list = await repo.invoicesForReports('2026-10-01', '2026-10-31');
       expect(list.single.total, const Money(52100));
-      expect(list.single.vatTotal, const Money(2900));
+      expect(list.single.vatTotal, const Money(2947));
       final saved = await repo.invoicesBetween('2026-10-01', '2026-10-31');
       expect(saved.single.total, const Money(52134));
       expect(saved.single.vatTotal, const Money(2947));

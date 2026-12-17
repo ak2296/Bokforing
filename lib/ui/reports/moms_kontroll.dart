@@ -8,6 +8,7 @@ import '../../domain/money.dart';
 import '../../domain/report_period.dart';
 import '../../export/redovisar_package.dart';
 import '../app_icons.dart';
+import '../bank_match_page.dart';
 import '../theme.dart';
 import '../unpaid_page.dart';
 import '../widgets/adaptive.dart';
@@ -22,16 +23,20 @@ class ControlTab extends StatelessWidget {
   const ControlTab({super.key, required this.period});
 
   @override
-  Widget build(BuildContext context) => Reloading<(PackageData, int, BankMatchFlags, List<DailySales>)>(
+  Widget build(BuildContext context) => Reloading<(PackageData, int, BankMatchFlags, List<DailySales>, List<Invoice>)>(
         deps: '${period.kind.name} ${period.fileTag}',
         loader: (c) async => (
           await loadPackage(c, period),
-          (await c.repo.unpaidInvoices()).where((i) => (daysUntil(i.dueDate) ?? 1) < 0).length,
+          // Only the overdue invoices that belong to the period, like every other point here.
+          (await c.repo.unpaidInvoices())
+              .where((i) => (daysUntil(i.dueDate) ?? 1) < 0 && i.bookingDate.compareTo(period.from) >= 0 && i.bookingDate.compareTo(period.to) <= 0)
+              .length,
           await loadBankMatch(c.repo),
           await c.repo.dailySalesBetween(period.from, period.to),
+          await c.repo.invoicesBetween(period.from, period.to),
         ),
         builder: (context, data) {
-          final (d, overdue, flags, sales) = data;
+          final (d, overdue, flags, sales, invoices) = data;
           final t = Theme.of(context).textTheme;
           final missing = d.issues.where((i) => i.text.startsWith('Z-rapport saknas') || i.text.contains('dagar till saknar')).length;
           final fill = d.issues.where((i) => i.target == IssueTarget.invoice).length;
@@ -61,7 +66,7 @@ class ControlTab extends StatelessWidget {
                 for (final i in d.issues)
                   if (i.target == IssueTarget.balances) _issue(context, i),
               ], good: good('Balans', 'Inget att se över')),
-              _Group('Bank', [_bankTile(flags, sales)], good: const SizedBox.shrink()),
+              _Group('Bank', [_bankTile(context, flags, sales, invoices)], good: const SizedBox.shrink()),
               const SizedBox(height: 8),
               Text('Det här är samma punkter som i Redovisarpaket. Sådant du inte kan rätta kan du godkänna där.', style: t.bodySmall),
             ],
@@ -145,9 +150,28 @@ CheckStatus issueStatus(ReviewIssue i) => switch (i.target) {
   return (notFound > 0 ? CheckStatus.wrong : unchecked > 0 ? CheckStatus.missing : CheckStatus.ok, text);
 }
 
-Widget _bankTile(BankMatchFlags flags, List<DailySales> sales) {
+/// Receipts and invoices paid from the bank or by card against payments in the bank file.
+(CheckStatus, String) invoiceBankCheck(BankMatchFlags flags, List<Invoice> list) {
+  final ids = [for (final i in list) if (i.paid && i.bankPart > Money.zero && i.id != null) i.id!];
+  final found = ids.where((i) => flags.invoices[i] == true).length;
+  final notFound = ids.where((i) => flags.invoices[i] == false).length;
+  final unchecked = ids.length - found - notFound;
+  if (ids.isEmpty) return (CheckStatus.ok, 'Inga betalningar med bank eller kort i perioden');
+  if (found + notFound == 0) return (CheckStatus.missing, 'Ingen bankfil inläst. Läs in en bankfil på Försäljning eller Utgifter.');
+  final text = '$found av ${ids.length} betalningar hittades'
+      '${notFound > 0 ? ', $notFound hittades inte i banken' : ''}'
+      '${unchecked > 0 ? ', $unchecked inte kontrollerade (bankfilen räcker inte)' : ''}';
+  return (notFound > 0 ? CheckStatus.wrong : unchecked > 0 ? CheckStatus.missing : CheckStatus.ok, text);
+}
+
+Widget _bankTile(BuildContext context, BankMatchFlags flags, List<DailySales> sales, List<Invoice> invoices) {
+  void open(bool inv) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BankMatchPage(invoices: inv)));
   final (status, text) = bankCheck(flags, sales);
-  return _Tile(title: 'Försäljning mot bank', sub: text, status: status);
+  final (istatus, itext) = invoiceBankCheck(flags, invoices);
+  return Column(children: [
+    _Tile(title: 'Försäljning mot bank', sub: '$text. Tryck för att se varför något inte stämmer.', status: status, onTap: () => open(false)),
+    _Tile(title: 'Utgifter mot bank', sub: '$itext. Tryck för att se varför något inte stämmer.', status: istatus, onTap: () => open(true)),
+  ]);
 }
 
 class _Tile extends StatelessWidget {
