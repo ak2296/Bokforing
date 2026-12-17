@@ -13,9 +13,14 @@ class ActivationService {
   final LicenseChecker checker;
   ActivationService(this.repo, this.cloud, {this.checker = const LicenseChecker()});
 
-  static String? companyProblem(String name, String org) => name.trim().isEmpty || !CompanyPair.orgValid(org)
-      ? 'Fyll i företagsnamn och ett giltigt organisationsnummer under Inställningar → Företagsuppgifter.'
-      : null;
+  static String? companyProblem(String name, String org) {
+    if (name.trim().isEmpty) return 'Fyll i företagsnamn under Inställningar → Företagsuppgifter.';
+    if (CompanyPair.orgValid(org)) return null;
+    final digits = CompanyPair.normalizeOrg(org).length;
+    return digits == 10
+        ? 'Organisationsnumret stämmer inte med kontrollsiffran. Kontrollera siffrorna under Inställningar → Företagsuppgifter.'
+        : 'Organisationsnumret ska ha 10 siffror, nu $digits. Ändra det under Inställningar → Företagsuppgifter.';
+  }
 
   /// Sends the order for the company in Företag. Null when sent, else why not.
   Future<String?> placeOrder() async {

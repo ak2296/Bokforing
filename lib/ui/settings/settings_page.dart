@@ -872,7 +872,7 @@ class _CompanyPageState extends State<CompanyPage> {
                 controller: _org,
                 enabled: !_locked,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Organisationsnummer')),
+                decoration: const InputDecoration(labelText: 'Organisationsnummer (10 siffror)')),
             const SizedBox(height: 12),
             TextField(
                 controller: _address,

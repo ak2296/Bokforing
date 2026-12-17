@@ -208,7 +208,7 @@ class _SetupWizardState extends State<SetupWizard> {
             TextField(
               controller: _org,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Organisationsnummer'),
+              decoration: const InputDecoration(labelText: 'Organisationsnummer (10 siffror)'),
             ),
             const SizedBox(height: 12),
             TextField(
