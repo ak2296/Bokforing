@@ -1,0 +1,4 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/quee_w_scan" android:previewLayout="@layout/quee_w_scan"
+    android:description="@string/quee_w_scan_desc" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
+    android:minWidth="40dp" android:minHeight="40dp" android:targetCellWidth="1" android:targetCellHeight="1" android:resizeMode="none"/>

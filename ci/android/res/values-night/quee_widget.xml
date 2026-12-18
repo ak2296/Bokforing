@@ -1,0 +1,8 @@
+<resources>
+    <color name="quee_w_card">#1E2A24</color>
+    <color name="quee_w_ink">#EAF1ED</color>
+    <color name="quee_w_muted">#9DB0A6</color>
+    <color name="quee_w_line">#34443B</color>
+    <color name="quee_w_green">#8FD3B0</color>
+    <color name="quee_w_on">#10261C</color>
+</resources>

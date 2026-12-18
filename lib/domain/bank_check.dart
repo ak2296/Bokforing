@@ -90,6 +90,14 @@ class BankCheckResult {
 
   bool get isEmpty => z.isEmpty && invoices.isEmpty && games.isEmpty;
 
+  /// Something was looked for and none of it is in the file: most likely the wrong
+  /// account or bank file, so the answer is shown but not kept.
+  bool get nothingFound =>
+      (z.any((l) => !l.pending) || invoices.isNotEmpty || games.isNotEmpty) &&
+      !z.any((l) => l.matched) &&
+      !invoices.any((l) => l.found) &&
+      !games.any((l) => l.found);
+
   String toJson() => _encode({
         'at': readAt,
         'from': from,

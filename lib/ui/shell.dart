@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
+import 'dashboard_todo.dart';
+import 'bank_match_page.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../app/app_controller.dart';
@@ -37,6 +41,7 @@ class _ShellState extends State<Shell> {
   /// 3 Utgifter, 4 Rapporter.
   int _index = 0;
   StreamSubscription<List<SharedMediaFile>>? _shares;
+  StreamSubscription<Uri?>? _widgetTaps;
 
   /// Swiping moves between these four; Skanna is only opened from the bar.
   static const _swipeTabs = [0, 1, 3, 4];
@@ -78,6 +83,11 @@ class _ShellState extends State<Shell> {
       _open(files);
       ReceiveSharingIntent.instance.reset();
     });
+    // A tap on a home screen widget, the same two ways.
+    if (Platform.isAndroid) {
+      _widgetTaps = HomeWidget.widgetClicked.listen(_openWidget);
+      HomeWidget.initiallyLaunchedFromHomeWidget().then(_openWidget);
+    }
     // The first start after the setup shows the walkthrough once.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -139,13 +149,27 @@ class _ShellState extends State<Shell> {
     _flash.dispose();
     _app?.tourRequests.removeListener(_onTourRequest);
     _shares?.cancel();
+    _widgetTaps?.cancel();
     _pages.dispose();
     super.dispose();
+  }
+
+  /// quee://scan opens the camera, `quee://todo/key` the page of that "Att göra" line.
+  Future<void> _openWidget(Uri? uri) async {
+    if (uri == null || uri.scheme != 'quee' || !mounted) return;
+    if (uri.host == 'scan') return startScan(context);
+    if (uri.host != 'todo' || uri.pathSegments.isEmpty) return;
+    if (!await openTodo(context, uri.pathSegments.first) && mounted) _go(0);
   }
 
   void _open(List<SharedMediaFile> files) {
     if (files.isEmpty || !mounted) return;
     final f = files.first;
+    // A bank file goes to the bank check; everything else is scanned.
+    if (RegExp(r'\.(csv|txt|xml)$', caseSensitive: false).hasMatch(f.path) || RegExp(r'csv|/xml|ms-excel').hasMatch(f.mimeType ?? '')) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => BankMatchPage(invoices: false, sharedPath: f.path)));
+      return;
+    }
     readSharedFile(context, f.path, pdf: (f.mimeType ?? '').contains('pdf') || f.path.toLowerCase().endsWith('.pdf'));
   }
 

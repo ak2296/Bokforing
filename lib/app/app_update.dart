@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:background_downloader/background_downloader.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
@@ -83,55 +84,45 @@ class AppUpdater {
     }
   }
 
-  /// Downloads the APK to the app's cache, reporting progress. A slow or dropped
-  /// connection carries on from where it stopped (up to [attempts] tries); it
-  /// throws when the file still is not whole, so a half file is never handed to the
-  /// installer. Older update files in the cache are removed first.
-  static Future<File> download(UpdateInfo u, void Function(int received, int total) onProgress,
-      {http.Client? client, Directory? into, int attempts = 6}) async {
-    final c = client ?? http.Client();
-    try {
-      final dir = into ?? await getTemporaryDirectory();
-      for (final f in dir.listSync()) {
-        final name = p.basename(f.path);
-        if (f is File && name.startsWith('Quee-') && name.endsWith('.apk')) f.deleteSync();
-      }
-      final file = File(p.join(dir.path, 'Quee-${u.build}.apk'));
-      var got = 0;
-      var total = u.size;
-      Object? last;
-      for (var attempt = 0; attempt < attempts; attempt++) {
-        try {
-          final req = http.Request('GET', Uri.parse(u.apkUrl))..headers['User-Agent'] = 'Quee';
-          if (got > 0) req.headers['Range'] = 'bytes=$got-';
-          final res = await c.send(req).timeout(const Duration(seconds: 30));
-          if (res.statusCode != 200 && res.statusCode != 206) throw HttpException('HTTP ${res.statusCode}');
-          final resumed = res.statusCode == 206 && got > 0;
-          if (!resumed) {
-            got = 0;
-            total = res.contentLength ?? u.size;
-          }
-          final sink = file.openWrite(mode: resumed ? FileMode.append : FileMode.write);
-          try {
-            await for (final chunk in res.stream.timeout(const Duration(seconds: 30))) {
-              got += chunk.length;
-              sink.add(chunk);
-              onProgress(got, total);
-            }
-          } finally {
-            await sink.close();
-          }
-          if (total <= 0 || got == total) return file;
-          last = const HttpException('Hämtningen avbröts');
-        } catch (e) {
-          last = e;
-        }
-      }
-      if (file.existsSync()) await file.delete();
-      throw last ?? const HttpException('Hämtningen misslyckades');
-    } finally {
-      if (client == null) c.close();
+  /// Downloads the APK with Android's background worker, so it carries on when the
+  /// owner leaves the app, with a progress notification. Tapping the finished
+  /// notification opens the installer. A whole file from an earlier try is reused;
+  /// older update files are removed.
+  static Future<File> download(UpdateInfo u, void Function(double progress) onProgress) async {
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path, 'Quee-${u.build}.apk'));
+    for (final f in dir.listSync()) {
+      final name = p.basename(f.path);
+      if (f is File && name.startsWith('Quee-') && name.endsWith('.apk') && name != p.basename(file.path)) f.deleteSync();
     }
+    if (u.size > 0 && file.existsSync() && file.lengthSync() == u.size) return file;
+    final downloader = FileDownloader()
+      ..configureNotification(
+        running: const TaskNotification('Quee', 'Hämtar uppdateringen'),
+        complete: const TaskNotification('Quee', 'Uppdateringen är hämtad. Tryck för att installera.'),
+        error: const TaskNotification('Quee', 'Uppdateringen kunde inte hämtas.'),
+        progressBar: true,
+        tapOpensFile: true,
+      );
+    final result = await downloader.download(
+      DownloadTask(
+        url: u.apkUrl,
+        filename: p.basename(file.path),
+        baseDirectory: BaseDirectory.temporary,
+        headers: const {'User-Agent': 'Quee'},
+        updates: Updates.statusAndProgress,
+        allowPause: true,
+        retries: 5,
+      ),
+      onProgress: (v) {
+        if (v >= 0) onProgress(v);
+      },
+    );
+    if (result.status != TaskStatus.complete || (u.size > 0 && file.lengthSync() != u.size)) {
+      if (file.existsSync()) file.deleteSync();
+      throw HttpException(result.exception?.description ?? 'Hämtningen avbröts');
+    }
+    return file;
   }
 
   /// Why a download failed, in plain Swedish with the technical name last, so the

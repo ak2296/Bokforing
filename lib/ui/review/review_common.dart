@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+import 'package:flutter_email_sender/flutter_email_sender.dart';
 
 import '../app_icons.dart';
 
-import 'package:file_picker/file_picker.dart';
 
 import '../../app/app_controller.dart';
 import '../../app/app_update.dart';
@@ -212,7 +215,7 @@ class _Preview extends StatelessWidget {
   final ScanContext scan;
   const _Preview({required this.scan});
 
-  Future<void> _saveDebugFile(BuildContext context) async {
+  Future<void> _mailDebugFile(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final now = DateTime.now();
@@ -238,15 +241,21 @@ class _Preview extends StatelessWidget {
         created: now,
       );
       final stamp = '${SwedishDates.iso(now)}-${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
-      final uri = await FilePicker.saveFile(
-        dialogTitle: 'Spara felsökningsfil',
-        fileName: 'quee-felsokning-${scan.type.name}-$stamp.zip',
-        bytes: bytes,
-      );
-      if (uri == null) return;
-      messenger.showSnackBar(const SnackBar(content: Text('Felsökningsfilen har sparats.')));
+      final dir = await getTemporaryDirectory();
+      for (final f in dir.listSync()) {
+        if (f is File && p.basename(f.path).startsWith('quee-felsokning-')) f.deleteSync();
+      }
+      final file = await File(p.join(dir.path, 'quee-felsokning-${scan.type.name}-$stamp.zip')).writeAsBytes(bytes);
+      const subject = 'Quee: felsökningsfil';
+      const body = 'Appen läste fel på det här pappret:\n\n(skriv vad som blev fel)\n';
+      try {
+        await FlutterEmailSender.send(Email(recipients: ['Quee.apps@gmail.com'], subject: subject, body: body, attachmentPaths: [file.path]));
+      } catch (_) {
+        // No mail app: the share menu still lists the apps that can send the file.
+        await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: subject, text: 'Till Quee.apps@gmail.com'));
+      }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Filen kunde inte sparas: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Filen kunde inte skickas: $e')));
     }
   }
 
@@ -271,22 +280,25 @@ class _Preview extends StatelessWidget {
                   child: Image.file(File(path), fit: BoxFit.contain),
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(AppIcons.mail),
+                  label: const Text('Mejla felsökningsfil'),
+                  onPressed: () => _mailDebugFile(context),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text('Läser appen fel? Ett mejl till oss öppnas med bilden och den avlästa texten bifogade. Inget skickas förrän du trycker Skicka.',
+                  style: TextStyle(fontSize: 12)),
+            ),
             ExpansionTile(
               title: const Text('Avläst text'),
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: const Icon(AppIcons.download),
-                    label: const Text('Spara felsökningsfil'),
-                    onPressed: () => _saveDebugFile(context),
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(38, 0, 12, 4),
-                  child: Text('Bild, avläst text och rader med positioner i en fil. Skicka den till oss om appen läser fel.',
-                      style: TextStyle(fontSize: 12)),
-                ),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: SelectableText(scan.ocrText, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),

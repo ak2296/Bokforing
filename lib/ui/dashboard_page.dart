@@ -152,19 +152,45 @@ class _UpdateCard extends StatefulWidget {
   State<_UpdateCard> createState() => _UpdateCardState();
 }
 
-class _UpdateCardState extends State<_UpdateCard> {
+class _UpdateCardState extends State<_UpdateCard> with WidgetsBindingObserver {
   double? _progress;
   String? _problem;
+
+  /// Downloaded while the owner was in another app: the installer opens on return.
+  File? _ready;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final file = _ready;
+    if (state != AppLifecycleState.resumed || file == null) return;
+    _ready = null;
+    _open(file);
+  }
 
   Future<void> _install(UpdateInfo info) async {
     setState(() {
       _progress = 0;
       _problem = null;
     });
+    final reminders = AppScope.read(context).reminders;
     File file;
     try {
-      file = await AppUpdater.download(info, (got, total) {
-        if (mounted && total > 0) setState(() => _progress = got / total);
+      // For the progress notification; the download runs even when refused.
+      await reminders?.requestPermission();
+      file = await AppUpdater.download(info, (v) {
+        if (mounted) setState(() => _progress = v);
       });
     } catch (e) {
       if (mounted) {
@@ -175,7 +201,17 @@ class _UpdateCardState extends State<_UpdateCard> {
       }
       return;
     }
-    // The file is whole here; a failure from now on is the installer's, not the network's.
+    // Android does not let an app in the background open the installer.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) {
+      _ready = file;
+      return;
+    }
+    await _open(file);
+  }
+
+  // The file is whole here; a failure from now on is the installer's, not the network's.
+  Future<void> _open(File file) async {
     try {
       final r = await AppUpdater.install(file);
       if (mounted) {
@@ -230,7 +266,7 @@ class _UpdateCardState extends State<_UpdateCard> {
                   const SizedBox(height: 10),
                   FilledButton(onPressed: () => _install(info), child: const Text('Hämta och installera')),
                   const SizedBox(height: 6),
-                  Text('Första gången frågar Android om Quee får installera appar.', style: t.bodySmall),
+                  Text('Du kan lämna appen under hämtningen. Första gången frågar Android om Quee får installera appar.', style: t.bodySmall),
                 ],
                 if (_problem != null) ...[
                   const SizedBox(height: 6),

@@ -263,6 +263,12 @@ Acceptance: the app proposes matches with exactly equal amounts; nothing changes
 **US-11 – See why the bank does not match.** *As an owner, I want one bank file to check both card takings and paid invoices and receipts, and to see why a line did not match, so I can fix it.*
 Acceptance: one file answers both Försäljning and Utgifter; the last answer (yes or no and a short reason per Z-report group, invoice and game) is kept and shown on both pages and from Kontroll without reading the file again; no bank text or balance is kept. Kontroll shows only what belongs to the selected period, including overdue invoices. A file (for example the bank file) can be attached to the Redovisarpaket and is not kept in the app.
 
+**US-12 – Get the bank file and updates in with little effort.** *As an owner, I want to open a downloaded bank file with Quee, and to leave the app while an update downloads.*
+Acceptance: CSV and XML files offer Quee in Open with and Share and open the bank check; a file where nothing is found warns and is not saved; a result already found is not taken back by another file; the update downloads in the background with a notification.
+
+**US-13 – Reach the daily actions from the home screen.** *As an owner, I want to scan and see what to do without opening the app first.*
+Acceptance: a Skanna widget opens the camera; an Att göra widget lists what is due, without amounts or supplier names, each line opening its page; the debug file of a scan opens an e-mail to Quee.apps@gmail.com with the file attached, sent only by the owner.
+
 ## 7. Traceability summary
 
 All "Must" requirements have either an automated test or a manual checklist item in the test plan (03). Requirements with only manual verification: FR-01, FR-02, FR-03, FR-09, FR-11, FR-17, FR-19, FR-24, FR-35, FR-44, FR-45, FR-46. NFR-07 is not measured. See 04 for the gaps this implies.

@@ -120,4 +120,13 @@ void main() {
     expect((await loadBankApprovals(repo)).days, isEmpty);
     await repo.db.close();
   });
+
+  test('a file where nothing is found counts as the wrong file', () {
+    final miss = ZCheckLine(const ['2026-11-08'], Money.kr(1000), false, false, null, Money.zero, 'x');
+    final wait = ZCheckLine(const ['2026-11-30'], Money.kr(1000), false, true, null, Money.zero, 'x');
+    BankCheckResult r(List<ZCheckLine> z) => BankCheckResult(readAt: '', from: '', to: '', z: z);
+    expect(r([miss]).nothingFound, isTrue);
+    expect(r([wait]).nothingFound, isFalse);
+    expect(r(const []).nothingFound, isFalse);
+  });
 }

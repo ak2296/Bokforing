@@ -103,6 +103,37 @@ jobs:
                 <data android:scheme="content" android:mimeType="application/pdf"/>
             </intent-filter>#' $m
           fi
+          # "Open with Quee" and Share for a bank file (CSV or camt.053 XML).
+          if ! grep -q 'text/csv' $m; then
+            perl -0pi -e 's#</intent-filter>#</intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/csv"/>
+                <data android:mimeType="text/comma-separated-values"/>
+                <data android:mimeType="application/csv"/>
+                <data android:mimeType="application/vnd.ms-excel"/>
+                <data android:mimeType="text/xml"/>
+                <data android:mimeType="application/xml"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="text/csv"/>
+                <data android:scheme="content" android:mimeType="text/comma-separated-values"/>
+                <data android:scheme="content" android:mimeType="application/csv"/>
+                <data android:scheme="content" android:mimeType="application/vnd.ms-excel"/>
+                <data android:scheme="content" android:mimeType="text/xml"/>
+                <data android:scheme="content" android:mimeType="application/xml"/>
+            </intent-filter>#' $m
+          fi
+          # Home screen widgets: the native files live in ci/android.
+          cp -r ci/android/. android/app/src/main/
+          if ! grep -q 'TodoWidget' $m; then
+            perl -0pi -e 's#</application>#        <receiver android:name=".ScanWidget" android:exported="true" android:label="\@string/quee_w_scan">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="\@xml/quee_w_scan_info"/>\n        </receiver>\n        <receiver android:name=".TodoWidget" android:exported="true" android:label="\@string/quee_w_todo">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="\@xml/quee_w_todo_info"/>\n        </receiver>\n    </application>#' $m
+          fi
+          # Flutter must not read the widget's quee:// address as a page route.
+          grep -q 'flutter_deeplinking_enabled' $m || perl -0pi -e 's#<intent-filter>#<meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>\n            <intent-filter>#' $m
           # The fixed signing key for every build: the debug signing config,
           # which release also uses, reads the file named in QUEE_KEYSTORE.
           grep -q 'QUEE_KEYSTORE' "$f" || perl -0pi -e 's/(\n    buildTypes \{)/\n    signingConfigs {\n        getByName("debug") {\n            storeFile = file(System.getenv("QUEE_KEYSTORE") ?: error("QUEE_KEYSTORE saknas"))\n            storePassword = "android"\n            keyAlias = "androiddebugkey"\n            keyPassword = "android"\n        }\n    }$1/' "$f"

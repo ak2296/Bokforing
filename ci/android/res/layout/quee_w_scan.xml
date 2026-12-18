@@ -1,0 +1,10 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/quee_w_scan_tile" android:layout_width="76dp" android:layout_height="76dp"
+        android:layout_gravity="center" android:gravity="center" android:orientation="vertical"
+        android:background="@drawable/quee_w_tile" android:contentDescription="@string/quee_w_scan_desc">
+        <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/quee_w_scan" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:text="@string/quee_w_scan" android:textColor="@color/quee_w_on" android:textSize="12sp" android:textStyle="bold"/>
+    </LinearLayout>
+</FrameLayout>

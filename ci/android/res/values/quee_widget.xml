@@ -1,0 +1,12 @@
+<resources>
+    <color name="quee_w_card">#FFFFFF</color>
+    <color name="quee_w_ink">#17231D</color>
+    <color name="quee_w_muted">#6B7770</color>
+    <color name="quee_w_line">#E4EAE6</color>
+    <color name="quee_w_green">#1F5C45</color>
+    <color name="quee_w_on">#FFFFFF</color>
+    <string name="quee_w_scan">Skanna</string>
+    <string name="quee_w_todo">Att göra</string>
+    <string name="quee_w_scan_desc">Öppnar kameran i Quee</string>
+    <string name="quee_w_todo_desc">Att göra i Quee och knappen Skanna</string>
+</resources>

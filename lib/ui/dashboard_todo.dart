@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../app/home_widgets.dart';
 
 import '../app/app_controller.dart';
 import '../app/settings_keys.dart';
@@ -120,7 +124,92 @@ class _Item {
   final String title;
   final String sub;
   final VoidCallback onTap;
-  const _Item(this.rank, this.icon, this.tone, this.tint, this.title, this.sub, this.onTap);
+
+  /// Which line this is, for a tap on the home screen widget; [date] is added there.
+  final String key;
+  final String? date;
+  const _Item(this.rank, this.icon, this.tone, this.tint, this.title, this.sub, this.onTap, {required this.key, this.date});
+}
+
+/// What needs the owner now, most urgent first, and the settings not filled in.
+(List<_Item>, List<_Item>) _todoItems(BuildContext context, List<Invoice> unpaid, DashboardTodo todo, int incomplete, YearMonth ym) {
+  final today = DateTime.now();
+  void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  final late = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 1) < 0) i];
+  final soon = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 99) >= 0 && (daysUntil(i.dueDate) ?? 99) <= 3) i];
+  final items = <_Item>[
+    if (late.isNotEmpty)
+      _Item(0, AppIcons.warning, AppTheme.danger, AppTheme.dangerTint, '${late.length} ${late.length == 1 ? 'räkning har' : 'räkningar har'} förfallit',
+          'Tillsammans ${_kr(late.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage()), key: 'late'),
+    for (final a in todo.agi)
+      if (a.due.isBefore(DateTime(today.year, today.month, today.day)) || a.due.difference(today).inDays <= 7)
+        _Item(
+            a.due.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
+            AppIcons.people,
+            a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
+            a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
+            'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}',
+            'Senast ${SwedishDates.mediumDay(SwedishDates.iso(a.due))} · ${_kr(a.agi.toPay)}',
+            () => open(_agiLoader(a.month)), key: 'agi-${a.month.year}-${a.month.month}', date: SwedishDates.shortDay(SwedishDates.iso(a.due))),
+    for (final v in todo.vat)
+      if (SwedishDates.parseIso(v.dueDate!)!.difference(DateTime(today.year, today.month, today.day)).inDays <= 7)
+        _Item(
+            SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
+            AppIcons.cloudUpload,
+            SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
+            SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
+            v.label,
+            'Senast ${SwedishDates.mediumDay(v.dueDate!)} · ${_kr(v.amount.ore ~/ 100)}',
+            () => open(_MomsLoader(v)), key: 'vat-${v.tag}', date: SwedishDates.shortDay(v.dueDate!)),
+    if (soon.isNotEmpty)
+      _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
+          'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage()), key: 'soon'),
+    if (todo.missingZ.isNotEmpty)
+      _Item(
+          2,
+          AppIcons.scan,
+          AppTheme.warning,
+          AppTheme.warningTint,
+          '${todo.missingZ.length} ${todo.missingZ.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport',
+          todo.missingZ.length == 1 ? 'Skanna Z-rapporten för ${SwedishDates.shortDay(todo.missingZ.first)}' : 'Äldst: ${SwedishDates.shortDay(todo.missingZ.first)}',
+          // One day: straight to the Skanna page. Several: the Kontroll list, where each opens it.
+          todo.missingZ.length == 1
+              ? () => AppScope.read(context).tabRequests.value = 2
+              : () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p)))), key: 'missingz'),
+    if (todo.stockDue != null)
+      _Item(1, AppIcons.inbox, AppTheme.warning, AppTheme.warningTint, 'Räkna lagret',
+          'Sista dagen på året är ${SwedishDates.mediumDay(todo.stockDue!)}. Det styr årets resultat.', () => open(const BalancesPage()), key: 'stock'),
+    if (incomplete > 0)
+      _Item(2, AppIcons.edit, AppTheme.fix, AppTheme.fixTint, '$incomplete ${incomplete == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter', 'Tryck för att fylla i det som saknas',
+          () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title)), key: 'incomplete'),
+  ]..sort((a, b) => a.rank.compareTo(b.rank));
+
+  // The settings come after what is due, and are never pushed off the card by it.
+  final setup = [
+    for (final s in Setup.values)
+      if (todo.setup.contains(s))
+        _Item(3, AppIcons.settings, AppTheme.muted, AppTheme.hairline, s.title, s.sub, () => open(switch (s) {
+              Setup.company => const CompanyPage(),
+              Setup.categories => const CategoriesPage(),
+              Setup.accountant => const AccountingPage(),
+              Setup.balances => const BalancesPage(),
+            }), key: s.name),
+  ];
+  return (items, setup);
+}
+
+/// Opens the line [key] of "Att göra" (a tap on the widget). False when it is gone, e.g. paid.
+Future<bool> openTodo(BuildContext context, String key) async {
+  final c = AppScope.read(context);
+  final ym = YearMonth.now();
+  final unpaid = await c.repo.unpaidInvoices();
+  final todo = await DashboardTodo.load(c);
+  final month = await MonthData.load(c, ym);
+  if (!context.mounted) return false;
+  final (items, setup) = _todoItems(context, unpaid, todo, month.invoices.where((i) => i.isIncomplete).length, ym);
+  final item = [...items, ...setup].where((i) => i.key == key).firstOrNull;
+  item?.onTap();
+  return item != null;
 }
 
 /// "Att göra": what needs the owner now, most urgent first. A green line when nothing does.
@@ -134,68 +223,10 @@ class TodoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final today = DateTime.now();
-    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-    final late = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 1) < 0) i];
-    final soon = [for (final i in unpaid) if ((daysUntil(i.dueDate) ?? 99) >= 0 && (daysUntil(i.dueDate) ?? 99) <= 3) i];
-    final items = <_Item>[
-      if (late.isNotEmpty)
-        _Item(0, AppIcons.warning, AppTheme.danger, AppTheme.dangerTint, '${late.length} ${late.length == 1 ? 'räkning har' : 'räkningar har'} förfallit',
-            'Tillsammans ${_kr(late.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
-      for (final a in todo.agi)
-        if (a.due.isBefore(DateTime(today.year, today.month, today.day)) || a.due.difference(today).inDays <= 7)
-          _Item(
-              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
-              AppIcons.people,
-              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
-              a.due.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
-              'Arbetsgivardeklaration ${SwedishDates.months[a.month.month - 1]}',
-              'Senast ${SwedishDates.mediumDay(SwedishDates.iso(a.due))} · ${_kr(a.agi.toPay)}',
-              () => open(_agiLoader(a.month))),
-      for (final v in todo.vat)
-        if (SwedishDates.parseIso(v.dueDate!)!.difference(DateTime(today.year, today.month, today.day)).inDays <= 7)
-          _Item(
-              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? 0 : 1,
-              AppIcons.cloudUpload,
-              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.danger : AppTheme.warning,
-              SwedishDates.parseIso(v.dueDate!)!.isBefore(DateTime(today.year, today.month, today.day)) ? AppTheme.dangerTint : AppTheme.warningTint,
-              v.label,
-              'Senast ${SwedishDates.mediumDay(v.dueDate!)} · ${_kr(v.amount.ore ~/ 100)}',
-              () => open(_MomsLoader(v))),
-      if (soon.isNotEmpty)
-        _Item(1, AppIcons.schedule, AppTheme.warning, AppTheme.warningTint, '${soon.length} ${soon.length == 1 ? 'räkning förfaller' : 'räkningar förfaller'} inom 3 dagar',
-            'Tillsammans ${_kr(soon.fold(0, (s, i) => s + i.total.ore ~/ 100))}', () => open(const UnpaidPage())),
-      if (todo.missingZ.isNotEmpty)
-        _Item(
-            2,
-            AppIcons.scan,
-            AppTheme.warning,
-            AppTheme.warningTint,
-            '${todo.missingZ.length} ${todo.missingZ.length == 1 ? 'dag saknar' : 'dagar saknar'} Z-rapport',
-            todo.missingZ.length == 1 ? 'Skanna Z-rapporten för ${SwedishDates.shortDay(todo.missingZ.first)}' : 'Äldst: ${SwedishDates.shortDay(todo.missingZ.first)}',
-            // One day: straight to the Skanna page. Several: the Kontroll list, where each opens it.
-            todo.missingZ.length == 1
-                ? () => AppScope.read(context).tabRequests.value = 2
-                : () => open(_PeriodLoader(month: DateTime(today.year, today.month, 1), builder: (p, _) => Scaffold(appBar: AppBar(title: const Text('Kontroll')), body: ControlTab(period: p))))),
-      if (todo.stockDue != null)
-        _Item(1, AppIcons.inbox, AppTheme.warning, AppTheme.warningTint, 'Räkna lagret',
-            'Sista dagen på året är ${SwedishDates.mediumDay(todo.stockDue!)}. Det styr årets resultat.', () => open(const BalancesPage())),
-      if (incomplete > 0)
-        _Item(2, AppIcons.edit, AppTheme.fix, AppTheme.fixTint, '$incomplete ${incomplete == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter', 'Tryck för att fylla i det som saknas',
-            () => open(IncompletePage(from: ym.firstDay, to: ym.lastDay, period: ym.title))),
-    ]..sort((a, b) => a.rank.compareTo(b.rank));
-
-    // The settings come after what is due, and are never pushed off the card by it.
-    final setup = [
-      for (final s in Setup.values)
-        if (todo.setup.contains(s))
-          _Item(3, AppIcons.settings, AppTheme.muted, AppTheme.hairline, s.title, s.sub, () => open(switch (s) {
-                Setup.company => const CompanyPage(),
-                Setup.categories => const CategoriesPage(),
-                Setup.accountant => const AccountingPage(),
-                Setup.balances => const BalancesPage(),
-              })),
-    ];
+    final (items, setup) = _todoItems(context, unpaid, todo, incomplete, ym);
+    unawaited(pushTodoWidget([
+      for (final i in [...items, ...setup]) (key: i.key, text: i.date == null ? i.title : '${i.title}, ${i.date}'),
+    ]));
     // Nothing to do: the card is not shown, like the bills pill.
     if (items.isEmpty && setup.isEmpty) return const SizedBox.shrink();
     return Card(

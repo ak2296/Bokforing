@@ -47,15 +47,6 @@ Future<BankCheckResult> checkBankRows(Repository repo, List<BankRow> rows) async
     for (var n = 0; n < rows.length; n++)
       if (matched.explained.any((e) => identical(e.$1, rows[n]))) n,
   };
-  await saveBankMatch(
-    repo,
-    z: {
-      for (final l in lines)
-        for (final d in l.days)
-          if (l.matched || approved.days.contains(d)) d: true else if (!l.pending) d: false,
-    },
-    invoices: {for (final i in paidByBank) i.id!: found.contains(i.id) || approved.invoices.contains(i.id)},
-  );
   // Svenska Spel settles a few days after Skapad; only those due inside the file are checked.
   final games = [
     for (final o in await repo.onlineSalesBetween(SwedishDates.iso(first.subtract(const Duration(days: 14))), SwedishDates.iso(last)))
@@ -81,6 +72,21 @@ Future<BankCheckResult> checkBankRows(Repository repo, List<BankRow> rows) async
             BankMatcher.settlementFound(rows, g) ? '' : BankCheckNotes.game(g, rows)),
     ],
   );
+  if (result.nothingFound) return result;
+  // Another file never takes back what an earlier one already found.
+  final old = await loadBankMatch(repo);
+  await saveBankMatch(
+    repo,
+    z: {
+      for (final l in lines)
+        for (final d in l.days)
+          if (l.matched || approved.days.contains(d)) d: true else if (!l.pending && old.z[d] != true) d: false,
+    },
+    invoices: {
+      for (final i in paidByBank)
+        if (found.contains(i.id) || approved.invoices.contains(i.id)) i.id!: true else if (old.invoices[i.id] != true) i.id!: false,
+    },
+  );
   await saveBankCheck(repo, result);
   return result;
 }
@@ -94,7 +100,9 @@ class BankMatchPage extends StatefulWidget {
   /// Which part is shown first: false: card takings against deposits, true: invoices and
   /// receipts paid from the bank or by card against payments.
   final bool invoices;
-  const BankMatchPage({super.key, required this.invoices});
+  /// A bank file shared to or opened with Quee: read at once, then its copy is deleted.
+  final String? sharedPath;
+  const BankMatchPage({super.key, required this.invoices, this.sharedPath});
 
   @override
   State<BankMatchPage> createState() => _BankMatchPageState();
@@ -119,6 +127,8 @@ class _BankMatchPageState extends State<BankMatchPage> {
           _ok = v[1] as BankApprovals;
           _busy = false;
         });
+        final shared = widget.sharedPath;
+        if (shared != null) _read(shared);
       }
     });
   }
@@ -126,10 +136,13 @@ class _BankMatchPageState extends State<BankMatchPage> {
   bool _loaded = false;
 
   Future<void> _pick() async {
-    final c = AppScope.read(context);
     final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt', 'xml']);
     final path = picked.firstOrNull?.path;
-    if (path == null || !mounted) return;
+    if (path != null && mounted) await _read(path);
+  }
+
+  Future<void> _read(String path) async {
+    final c = AppScope.read(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -138,13 +151,23 @@ class _BankMatchPageState extends State<BankMatchPage> {
       final rows = BankStatement.parse(await File(path).readAsBytes()).rows;
       final res = await checkBankRows(c.repo, rows);
       if (!mounted) return;
-      setState(() => _res = res);
+      setState(() {
+        _res = res;
+        if (res.nothingFound) {
+          _error = 'Inget i filen stämmer med dina Z-rapporter eller utgifter. Kontrollera att det är företagets konto och rätt period. Resultatet sparas inte.';
+        }
+      });
       c.dataChanged();
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       if (mounted) setState(() => _error = 'Filen kunde inte läsas: $e');
     } finally {
+      // The bank file is not kept: remove the copy Android made for the app.
+      if (path == widget.sharedPath && path.contains('/cache/')) {
+        final copy = File(path);
+        if (copy.existsSync()) copy.deleteSync();
+      }
       if (mounted) setState(() => _busy = false);
     }
   }
