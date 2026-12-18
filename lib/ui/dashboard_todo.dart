@@ -225,7 +225,7 @@ class TodoCard extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final (items, setup) = _todoItems(context, unpaid, todo, incomplete, ym);
     unawaited(pushTodoWidget([
-      for (final i in [...items, ...setup]) (key: i.key, text: i.date == null ? i.title : '${i.title}, ${i.date}'),
+      for (final i in [...items, ...setup]) (key: i.key, text: i.title, date: i.date),
     ]));
     // Nothing to do: the card is not shown, like the bills pill.
     if (items.isEmpty && setup.isEmpty) return const SizedBox.shrink();

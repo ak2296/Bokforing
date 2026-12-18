@@ -1,9 +1,15 @@
 <resources>
-    <color name="quee_w_card">#FFFFFF</color>
-    <color name="quee_w_ink">#17231D</color>
-    <color name="quee_w_muted">#6B7770</color>
-    <color name="quee_w_line">#E4EAE6</color>
-    <color name="quee_w_green">#1F5C45</color>
+    <color name="quee_w_card">#F7FCF7</color>
+    <color name="quee_w_stroke">#D0E1D4</color>
+    <color name="quee_w_ink">#153323</color>
+    <color name="quee_w_muted">#496957</color>
+    <color name="quee_w_row">#EAF3EC</color>
+    <color name="quee_w_dot">#3C8057</color>
+    <color name="quee_w_pill">#D7EDDD</color>
+    <color name="quee_w_pill_ink">#225A3B</color>
+    <color name="quee_w_green">#276649</color>
+    <color name="quee_w_tile_from">#276649</color>
+    <color name="quee_w_tile_to">#164432</color>
     <color name="quee_w_on">#FFFFFF</color>
     <string name="quee_w_scan">Skanna</string>
     <string name="quee_w_todo">Att göra</string>

@@ -1,8 +1,14 @@
 <resources>
-    <color name="quee_w_card">#1E2A24</color>
-    <color name="quee_w_ink">#EAF1ED</color>
-    <color name="quee_w_muted">#9DB0A6</color>
-    <color name="quee_w_line">#34443B</color>
-    <color name="quee_w_green">#8FD3B0</color>
-    <color name="quee_w_on">#10261C</color>
+    <color name="quee_w_card">#1D2C24</color>
+    <color name="quee_w_stroke">#344B3E</color>
+    <color name="quee_w_ink">#EFF8F1</color>
+    <color name="quee_w_muted">#A2B7A9</color>
+    <color name="quee_w_row">#27392E</color>
+    <color name="quee_w_dot">#91D4AC</color>
+    <color name="quee_w_pill">#354D3D</color>
+    <color name="quee_w_pill_ink">#C1F0D0</color>
+    <color name="quee_w_green">#A9E6BD</color>
+    <color name="quee_w_tile_from">#A9E6BD</color>
+    <color name="quee_w_tile_to">#87CBA5</color>
+    <color name="quee_w_on">#112E21</color>
 </resources>

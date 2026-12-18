@@ -15,6 +15,9 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(61, '18 december 2026', 'Widgetarna har fått ny design', [
+    ('Att göra:', 'knappen Skanna ligger överst, och varje rad visar sitt datum.'),
+  ]),
   ReleaseNote(60, '18 december 2026', 'Widgetar och Öppna med Quee', [
     ('Widgetar:', 'lägg Skanna eller Att göra på hemskärmen. Varje rad öppnar rätt sida.'),
     ('Skicka felsökningsfil:', 'ett tryck öppnar ett mejl till oss med filen bifogad.'),
@@ -34,10 +37,6 @@ const releaseNotes = <ReleaseNote>[
     ('Rätt resultat:', 'ändringen av lagret sänker eller höjer årets varukostnad i resultatrapporten, i SIE-filen och i balansräkningen.'),
     ('Påminnelse:', 'sista veckan på året visas "Räkna lagret" under Att göra, om du har lager.'),
     ('Valfritt:', 'värdera till 97 % av inköpspriset, eller lämna ett litet lager utanför böckerna (enskild firma).'),
-  ]),
-  ReleaseNote(57, '16 december 2026', 'Lön kan betalas kontant', [
-    ('Lönebesked:', 'välj hur lönen betalades: bank, kontant eller privat, eller dela upp den på två sätt.'),
-    ('Kontant i hela kronor:', 'det som betalas kontant visas och räknas alltid i hela kronor, även när Avrunda utgifter är av.'),
   ]),
 ];
 
