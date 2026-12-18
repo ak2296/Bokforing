@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/ledger_parts.dart';
 
 import '../app_icons.dart';
 
@@ -44,10 +47,7 @@ class CategoryListEditor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (drafts.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Inga kategorier ännu. Tryck på "Lägg till kategori".'),
-          ),
+          const EmptyState(icon: AppIcons.category, text: 'Inga kategorier ännu. Tryck på "Lägg till kategori".'),
         ReorderableListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -250,7 +250,20 @@ class VatGuidanceCard extends StatelessWidget {
           children: [
             Text('Vägledning om momssatser', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 6),
-            for (final h in hints) Text('• ${h.text}'),
+            for (final h in hints)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                    width: 52,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatusChip('${h.rate.basisPoints ~/ 100} %', color: AppTheme.seed, background: AppTheme.tint),
+                    ),
+                  ),
+                  Expanded(child: Text(h.text.replaceFirst(RegExp(r': \d+ %'), ''))),
+                ]),
+              ),
             const SizedBox(height: 6),
             Text(
               'Appen väljer aldrig momssats åt dig. Kontrollera på skatteverket.se om du är osäker. '

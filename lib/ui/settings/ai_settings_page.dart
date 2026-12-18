@@ -4,6 +4,7 @@ import '../app_icons.dart';
 
 import '../../ai/gemini_client.dart';
 import '../../app/app_controller.dart';
+import '../widgets/fields.dart';
 
 /// Optional online analysis with the owner's own Gemini API key.
 class AiSettingsPage extends StatefulWidget {
@@ -85,6 +86,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
             ),
           ),
           const SizedBox(height: 12),
+          FormCard('Din API-nyckel', [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Aktivera förbättrad analys'),
@@ -101,6 +103,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
             decoration: InputDecoration(
               labelText: _hasKey ? 'Ny API-nyckel (lämna tomt för att behålla)' : 'API-nyckel från Google AI Studio',
               helperText: 'Skapa en nyckel på aistudio.google.com under "Get API key".',
+              helperMaxLines: 3,
               suffixIcon: IconButton(
                 tooltip: _showKey ? 'Dölj' : 'Visa',
                 icon: Icon(_showKey ? AppIcons.visibilityOff : AppIcons.visibility),
@@ -116,9 +119,11 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
             decoration: const InputDecoration(
               labelText: 'Modell',
               helperText: 'Standard: ${AiSettings.defaultModel}. Ändra bara om Google byter namn på modellen.',
+              helperMaxLines: 3,
             ),
           ),
-          const SizedBox(height: 20),
+          ]),
+          const SizedBox(height: 8),
           FilledButton(
             onPressed: (_enabled && !_hasKey && _key.text.trim().isEmpty) ? null : _save,
             child: const Text('Spara'),

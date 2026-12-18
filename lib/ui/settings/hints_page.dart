@@ -25,11 +25,15 @@ class HintsPage extends StatelessWidget {
             final (hints, rows, cats) = data;
             final t = Theme.of(context).textTheme;
             if (hints.isEmpty && rows.isEmpty) {
-              return const EmptyState(
-                icon: AppIcons.rules,
-                text: 'Inget inlärt ännu. När du rättar ett fält efter en skanning, och rätt värde står på pappret, '
-                    'lär sig appen var just den leverantören skriver det.',
-              );
+              return ListView(padding: const EdgeInsets.all(16), children: const [
+                Card(
+                  child: EmptyState(
+                    icon: AppIcons.rules,
+                    text: 'Inget inlärt ännu. När du rättar ett fält efter en skanning, och rätt värde står på pappret, '
+                        'lär sig appen var just den leverantören skriver det.',
+                  ),
+                ),
+              ]);
             }
             String? last;
             String? name(int? id) => id == null ? null : cats.where((c) => c.id == id).firstOrNull?.name;

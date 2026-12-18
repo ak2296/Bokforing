@@ -248,6 +248,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
             const DocTypeHeader(label: 'Lönebesked'),
             if (d != null)
               for (final n in d.notes) NoteCard(n),
+            FormCard('Anställd och löneperiod', [
             PlainField(
                 controller: _name,
                 label: 'Anställd',
@@ -294,7 +295,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                   }),
                 ),
               ),
-            const SizedBox(height: 12),
+            ]),
+            FormCard('Lönebelopp', [
             KeyedSubtree(
               key: _grossKey,
               child: MoneyField(
@@ -323,9 +325,10 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                   confidence: conf(d?.tax),
                   onChanged: _changed),
             ),
-            const SizedBox(height: 16),
+            ]),
             _summary(context),
             const SizedBox(height: 12),
+            FormCard('Betalning', [
             PayMethodChoice(
               value: _payMethod,
               total: _net,
@@ -344,6 +347,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
             Text('Ett lönebesked har ingen moms.', style: Theme.of(context).textTheme.bodySmall),
+            ]),
             if (widget.existing != null) ...[
               const SizedBox(height: 16),
               OutlinedButton(onPressed: _delete, child: const Text('Ta bort lönebeskedet')),

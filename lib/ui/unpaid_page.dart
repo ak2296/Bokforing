@@ -11,6 +11,7 @@ import 'harvest.dart'; // HARVEST
 import 'record_details.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/ledger_parts.dart';
 import 'widgets/pay_method_choice.dart';
 import 'widgets/blur_overlay.dart';
 
@@ -39,8 +40,12 @@ class UnpaidPage extends StatelessWidget {
                     trailing: Text(total.format(), style: moneyStyle.copyWith(fontWeight: FontWeight.bold)),
                   ),
                 ),
-                const SizedBox(height: 8),
-                for (final inv in list) UnpaidTile(invoice: inv),
+                for (final (title, late) in [('Förfallen', true), ('Kommande', false)])
+                  if (list.any((i) => ((daysUntil(i.dueDate) ?? 0) < 0) == late)) ...[
+                    SectionTitle(title, trailing: '${list.where((i) => ((daysUntil(i.dueDate) ?? 0) < 0) == late).length} st'),
+                    for (final inv in list)
+                      if (((daysUntil(inv.dueDate) ?? 0) < 0) == late) UnpaidTile(invoice: inv),
+                  ],
               ],
             );
           },
@@ -83,7 +88,11 @@ class UnpaidTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
-        leading: Icon(days != null && days < 0 ? AppIcons.error : AppIcons.schedule, color: color),
+        leading: days == null
+            ? const Icon(AppIcons.schedule)
+            : DateBadge(inv.dueDate!,
+                color: days < 0 ? AppTheme.danger : (days <= 3 ? AppTheme.warning : null),
+                background: days < 0 ? AppTheme.dangerTint : (days <= 3 ? AppTheme.warningTint : null)),
         title: Text(inv.supplier.isEmpty ? 'Faktura' : inv.supplier),
         subtitle: Text(dueText(inv.dueDate), style: TextStyle(color: color)),
         trailing: Text(inv.total.format(compact: true), style: moneyStyle),

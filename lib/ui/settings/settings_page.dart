@@ -21,6 +21,7 @@ import '../../notify/reminders.dart';
 import '../history_page.dart';
 import '../lock/pin_screens.dart';
 import '../theme.dart';
+import '../widgets/ledger_parts.dart';
 import 'accounting_page.dart';
 import 'activation_page.dart';
 import 'ai_settings_page.dart';
@@ -36,6 +37,7 @@ import 'guide_reader.dart';
 import 'whats_new_page.dart';
 import 'z_fields_page.dart';
 import '../widgets/blur_overlay.dart';
+import '../widgets/fields.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -165,7 +167,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ]),
-      _Group(AppIcons.store, 'Företag', 'Företagsuppgifter, redovisning, ingående balanser', [
+      _Group(AppIcons.store, 'Företag', 'Företagsuppgifter', [
         _Entry(
           'företagsnamn, organisationsnummer, adress, bolagsform, enskild firma, aktiebolag, uppskattad skatt, skattesats i procent, preliminärskatt, F-skatt, räkenskapsår, andra företagsnamn',
           ListTile(
@@ -179,6 +181,8 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
         ),
+      ]),
+      _Group(AppIcons.report, 'Redovisning', 'Redovisare och ingående balanser', [
         _Entry(
           'redovisare, revisor, redovisningsperiod, månad kvartal halvår år, e-post och sms till redovisaren',
           ListTile(
@@ -500,14 +504,15 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                child: Text(title.toUpperCase(),
-                    style: t.labelSmall?.copyWith(color: AppTheme.muted, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
+                child: Text(title, style: t.titleMedium),
               ),
-              for (final (i, g) in gs.indexed)
-                Card(
-                  margin: EdgeInsets.only(top: i == 0 ? 0 : 8),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(children: [
+              // One card per section, its groups split by hairlines.
+              Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  for (final (i, g) in gs.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: AppTheme.hairline),
                     _HomeRow(g,
                         open: g.title == _openGroup,
                         onTap: () => setState(() => _openGroup = g.title == _openGroup ? null : g.title)),
@@ -515,8 +520,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       Divider(height: 1, color: AppTheme.hairline),
                       for (final e in g.entries) e.child,
                     ],
-                  ]),
-                ),
+                  ],
+                ]),
+              ),
             ]),
           );
 
@@ -582,6 +588,13 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(children: [for (final g in pick(['Företag'])) for (final e in g.entries) e.child]),
         ),
       section('Verksamheten', pick(verksamheten)),
+      // Its rows are shown at once: they were hidden inside the company card.
+      SectionTitle('Redovisning'),
+      Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [for (final g in pick(['Redovisning'])) for (final e in g.entries) e.child]),
+      ),
       section('Trygghet', pick(trygghet)),
       section('Övrigt', pick(ovrigt)),
     ];
@@ -866,6 +879,7 @@ class _CompanyPageState extends State<CompanyPage> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            _formCard(context, 'Företag och adress', [
             TextField(controller: _name, enabled: !_locked, decoration: const InputDecoration(labelText: 'Företagsnamn')),
             const SizedBox(height: 12),
             TextField(
@@ -890,7 +904,9 @@ class _CompanyPageState extends State<CompanyPage> {
               const SizedBox(width: 12),
               Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
             ]),
-            const SizedBox(height: 8),
+            ]),
+            const SizedBox(height: 10),
+            _formCard(context, 'Verksamhet', [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Jag har kassaregister'),
@@ -958,9 +974,9 @@ class _CompanyPageState extends State<CompanyPage> {
                 child: Text('Årsrapporter kommer att grupperas annorlunda. Sparade dokument ändras inte.',
                     style: TextStyle(color: AppTheme.warning)),
               ),
-            const SizedBox(height: 24),
-            Text('Mina företagsnamn', style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
+            ]),
+            const SizedBox(height: 10),
+            _formCard(context, 'Mina företagsnamn', [
             Text('Andra namn som ditt företag har på dokumenten. De blir aldrig leverantör.',
                 style: Theme.of(context).textTheme.bodySmall),
             if (_ownNames.isNotEmpty) const SizedBox(height: 12),
@@ -982,6 +998,7 @@ class _CompanyPageState extends State<CompanyPage> {
                 IconButton(tooltip: 'Lägg till namn', icon: const Icon(AppIcons.add), onPressed: _addName),
               ],
             ),
+            ]),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () async {
@@ -1006,6 +1023,18 @@ class _CompanyPageState extends State<CompanyPage> {
         ),
       );
 }
+
+Widget _formCard(BuildContext context, String title, List<Widget> children) => Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          ...children,
+        ]),
+      ),
+    );
 
 class CategoriesPage extends StatefulWidget {
   const CategoriesPage({super.key});
@@ -1109,17 +1138,19 @@ class PrivacyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Integritet')),
-        body: const SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'Dina uppgifter stannar i telefonen.\n\n'
-            '• Fakturor, försäljning och bokföringsuppgifter sparas bara i appens lokala databas.\n'
-            '• Texten i dokumenten läses av direkt i telefonen. Inga bilder eller uppgifter skickas till någon server.\n'
-            '• Appen innehåller ingen reklam, ingen statistikinsamling och inga spårningsverktyg.\n'
-            '• Säkerhetskopior skapas bara när du själv väljer det, och du väljer var filen sparas.\n\n'
-            'Undantag som du själv väljer: "Förbättrad analys online" är avstängd tills du aktiverar den och klistrar in en egen API-nyckel. '
-            'Även då frågar appen varje gång innan en bild skickas till Google, och bara den bilden skickas.',
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          FormCard('Dina uppgifter stannar i telefonen.', const [
+            Text('• Fakturor, försäljning och bokföringsuppgifter sparas bara i appens lokala databas.\n'
+                '• Texten i dokumenten läses av direkt i telefonen. Inga bilder eller uppgifter skickas till någon server.\n'
+                '• Appen innehåller ingen reklam, ingen statistikinsamling och inga spårningsverktyg.\n'
+                '• Säkerhetskopior skapas bara när du själv väljer det, och du väljer var filen sparas.'),
+          ]),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(14)),
+            child: const Text('Undantag som du själv väljer: "Förbättrad analys online" är avstängd tills du aktiverar den och klistrar in en egen API-nyckel. '
+                'Även då frågar appen varje gång innan en bild skickas till Google, och bara den bilden skickas.'),
           ),
-        ),
+        ]),
       );
 }

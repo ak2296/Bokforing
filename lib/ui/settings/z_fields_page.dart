@@ -5,6 +5,8 @@ import '../app_icons.dart';
 import '../../app/app_controller.dart';
 import '../../domain/models.dart';
 import '../widgets/blur_overlay.dart';
+import '../widgets/common.dart';
+import '../theme.dart';
 
 /// "Fält på Z-rapport": what each printed line on the Z-report is recorded
 /// as. Different cash registers and shops print different lines, so the
@@ -122,15 +124,21 @@ class _ZFieldsPageState extends State<ZFieldsPage> {
                   'kategori, t.ex. "Mat avhämtning" och "Drycka avhämtning" till "Avhämtning". De läggs då ihop till '
                   'ett belopp i månads- och årsrapporten.',
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Rader med exakt samma namn som en kategori kopplas automatiskt. Kategorier och momssatser ändrar du '
-                  'under Försäljningskategorier.',
-                  style: t.bodySmall,
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(14)),
+                  child: Text(
+                    'Rader med exakt samma namn som en kategori kopplas automatiskt. Kategorier och momssatser ändrar du '
+                    'under Försäljningskategorier.',
+                    style: t.bodySmall,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (cats.isEmpty)
-                  const Text('Lägg först till försäljningskategorier under Inställningar → Försäljningskategorier.')
+                  const Card(
+                    child: EmptyState(icon: AppIcons.info, text: 'Lägg först till försäljningskategorier under Inställningar → Försäljningskategorier.'),
+                  )
                 else if (_rules.isEmpty)
                   const Card(
                     child: ListTile(

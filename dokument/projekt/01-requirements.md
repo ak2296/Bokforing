@@ -269,6 +269,8 @@ Acceptance: CSV and XML files offer Quee in Open with and Share and open the ban
 **US-13 – Reach the daily actions from the home screen.** *As an owner, I want to scan and see what to do without opening the app first.*
 Acceptance: a Skanna widget opens the camera; an Att göra widget lists what is due, without amounts or supplier names, each line opening its page; the debug file of a scan opens an e-mail to Quee.apps@gmail.com with the file attached, sent only by the owner.
 
+**US-14 – Find what matters on each page.** *As an owner, I want urgent tasks apart from setup tasks, and long forms split into titled groups, so I see what to do first.* On the review forms, each field's name stands above its box and a screen reader reads it on the box.
+
 ## 7. Traceability summary
 
 All "Must" requirements have either an automated test or a manual checklist item in the test plan (03). Requirements with only manual verification: FR-01, FR-02, FR-03, FR-09, FR-11, FR-17, FR-19, FR-24, FR-35, FR-44, FR-45, FR-46. NFR-07 is not measured. See 04 for the gaps this implies.

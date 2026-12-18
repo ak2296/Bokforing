@@ -450,6 +450,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
             if (widget.scan != null && !widget.fromAi) AiOfferCard(scan: widget.scan!, reasons: _aiReasons),
             if (d != null)
               for (final n in d.notes) NoteCard(n),
+            FormCard('Fakturauppgifter', [
             KeyedSubtree(
               key: _dateKey,
               child: DateField(controller: _date, label: 'Datum', confidence: conf(d?.date), enabled: _editing, onChanged: _changed),
@@ -482,12 +483,11 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
             PlainField(controller: _supplier, label: 'Leverantör', confidence: conf(d?.supplier), enabled: _editing, onChanged: _changed),
             if (d?.ownNameQuestion != null) _ownNameCard(d!.ownNameQuestion!),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LabeledField('Kostnadstyp', DropdownButtonFormField<String>(
               key: ValueKey('kostnadstyp-$_costSuggested-$_costType'),
               initialValue: _costType,
               isExpanded: true,
               decoration: InputDecoration(
-                labelText: 'Kostnadstyp',
                 // Yellow (Kontrollera) until the owner has chosen: empty, or only
                 // suggested from the supplier's last invoice.
                 filled: true,
@@ -525,32 +525,19 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                         _edited = true;
                       });
                     },
-            ),
+            )),
             const SizedBox(height: 12),
-            KeyedSubtree(
-              key: _totalKey,
-              child: MoneyField(controller: _total, label: 'Summa (att betala)', confidence: conf(d?.total), enabled: _editing, onChanged: _changed),
-            ),
-            if (d != null && d.totalCandidates.any((c) => c.value != d.total.value?.abs())) _alternatives(d),
-            const SizedBox(height: 12),
-            if (_noVat)
-              const TextField(
-                enabled: false,
-                textAlign: TextAlign.right,
-                decoration: InputDecoration(labelText: 'Moms', hintText: 'Ingen moms', suffixText: 'kr'),
-              )
-            else
-              MoneyField(
-                controller: _vat,
-                label: _vatCalculated ? 'Moms (beräknad)' : 'Moms',
-                confidence: conf(d?.vatTotal),
-                enabled: _editing,
-                required: false,
-                onChanged: (v) {
-                  _vatCalculated = false;
-                  _changed();
-                },
-              ),
+            ]),
+            FormCard('Belopp och moms', [
+            // Typed in by hand: nothing sits between the two, so they share a line.
+            if (d == null)
+              fieldPair(context, _totalField(d, conf, hint: '1250,50'), _vatField(d, conf, hint: '1250,50'), side: widget.scan == null)
+            else ...[
+              _totalField(d, conf),
+              if (d.totalCandidates.any((c) => c.value != d.total.value?.abs())) _alternatives(d),
+              const SizedBox(height: 12),
+              _vatField(d, conf),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Ingen moms'),
@@ -559,7 +546,8 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
               onChanged: !_editing ? null : _setNoVat,
             ),
             _vatSection(linesSum, vatValue),
-            const SizedBox(height: 12),
+            ]),
+            FormCard('Betalningsuppgifter', [
             PlainField(controller: _number, label: 'Fakturanummer', confidence: optional(d?.invoiceNumber), enabled: _editing, onChanged: _changed),
             const SizedBox(height: 12),
             DateField(controller: _due, label: 'Förfallodatum (utgiftens datum)', confidence: optional(d?.dueDate), enabled: _editing, required: false, onChanged: _changed),
@@ -573,17 +561,42 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                 onChanged: _changed),
             const SizedBox(height: 16),
             _paymentSection(),
-            const SizedBox(height: 16),
-            Text('Kontroll', style: Theme.of(context).textTheme.titleSmall),
-            if (inv == null)
-              const Text('Fyll i datum och summa för att kontrollera beloppen.')
-            else
-              ValidationList(checks),
+            ]),
+            FormCard('Kontroll', [
+              if (inv == null)
+                const Text('Fyll i datum och summa för att kontrollera beloppen.')
+              else
+                ValidationList(checks),
+            ]),
           ],
         ),
       ),
     );
   }
+
+  Widget _totalField(InvoiceDraft? d, Confidence? Function(Extracted<Object?>?) conf, {String hint = 't.ex. 1250,50'}) => KeyedSubtree(
+        key: _totalKey,
+        child: MoneyField(controller: _total, label: 'Summa (att betala)', hint: hint, confidence: conf(d?.total), enabled: _editing, onChanged: _changed),
+      );
+
+  Widget _vatField(InvoiceDraft? d, Confidence? Function(Extracted<Object?>?) conf, {String hint = 't.ex. 1250,50'}) => _noVat
+      ? const LabeledField('Moms', TextField(
+          enabled: false,
+          textAlign: TextAlign.right,
+          decoration: InputDecoration(hintText: 'Ingen moms', suffixText: 'kr'),
+        ))
+      : MoneyField(
+          controller: _vat,
+          label: _vatCalculated ? 'Moms (beräknad)' : 'Moms',
+          hint: hint,
+          confidence: conf(d?.vatTotal),
+          enabled: _editing,
+          required: false,
+          onChanged: (v) {
+            _vatCalculated = false;
+            _changed();
+          },
+        );
 
   /// Asks whether a name on the paper is the owner's own company. The answer
   /// is remembered only when the paper is saved.
@@ -619,9 +632,10 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
   Widget _paymentSection() {
     final t = Theme.of(context).textTheme;
     final paid = _paid;
-    return Card(
+    return Padding(
+      padding: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -747,9 +761,10 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
 
   Widget _vatSection(Money linesSum, Money? vatValue) {
     if (_noVat) {
-      return Card(
+      return Padding(
+        padding: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.zero,
           child: Opacity(
             opacity: 0.5,
             child: Column(
@@ -763,9 +778,10 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
         ),
       );
     }
-    return Card(
+    return Padding(
+      padding: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -805,6 +821,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                 )
               else
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   DropdownButton<int>(
                     value: r.rate.basisPoints,
@@ -821,14 +838,13 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: TextFormField(
+                    child: LabeledField(r.calculated ? 'Moms (beräknad)' : 'Moms', TextFormField(
                       controller: r.amount,
                       enabled: _editing,
                       textAlign: TextAlign.right,
                       style: moneyStyle,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: r.calculated ? 'Moms (beräknad)' : 'Moms',
                         suffixText: 'kr',
                         isDense: true,
                       ),
@@ -837,7 +853,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                         r.calculated = false;
                         _changed();
                       },
-                    ),
+                    )),
                   ),
                   IconButton(
                     tooltip: 'Ta bort raden',

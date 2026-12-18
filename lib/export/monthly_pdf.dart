@@ -57,24 +57,15 @@ Future<Uint8List> buildMonthlyPdf(MonthlyReport r, BusinessProfile profile, {Dat
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
       margin: const pw.EdgeInsets.all(28),
-      header: (context) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(profile.name.toUpperCase(), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
-          if (profile.orgNumber.isNotEmpty) pw.Text('Org.nr ${profile.orgNumber}', style: const pw.TextStyle(fontSize: 9)),
-          pw.SizedBox(height: 2),
-          pw.Text(r.title.toUpperCase(), style: const pw.TextStyle(fontSize: 12)),
-          pw.SizedBox(height: 10),
-        ],
-      ),
+      header: (context) => reportHeader(profile, 'Månadsrapport ${r.title}'),
       footer: (context) => reportFooter(context, created, marked: true, logo: logo),
       build: (context) => [
         pw.TableHelper.fromTextArray(
             headers: headers,
             data: [...rows, totals],
-            headerStyle: boldStyle,
+            headerStyle: boldStyle.copyWith(color: reportAccent('Månadsrapport')),
             cellStyle: cellStyle,
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F3F2)),
             cellAlignment: pw.Alignment.centerRight,
             cellAlignments: {0: pw.Alignment.centerLeft},
             border: const pw.TableBorder(

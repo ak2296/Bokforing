@@ -15,6 +15,14 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(62, '18 december 2026', 'Tydligare sidor', [
+    ('Översikt:', 'Att göra visar bara det som brådskar. Inställningar som saknas ligger under Kom igång längst ner.'),
+    ('Att betala:', 'summan ligger nu i Kommande betalningar. Tryck på den för att se fakturorna.'),
+    ('Inställningar:', 'Redovisning och Ingående balanser har en egen rubrik.'),
+    ('Formulär:', 'fälten ligger i grupper med rubrik, och namnet står ovanför varje fält.'),
+    ('Utskrifter:', 'tydligare rubrik med period, och text står till vänster.'),
+    ('Rapporter:', 'siffrorna överst står direkt på färgen, utan rutor.'),
+  ]),
   ReleaseNote(61, '18 december 2026', 'Widgetarna har fått ny design', [
     ('Att göra:', 'knappen Skanna ligger överst, och varje rad visar sitt datum.'),
   ]),
@@ -31,12 +39,6 @@ const releaseNotes = <ReleaseNote>[
     ('Kontroll:', 'fliken visar nu bara det som hör till vald månad eller period. Tryck på bankraden för att se detaljerna.'),
     ('Bifoga bankfilen:', 'i Redovisarpaketet kan du bifoga månadens bankfil och andra filer. De följer med i mappen och mejlet men sparas inte i appen.'),
     ('Avrundning:', 'moms, skatt och arbetsgivaravgift avrundas aldrig, inte ens när Avrunda utgifter är på.'),
-  ]),
-  ReleaseNote(58, '17 december 2026', 'Lager vid årets slut', [
-    ('Räkna lagret:', 'under Inställningar → Ingående balanser räknar du lagret sista dagen på året. Det blir nästa års ingående lager.'),
-    ('Rätt resultat:', 'ändringen av lagret sänker eller höjer årets varukostnad i resultatrapporten, i SIE-filen och i balansräkningen.'),
-    ('Påminnelse:', 'sista veckan på året visas "Räkna lagret" under Att göra, om du har lager.'),
-    ('Valfritt:', 'värdera till 97 % av inköpspriset, eller lämna ett litet lager utanför böckerna (enskild firma).'),
   ]),
 ];
 

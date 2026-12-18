@@ -266,11 +266,23 @@ class _BackupPageState extends State<BackupPage> {
             onPressed: _busy ? null : _import,
           ),
           const SizedBox(height: 12),
-          Text(
-            'Kopiorna är krypterade med ditt lösenord och packade, så de tar lite plats. Bilder och API-nyckel följer '
-            'inte med. Vid import går det bra med både .bkp-filen och en ZIP-fil som innehåller den. Utan lösenordet '
-            'går en kopia inte att öppna.',
-            style: t.bodySmall,
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(14)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(AppIcons.lock, size: 20, color: AppTheme.seed),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Spara ditt lösenord', style: t.titleSmall),
+                  Text(
+                    'Utan lösenordet går en kopia inte att öppna. Kopiorna är krypterade med det och packade, så de tar lite plats. '
+                    'Bilder och API-nyckel följer inte med. Vid import går det bra med både .bkp-filen och en ZIP-fil som innehåller den.',
+                    style: t.bodySmall,
+                  ),
+                ]),
+              ),
+            ]),
           ),
         ],
       ),

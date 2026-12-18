@@ -13,6 +13,36 @@ class HeroStat {
   const HeroStat(this.label, this.value, {this.onTap});
 }
 
+/// The figures under a hero, split by thin lines, straight on its colour.
+Widget heroStatsRow(TextTheme t, List<HeroStat> items) {
+  const onColor = Colors.white;
+  return Row(children: [
+    for (final (i, s) in items.indexed) ...[
+      if (i > 0) Container(width: 1, height: 30, color: onColor.withValues(alpha: 0.18)),
+      Expanded(
+        child: InkWell(
+          onTap: s.onTap,
+          child: Padding(
+            padding: EdgeInsets.only(left: i == 0 ? 0 : 12, right: 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(s.label, style: t.bodySmall?.copyWith(color: onColor.withValues(alpha: 0.75)), maxLines: 1)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(s.value, style: t.titleSmall?.merge(moneyStyle).copyWith(color: onColor)),
+                  if (s.onTap != null) Icon(AppIcons.chevronRight, size: 16, color: onColor.withValues(alpha: 0.8)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    ],
+  ]);
+}
+
 /// The big figure at the top of Försäljning and Utgifter: a coloured card
 /// with the month's total and a few key numbers below it.
 class SummaryHero extends StatelessWidget {
@@ -37,35 +67,6 @@ class SummaryHero extends StatelessWidget {
 
   /// Something small in the top right corner (the month's days on Försäljning).
   final Widget? corner;
-
-  Widget _statsRow(TextTheme t, List<HeroStat> items) {
-    const onColor = Colors.white;
-    return Row(children: [
-      for (final (i, s) in items.indexed) ...[
-        if (i > 0) Container(width: 1, height: 30, color: onColor.withValues(alpha: 0.18)),
-        Expanded(
-          child: InkWell(
-            onTap: s.onTap,
-            child: Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.label, style: t.bodySmall?.copyWith(color: onColor.withValues(alpha: 0.75)), maxLines: 1),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(s.value, style: t.titleSmall?.merge(moneyStyle).copyWith(color: onColor)),
-                    if (s.onTap != null) Icon(AppIcons.chevronRight, size: 16, color: onColor.withValues(alpha: 0.8)),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ],
-    ]);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,12 +105,12 @@ class SummaryHero extends StatelessWidget {
           const SizedBox(height: 14),
           Container(height: 1, color: onColor.withValues(alpha: 0.18)),
           const SizedBox(height: 12),
-          _statsRow(t, [for (final s in stats) HeroStat(s.$1, s.$2)]),
+          heroStatsRow(t, [for (final s in stats) HeroStat(s.$1, s.$2)]),
           if (extraStats.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(height: 1, color: onColor.withValues(alpha: 0.18)),
             const SizedBox(height: 11),
-            _statsRow(t, extraStats),
+            heroStatsRow(t, extraStats),
           ],
         ],
       ]),
@@ -184,7 +185,12 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Row(children: [
         Expanded(child: Text(text, style: t.titleMedium)),
-        if (trailing != null) Text(trailing!, style: t.bodySmall),
+        if (trailing != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(10)),
+            child: Text(trailing!, style: t.labelMedium?.copyWith(color: AppTheme.seed, fontWeight: FontWeight.w600)),
+          ),
       ]),
     );
   }

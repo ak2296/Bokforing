@@ -302,7 +302,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       '${incomplete.length}',
       incomplete.isEmpty ? 'OK' : incomplete.map((i) => i.supplier.isEmpty ? 'okänd leverantör' : i.supplier).take(4).join(', ')
     ),
-    ('Ingående balanser', balances.isEmpty ? 'Saknas' : 'Finns', balances.isEmpty ? 'Fyll i under Inställningar → Ingående balanser' : 'OK'),
+    ('Ingående balanser', balances.isEmpty ? 'Saknas' : 'Finns', balances.isEmpty ? 'Fyll i under Inställningar, Ingående balanser' : 'OK'),
     if (!balances.isEmpty && balances.date.compareTo(period.yearFrom) > 0) ('Bokföringen i Quee börjar', balances.date, 'OK'),
   ];
   final issues = checks.where((c) => c.$3 != 'OK').length;

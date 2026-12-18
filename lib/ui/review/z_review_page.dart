@@ -355,6 +355,7 @@ class _ZReviewPageState extends State<ZReviewPage> {
                     const NoteCard('Du har inga försäljningskategorier. Lägg till dem under Inställningar → Försäljningskategorier.'),
                   if (d != null)
                     for (final n in d.notes) NoteCard(n),
+                  FormCard('Rapportuppgifter', [
                   KeyedSubtree(
                     key: _dateKey,
                     child: DateField(controller: _date, label: 'Datum (försäljningsdag)', confidence: conf(d?.date), enabled: _editing, onChanged: _changed),
@@ -377,9 +378,8 @@ class _ZReviewPageState extends State<ZReviewPage> {
                     ),
                   const SizedBox(height: 12),
                   PlainField(controller: _zNumber, label: 'Z-nummer', confidence: conf(d?.zNumber), enabled: _editing, onChanged: _changed),
-                  const SizedBox(height: 16),
-                  Text('Försäljning per kategori', style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 6),
+                  ]),
+                  FormCard('Försäljning per kategori', [
                   for (final r in _rows) _rowCard(r, cats),
                   if (_editing)
                     Align(
@@ -395,13 +395,14 @@ class _ZReviewPageState extends State<ZReviewPage> {
                                 }),
                       ),
                     ),
-                  const SizedBox(height: 12),
+                  ]),
+                  FormCard('Försäljningsbelopp', [
                   KeyedSubtree(
                     key: _reportedKey,
                     child: MoneyField(controller: _reported, label: 'Dagsförsäljning (enligt rapporten)', confidence: conf(d?.total), enabled: _editing, onChanged: _changed),
                   ),
                   _cashSection(d, reported, conf),
-                  const SizedBox(height: 12),
+                  ]),
                   _summary(detailed, reported, check, ignored),
                   const SizedBox(height: 12),
                   _vatSummary(items),
@@ -498,6 +499,15 @@ class _ZReviewPageState extends State<ZReviewPage> {
                       isDense: true,
                       style: Theme.of(context).textTheme.bodySmall,
                       value: r.categoryId ?? -1,
+                      // One line: a long name ends in dots, and the rate stays in view.
+                      selectedItemBuilder: (_) => [
+                        for (final c in cats)
+                          Row(children: [
+                            Flexible(child: Text(c.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis)),
+                            Text(' · ${c.vat.label}'),
+                          ]),
+                        const Align(alignment: Alignment.centerLeft, child: Text('Räknas inte med')),
+                      ],
                       items: [
                         for (final c in cats) DropdownMenuItem(value: c.id, child: Text('${c.name} · ${c.vat.label}')),
                         const DropdownMenuItem(value: -1, child: Text('Räknas inte med')),
@@ -608,15 +618,12 @@ class _ZReviewPageState extends State<ZReviewPage> {
     final cash = Money.parse(_cash.text);
     final both = card != null && cash != null && reported != null;
     final fits = both && (card + cash - reported).abs() < Money.ignoredDifference;
-    Widget field(TextEditingController c, String label, Extracted<Money>? e) => Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: MoneyField(controller: c, label: label, confidence: widget.scan == null ? null : conf(e), enabled: _editing, required: false, onChanged: _changed),
-        );
+    Widget field(TextEditingController c, String label, Extracted<Money>? e) =>
+        MoneyField(controller: c, label: label, hint: '1250,50', confidence: widget.scan == null ? null : conf(e), enabled: _editing, required: false, onChanged: _changed);
     return Padding(
-      padding: const EdgeInsets.only(left: 16),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        field(_card, 'Varav kort (och Swish)', z?.card),
-        field(_cash, 'Varav kontant', z?.cash),
+        fieldPair(context, field(_card, 'Varav kort/Swish', z?.card), field(_cash, 'Varav kontant', z?.cash), side: widget.scan == null),
         if (both)
           Padding(
             padding: const EdgeInsets.only(top: 8),

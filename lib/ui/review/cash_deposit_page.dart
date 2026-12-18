@@ -7,6 +7,7 @@ import '../../domain/dates.dart';
 import '../../domain/money.dart';
 import '../app_icons.dart';
 import '../theme.dart';
+import '../widgets/fields.dart';
 
 /// Cash carried to the bank: moves it from Kassa to the bank account.
 class CashDepositPage extends StatefulWidget {
@@ -80,11 +81,12 @@ class _CashDepositPageState extends State<CashDepositPage> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Text('Kontanter från kassan som du satt in på företagets konto. Beloppet flyttas från Kassa till Bank.', style: t.bodyMedium),
         const SizedBox(height: 12),
-        TextField(
+        FormCard('Insättningsuppgifter', [
+        LabeledField('Belopp (kr)', TextField(
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'Belopp (kr)', errorText: _error),
-        ),
+          decoration: InputDecoration(errorText: _error),
+        )),
         const SizedBox(height: 10),
         Card(
           margin: EdgeInsets.zero,
@@ -96,7 +98,7 @@ class _CashDepositPageState extends State<CashDepositPage> {
             onTap: _pickDate,
           ),
         ),
-        const SizedBox(height: 12),
+        ]),
         FilledButton(onPressed: _save, child: const Text('Spara')),
         if (_all.isNotEmpty) ...[
           const SizedBox(height: 16),

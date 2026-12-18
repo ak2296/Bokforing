@@ -77,7 +77,14 @@ class DocTypeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text('Dokumenttyp: $label', style: Theme.of(context).textTheme.titleMedium),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(10)),
+            child: Text('Dokumenttyp: $label', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppTheme.seed)),
+          ),
+        ),
       );
 }
 

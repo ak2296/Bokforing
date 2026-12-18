@@ -9,6 +9,7 @@ import '../../domain/license.dart';
 import '../../domain/models.dart';
 import '../theme.dart';
 import '../widgets/blur_overlay.dart';
+import '../widgets/fields.dart';
 
 String licenseStatusText(LicenseState s) => switch (s.status) {
       LicenseStatus.active when s.license?.isTrial ?? false => 'Provperiod till ${s.license!.until}',
@@ -152,7 +153,7 @@ class _ActivationPageState extends State<ActivationPage> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('DIN BESTÄLLNING', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.5)),
+            Text('Din beställning', style: t.titleMedium),
             const SizedBox(height: 8),
             Text(o.name, style: t.titleMedium),
             Text(o.org),
@@ -171,7 +172,7 @@ class _ActivationPageState extends State<ActivationPage> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('BESTÄLL AKTIVERING', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.5)),
+          Text('Beställ aktivering', style: t.titleMedium),
           const SizedBox(height: 8),
           Text(_profile.name.isEmpty ? 'Företagsnamn saknas' : _profile.name, style: t.titleMedium),
           Text(_profile.orgNumber.isEmpty ? 'Organisationsnummer saknas' : _profile.orgNumber),
@@ -246,6 +247,7 @@ class _ActivationPageState extends State<ActivationPage> {
             _orderCard(context),
           ],
           const SizedBox(height: 16),
+          FormCard('Aktiveringskod', [
           TextField(
             controller: _code,
             minLines: 3,
@@ -260,6 +262,7 @@ class _ActivationPageState extends State<ActivationPage> {
             ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _busy ? null : _activate, child: const Text('Aktivera')),
+          ]),
         ],
       ),
     );

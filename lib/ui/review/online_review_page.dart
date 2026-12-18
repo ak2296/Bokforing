@@ -230,6 +230,7 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
             DocTypeHeader(label: _game ? 'Svenska Spel, redovisning' : 'Onlineförsäljning'),
             if (d != null)
               for (final n in d.notes) NoteCard(n),
+            FormCard('Försäljningsuppgifter', [
             PlainField(
                 controller: _partner,
                 label: 'Partner (t.ex. Foodora)',
@@ -250,6 +251,14 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
                   onChanged: _changed),
             ),
             const SizedBox(height: 12),
+            PlainField(
+                controller: _number,
+                label: _game ? 'Vecka' : 'Dokumentnummer',
+                confidence: d != null && d.documentNumber.hasValue ? conf(d.documentNumber) : null,
+                enabled: _editing,
+                onChanged: _changed),
+            ]),
+            FormCard('Belopp och moms', [
             KeyedSubtree(
               key: _amountKey,
               child: MoneyField(
@@ -309,11 +318,10 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 110,
-                    child: DropdownButtonFormField<VatRate?>(
+                    child: LabeledField('Momssats', DropdownButtonFormField<VatRate?>(
                       // The remembered rate arrives after the first frame.
                       key: ValueKey(_rate),
                       initialValue: _rate,
-                      decoration: const InputDecoration(labelText: 'Momssats'),
                       items: [
                         const DropdownMenuItem(value: null, child: Text('Välj')),
                         for (final r in const [VatRate.zero, VatRate.six, VatRate.twelve, VatRate.twentyFive])
@@ -325,7 +333,7 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
                             _ratePicked = true;
                             _fillVat();
                           }) : null,
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -335,14 +343,7 @@ class _OnlineReviewPageState extends State<OnlineReviewPage> {
               Text('Momsen på pappret passar inte momssatsen. Kontrollera mot pappret.',
                   style: TextStyle(color: AppTheme.warning, fontSize: 12.5)),
             ],
-            const SizedBox(height: 12),
-            PlainField(
-                controller: _number,
-                label: _game ? 'Vecka' : 'Dokumentnummer',
-                confidence: d != null && d.documentNumber.hasValue ? conf(d.documentNumber) : null,
-                enabled: _editing,
-                onChanged: _changed),
-            const SizedBox(height: 12),
+            ]),
             Text(
               _game
                   ? 'Er andel läggs till försäljningen utan moms, inte till Z-rapporten. Summa kontanter räknas i kassan '

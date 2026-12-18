@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../unpaid_page.dart';
 import '../widgets/adaptive.dart';
 import '../widgets/common.dart';
+import '../widgets/ledger_parts.dart';
 import 'package_page.dart';
 import 'report_hero.dart';
 
@@ -58,15 +59,15 @@ class ControlTab extends StatelessWidget {
                   if (i.target == IssueTarget.zReport || i.target == IssueTarget.none) _issue(context, i),
               ], good: good('Z-rapporter', 'Alla öppna dagar har en rapport som stämmer')),
               _Group('Fakturor', [
+                if (overdue > 0) _Tile(title: '$overdue ${overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', sub: 'Obetalda fakturor, tryck för listan', status: CheckStatus.wrong, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))),
                 for (final i in d.issues)
                   if (i.target == IssueTarget.invoice) _issue(context, i),
-                if (overdue > 0) _Tile(title: '$overdue ${overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', sub: 'Obetalda fakturor, tryck för listan', status: CheckStatus.wrong, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage()))),
               ], good: good('Fakturor', 'Inget att fylla i och inga har förfallit')),
               _Group('Balans', [
                 for (final i in d.issues)
                   if (i.target == IssueTarget.balances) _issue(context, i),
               ], good: good('Balans', 'Inget att se över')),
-              _Group('Bank', [_bankTile(context, flags, sales, invoices)], good: const SizedBox.shrink()),
+              _Group('Bank', _bankTiles(context, flags, sales, invoices), good: const SizedBox.shrink()),
               const SizedBox(height: 8),
               Text('Det här är samma punkter som i Redovisarpaket. Sådant du inte kan rätta kan du godkänna där.', style: t.bodySmall),
             ],
@@ -102,22 +103,19 @@ class _Group extends StatelessWidget {
   const _Group(this.title, this.items, {required this.good});
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: Row(children: [
-            Expanded(child: Text(title.toUpperCase(), style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4))),
-            if (items.length > 1) Text('${items.length}', style: t.labelMedium?.copyWith(color: AppTheme.muted)),
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SectionTitle(title, trailing: items.isEmpty ? null : '${items.length}'),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            for (final (n, item) in (items.isEmpty ? [good] : items).indexed) ...[
+              if (n > 0) Divider(height: 1, color: AppTheme.hairline),
+              item,
+            ],
           ]),
         ),
-        if (items.isEmpty) good else ...items,
-      ]),
-    );
-  }
+      ]);
 }
 
 /// How a point in Kontroll stands: green when it is fine, yellow when a document or
@@ -164,14 +162,14 @@ CheckStatus issueStatus(ReviewIssue i) => switch (i.target) {
   return (notFound > 0 ? CheckStatus.wrong : unchecked > 0 ? CheckStatus.missing : CheckStatus.ok, text);
 }
 
-Widget _bankTile(BuildContext context, BankMatchFlags flags, List<DailySales> sales, List<Invoice> invoices) {
+List<Widget> _bankTiles(BuildContext context, BankMatchFlags flags, List<DailySales> sales, List<Invoice> invoices) {
   void open(bool inv) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BankMatchPage(invoices: inv)));
   final (status, text) = bankCheck(flags, sales);
   final (istatus, itext) = invoiceBankCheck(flags, invoices);
-  return Column(children: [
+  return [
     _Tile(title: 'Försäljning mot bank', sub: '$text. Tryck för att se varför något inte stämmer.', status: status, onTap: () => open(false)),
     _Tile(title: 'Utgifter mot bank', sub: '$itext. Tryck för att se varför något inte stämmer.', status: istatus, onTap: () => open(true)),
-  ]);
+  ];
 }
 
 class _Tile extends StatelessWidget {
@@ -184,44 +182,33 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final ok = status == CheckStatus.ok;
-    final (color, tint, border) = switch (status) {
-      CheckStatus.ok => (AppTheme.seed, AppTheme.surface, AppTheme.hairline),
-      CheckStatus.missing => (AppTheme.warning, AppTheme.warningTint, AppTheme.warningBorder),
-      CheckStatus.fill => (AppTheme.fix, AppTheme.fixTint, AppTheme.fixBorder),
-      CheckStatus.wrong => (AppTheme.danger, AppTheme.dangerTint, AppTheme.dangerBorder),
+    // Colour only on the icon, so the one thing that is wrong stands out.
+    final (color, tint) = switch (status) {
+      CheckStatus.ok => (AppTheme.seed, AppTheme.tint),
+      CheckStatus.missing => (AppTheme.warning, AppTheme.warningTint),
+      CheckStatus.fill => (AppTheme.fix, AppTheme.fixTint),
+      CheckStatus.wrong => (AppTheme.danger, AppTheme.dangerTint),
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: tint,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: Icon(ok ? AppIcons.check : status == CheckStatus.fill ? AppIcons.edit : AppIcons.warning, size: 13, color: Colors.white),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: t.bodyMedium?.copyWith(color: ok ? null : color)),
-                  Text(sub, style: t.bodySmall),
-                ]),
-              ),
-              if (onTap != null) Icon(AppIcons.chevronRight, size: 18, color: color),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
+            child: Icon(status == CheckStatus.ok ? AppIcons.check : status == CheckStatus.fill ? AppIcons.edit : AppIcons.warning, size: 18, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: t.titleSmall),
+              Text(sub, style: t.bodySmall),
             ]),
           ),
-        ),
+          if (onTap != null) Icon(AppIcons.chevronRight, size: 18, color: AppTheme.muted),
+        ]),
       ),
     );
   }

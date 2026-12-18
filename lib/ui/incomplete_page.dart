@@ -83,11 +83,11 @@ class IncompleteNotice extends StatelessWidget {
             Icon(AppIcons.edit, size: 18, color: AppTheme.fix),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                '$count ${count == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter '
-                '(kostnadstyp, leverantör, belopp eller moms). Tryck för att rätta.',
-                style: TextStyle(color: AppTheme.fix, fontSize: 13),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('$count ${count == 1 ? 'faktura saknar' : 'fakturor saknar'} uppgifter',
+                    style: TextStyle(color: AppTheme.fix, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                Text('Fyll i kostnadstyp, leverantör, belopp eller moms.', style: TextStyle(color: AppTheme.fix, fontSize: 12.5)),
+              ]),
             ),
             Icon(AppIcons.chevronRight, size: 18, color: AppTheme.fix),
           ]),

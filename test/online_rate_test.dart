@@ -9,6 +9,7 @@ import 'package:bokforing/domain/text_patterns.dart';
 import 'package:bokforing/domain/vat.dart';
 import 'package:bokforing/ui/review/online_review_page.dart';
 import 'package:flutter/material.dart';
+import 'package:bokforing/ui/widgets/fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -78,7 +79,7 @@ void main() {
       return repo;
     }
 
-    String vatText(WidgetTester t) => t.widget<TextField>(find.widgetWithText(TextField, 'Moms (ur beloppet)')).controller!.text;
+    String vatText(WidgetTester t) => t.widget<TextField>(find.descendant(of: find.widgetWithText(LabeledField, 'Moms (ur beloppet)'), matching: find.byType(TextField))).controller!.text;
     VatRate? rate(WidgetTester t) => t.widget<DropdownButtonFormField<VatRate?>>(find.byType(DropdownButtonFormField<VatRate?>)).initialValue;
 
     OnlineDraft draft({Money? vat, VatRate? vatRate, String partner = 'Wolt'}) => OnlineDraft(
@@ -110,7 +111,7 @@ void main() {
     testWidgets('moms printed on the paper is kept, even when the partner had another rate', (t) async {
       await open(t, draft(vat: const Money(566), vatRate: VatRate.six), saved: [_sale('Wolt', VatRate.twentyFive)]);
       expect(rate(t), VatRate.six);
-      expect(t.widget<TextField>(find.widgetWithText(TextField, 'Moms (enligt pappret)')).controller!.text, '5,66');
+      expect(t.widget<TextField>(find.descendant(of: find.widgetWithText(LabeledField, 'Moms (enligt pappret)'), matching: find.byType(TextField))).controller!.text, '5,66');
     });
   });
 }

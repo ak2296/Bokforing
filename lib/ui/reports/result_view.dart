@@ -592,23 +592,12 @@ class _AccountingBody extends StatelessWidget {
                     .push(MaterialPageRoute(builder: (_) => IncompletePage(from: p.from, to: p.to, period: p.title)))),
           ],
         ),
-        const SizedBox(height: 12),
-        Material(
-          color: AppTheme.accounting,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackagePage(ym: ym))),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-              child: Row(children: [
-                const Icon(AppIcons.report, color: Colors.white, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Redovisarpaket', style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600))),
-                const Icon(AppIcons.chevronRight, color: Colors.white),
-              ]),
-            ),
-          ),
+        const SectionTitle('Till din redovisare'),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: AppTheme.accounting, foregroundColor: Colors.white),
+          icon: const Icon(AppIcons.report, size: 18),
+          label: const Text('Redovisarpaket'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PackagePage(ym: ym))),
         ),
         const _Step(1, 'SIE-fil', text: 'Till Fortnox, Visma, Bokio och andra bokföringsprogram.'),
         LedgerCard(children: [

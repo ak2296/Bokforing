@@ -203,7 +203,7 @@ class _BalancesPageState extends State<BalancesPage> {
           child: Text(
               negative
                   ? 'Skulderna är större än tillgångarna. Kontrollera beloppen.'
-                  : 'Eget kapital räknas ut: tillgångar minus skulder.',
+                  : 'Beräknat eget kapital\nTillgångar minus skulder',
               style: TextStyle(color: color, fontSize: 13)),
         ),
         Text(b.equity.format(), style: moneyStyle.copyWith(color: color, fontWeight: FontWeight.w600)),
@@ -219,7 +219,7 @@ class _BalancesPageState extends State<BalancesPage> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(title.toUpperCase(), style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4))),
+            Expanded(child: Text(title, style: t.titleSmall)),
             if (entries.isNotEmpty) Text(total.format(), style: moneyStyle.copyWith(fontWeight: FontWeight.w600)),
           ]),
           if (entries.isEmpty)
@@ -290,7 +290,7 @@ class _BalancesPageState extends State<BalancesPage> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('LAGER VID ÅRETS SLUT', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+          Text('Lager vid årets slut', style: t.titleSmall),
           const SizedBox(height: 4),
           Text(
               'Räkna lagret den sista dagen på året. Det blir nästa års ingående lager och sänker eller höjer årets varukostnad. Har du inget lager behöver du inte göra något.',

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/app_controller.dart';
 import '../../data/accounting_settings.dart';
 import '../../domain/report_period.dart';
-import '../theme.dart';
 
 /// Inställningar → Företag → Redovisning: how often underlag goes to the
 /// accountant, and who the accountant is (for the e-mail and the SMS).
@@ -84,7 +83,7 @@ class _AccountingPageState extends State<AccountingPage> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('HUR OFTA LÄMNAR DU UNDERLAG?', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+                Text('Hur ofta lämnar du underlag?', style: t.titleSmall),
                 const SizedBox(height: 8),
                 SegmentedButton<PeriodKind>(
                   expandedInsets: EdgeInsets.zero,
@@ -109,7 +108,7 @@ class _AccountingPageState extends State<AccountingPage> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('DIN REDOVISARE', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+                Text('Din redovisare', style: t.titleSmall),
                 _field(_name, 'Namn'),
                 _field(_email, 'E-post', type: TextInputType.emailAddress, hint: 'namn@byra.se'),
                 _field(_phone, 'Mobilnummer (för sms)', type: TextInputType.phone, hint: '070-123 45 67'),
@@ -122,7 +121,7 @@ class _AccountingPageState extends State<AccountingPage> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('DU', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
+                Text('Dina kontaktuppgifter', style: t.titleSmall),
                 _field(_own, 'Din e-post (för svar och signatur)', type: TextInputType.emailAddress),
                 const SizedBox(height: 8),
                 Text(

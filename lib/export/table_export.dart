@@ -57,27 +57,18 @@ class ReportTable {
     doc.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
       margin: const pw.EdgeInsets.all(28),
-      header: (context) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(profile.name.toUpperCase(), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
-          if (profile.orgNumber.isNotEmpty) pw.Text('Org.nr ${profile.orgNumber}', style: const pw.TextStyle(fontSize: 9)),
-          pw.SizedBox(height: 2),
-          pw.Text(title.toUpperCase(), style: const pw.TextStyle(fontSize: 12)),
-          pw.SizedBox(height: 10),
-        ],
-      ),
+      header: (context) => reportHeader(profile, title),
       footer: (context) => reportFooter(context, created, marked: marked, logo: logo),
       build: (context) => [
         pw.TableHelper.fromTextArray(
           headers: headers,
           data: [...rows, ?totals],
-          headerStyle: boldStyle.copyWith(color: const PdfColor.fromInt(0xFF0B6B4E)),
+          headerStyle: boldStyle.copyWith(color: reportAccent(title)),
           cellStyle: cellStyle,
-          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEAF4EF)),
+          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF1F3F2)),
           oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF6F8F6)),
-          cellAlignment: pw.Alignment.centerRight,
-          cellAlignments: {0: pw.Alignment.centerLeft},
+          cellAlignments: columnAlignments(headers.length, [...rows, ?totals]),
+          headerAlignments: columnAlignments(headers.length, [...rows, ?totals]),
           border: const pw.TableBorder(
             horizontalInside: pw.BorderSide(color: PdfColors.grey400, width: 0.4),
             bottom: pw.BorderSide(color: PdfColors.grey600, width: 0.6),

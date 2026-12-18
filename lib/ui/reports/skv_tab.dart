@@ -514,27 +514,24 @@ class _SkvTabState extends State<SkvTab> {
               ]),
             ),
           ),
-          const SizedBox(height: 10),
-          LedgerCard(children: [
-            if (supported)
-              _SkvRow(
-                icon: AppIcons.cloudUpload,
-                title: 'Momsfil till Skatteverket',
-                subtitle: _momsPaid == null ? 'Lämna in filen och markera betalningen' : 'Betald ${SwedishDates.mediumDay(_momsPaid!.paidDate)}',
-                status: _momsPaid == null ? _Status.open : _Status.paid,
-                onTap: () => _open(MomsFilePage(period: period, ledger: widget.ledger, profile: widget.profile)),
-              )
-            else
-              const Padding(padding: EdgeInsets.all(14), child: Text('Momsfilen görs för en månad, ett kvartal eller ett år. Välj en av dem ovan.')),
-            _SkvRow(
-              icon: AppIcons.edit,
-              title: manual.isEmpty ? 'Egna uppgifter (EU-handel m.m.)' : 'Egna uppgifter (${manual.length} rutor)',
-              onTap: _editManual,
+          const SectionTitle('Lämna in moms'),
+          if (supported) ...[
+            FilledButton.icon(
+              icon: const Icon(AppIcons.cloudUpload, size: 18),
+              label: const Text('Momsfil till Skatteverket'),
+              onPressed: () => _open(MomsFilePage(period: period, ledger: widget.ledger, profile: widget.profile)),
             ),
-          ]),
-          const SizedBox(height: 14),
-          Text('MOMSUNDERLAG, RUTOR 05–49', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-          const SizedBox(height: 6),
+            const SizedBox(height: 4),
+            Text(_momsPaid == null ? 'Lämna in filen och markera betalningen.' : 'Betald ${SwedishDates.mediumDay(_momsPaid!.paidDate)}', style: t.bodySmall),
+          ] else
+            Text('Momsfilen görs för en månad, ett kvartal eller ett år. Välj en av dem ovan.', style: t.bodySmall),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(AppIcons.edit, size: 18),
+            label: Text(manual.isEmpty ? 'Egna uppgifter (EU-handel m.m.)' : 'Egna uppgifter (${manual.length} rutor)'),
+            onPressed: _editManual,
+          ),
+          const SectionTitle('Momsunderlag, rutor 05–49'),
           ExportButtons(
             onPdf: () => exportTablePdf(context, table, widget.profile),
             onExcel: () => exportTableCsv(context, table),

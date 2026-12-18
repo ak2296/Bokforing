@@ -146,17 +146,18 @@ class _SalesPageState extends State<SalesPage> {
               if (coverage.missing.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 _Notice(
+                  coverage.missing.length == 1 ? 'En Z-rapport saknas' : '${coverage.missing.length} Z-rapporter saknas',
                   coverage.missing.length == 1
-                      ? 'Z-rapport saknas för ${SwedishDates.mediumDay(coverage.missing.first)}.'
-                      : 'Z-rapport saknas för ${coverage.missing.length} dagar.',
+                      ? 'Skanna Z-rapporten för ${SwedishDates.mediumDay(coverage.missing.first)}.'
+                      : 'Äldst: ${SwedishDates.mediumDay(coverage.missing.first)}.',
                   onTap: () => showMissingZ(context, coverage.missing),
                 ),
               ],
               if (withDifference > 0) ...[
                 const SizedBox(height: 10),
                 _Notice(
-                  '$withDifference ${withDifference == 1 ? 'Z-rapport har' : 'Z-rapporter har'} skillnad mellan '
-                  'raderna och totalen. Öppna och kontrollera.',
+                  '$withDifference ${withDifference == 1 ? 'Z-rapport har' : 'Z-rapporter har'} skillnad',
+                  'Raderna och totalen stämmer inte. Öppna och kontrollera.',
                 ),
               ],
               if (categories.any((c) => c.$2.ore > 0)) ...[
@@ -187,11 +188,12 @@ class _SalesPageState extends State<SalesPage> {
 }
 
 class _Notice extends StatelessWidget {
-  final String text;
+  final String title;
+  final String detail;
 
   /// When set the whole card is tappable (it opens a box to choose in).
   final VoidCallback? onTap;
-  const _Notice(this.text, {this.onTap});
+  const _Notice(this.title, this.detail, {this.onTap});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -208,7 +210,12 @@ class _Notice extends StatelessWidget {
             child: Row(children: [
               Icon(AppIcons.warning, size: 18, color: AppTheme.warning),
               const SizedBox(width: 10),
-              Expanded(child: Text(text, style: TextStyle(color: AppTheme.warning, fontSize: 13))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(color: AppTheme.warning, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(detail, style: TextStyle(color: AppTheme.warning, fontSize: 12.5)),
+                ]),
+              ),
               if (onTap != null) Icon(AppIcons.chevronRight, size: 18, color: AppTheme.warning),
             ]),
           ),

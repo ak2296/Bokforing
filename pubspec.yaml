@@ -60,3 +60,7 @@ flutter:
         - asset: assets/fonts/Inter-Regular.otf
         - asset: assets/fonts/Inter-Medium.otf
           weight: 500
+        - asset: assets/fonts/Inter-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.otf
+          weight: 700

@@ -31,6 +31,7 @@ import 'reports/moms_file_page.dart';
 import 'reports/moms_kontroll.dart';
 import 'theme.dart';
 import 'unpaid_page.dart';
+import 'widgets/ledger_parts.dart';
 
 /// A month's arbetsgivardeklaration that is not marked as paid.
 class AgiDue {
@@ -222,25 +223,43 @@ class TodoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final (items, setup) = _todoItems(context, unpaid, todo, incomplete, ym);
     unawaited(pushTodoWidget([
       for (final i in [...items, ...setup]) (key: i.key, text: i.title, date: i.date),
     ]));
-    // Nothing to do: the card is not shown, like the bills pill.
-    if (items.isEmpty && setup.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle('Att göra', trailing: '${items.length}'),
+      _rows(context, items.take(4)),
+    ]);
+  }
+}
+
+/// "Kom igång": the settings not filled in, apart from what is due.
+class SetupCard extends StatelessWidget {
+  final DashboardTodo todo;
+  final YearMonth ym;
+  const SetupCard({super.key, required this.todo, required this.ym});
+
+  @override
+  Widget build(BuildContext context) {
+    final (_, setup) = _todoItems(context, const [], todo, 0, ym);
+    if (setup.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle('Kom igång', trailing: '${setup.length} ${setup.length == 1 ? 'uppgift' : 'uppgifter'}'),
+      _rows(context, setup),
+    ]);
+  }
+}
+
+Widget _rows(BuildContext context, Iterable<_Item> items) {
+    final t = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: Row(children: [
-            Expanded(child: Text('Att göra', style: t.titleSmall)),
-            Text('${items.length + setup.length}', style: t.labelLarge?.copyWith(color: AppTheme.muted)),
-          ]),
-        ),
-        for (final i in [...items.take(4), ...setup])
+        const SizedBox(height: 6),
+        for (final i in items)
           InkWell(
             onTap: i.onTap,
             child: Padding(
@@ -261,7 +280,6 @@ class TodoCard extends StatelessWidget {
         const SizedBox(height: 6),
       ]),
     );
-  }
 }
 
 /// Opens a page for a month with the period that month is in.
@@ -331,20 +349,28 @@ class UpcomingCard extends StatelessWidget {
       if (d.difference(day0).inDays > 30) continue;
       rows.add((d, v.label, 'Skattekontot', v.amount.ore ~/ 100, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _MomsLoader(v)))));
     }
-    if (rows.isEmpty) return const SizedBox.shrink();
+    if (rows.isEmpty && unpaid.isEmpty) return const SizedBox.shrink();
     rows.sort((a, b) => a.$1.compareTo(b.$1));
-    final total = rows.fold(0, (s, r) => s + r.$4);
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
+    final owed = unpaid.fold(0, (s, i) => s + i.total.ore ~/ 100);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle('Kommande betalningar', trailing: unpaid.isEmpty ? null : '${unpaid.length} ${unpaid.length == 1 ? 'faktura' : 'fakturor'}'),
+      Card(
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: Row(children: [
-            Expanded(child: Text('Kommande betalningar', style: t.titleSmall)),
-            Text(_kr(total), style: t.titleSmall?.merge(moneyStyle)),
-          ]),
-        ),
+        if (unpaid.isNotEmpty)
+          InkWell(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage())),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Row(children: [
+                Expanded(child: Text('Att betala', style: t.titleSmall?.copyWith(color: AppTheme.seed))),
+                Text(_kr(owed), style: t.titleMedium?.merge(moneyStyle)),
+                const SizedBox(width: 4),
+                Icon(AppIcons.chevronRight, size: 18, color: AppTheme.seed),
+              ]),
+            ),
+          ),
         for (final r in rows.take(5))
           InkWell(
             onTap: r.$5,
@@ -372,6 +398,7 @@ class UpcomingCard extends StatelessWidget {
         if (rows.length > 5) Padding(padding: const EdgeInsets.fromLTRB(14, 2, 14, 8), child: Text('+ ${rows.length - 5} till', style: t.bodySmall)),
         const SizedBox(height: 4),
       ]),
-    );
+      ),
+    ]);
   }
 }

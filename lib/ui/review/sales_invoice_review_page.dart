@@ -198,6 +198,7 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
           children: [
             const DocTypeHeader(label: 'Försäljningsfaktura (intäkt)'),
             const NoteCard('Du har skickat fakturan till en kund. Beloppet räknas som försäljning.'),
+            FormCard('Fakturauppgifter', [
             PlainField(
                 controller: _customer,
                 label: 'Kund',
@@ -220,7 +221,8 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
                 confidence: conf(d?.invoiceNumber),
                 enabled: true,
                 onChanged: _changed),
-            const SizedBox(height: 12),
+            ]),
+            FormCard('Belopp och moms', [
             KeyedSubtree(
               key: _totalKey,
               child: MoneyField(
@@ -245,6 +247,8 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
                         child: MoneyField(
                             controller: r.vat,
                             label: 'Moms',
+                            // The remove button leaves no room for the longer example.
+                            hint: _rows.length > 1 ? '1250,50' : 't.ex. 1250,50',
                             confidence: null,
                             enabled: r.rate != VatRate.zero,
                             onChanged: (_) => setState(() {
@@ -255,10 +259,9 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
                       const SizedBox(width: 8),
                       SizedBox(
                         width: 110,
-                        child: DropdownButtonFormField<VatRate?>(
+                        child: LabeledField('Momssats', DropdownButtonFormField<VatRate?>(
                           key: ValueKey((i, r.rate)),
                           initialValue: r.rate,
-                          decoration: const InputDecoration(labelText: 'Momssats'),
                           items: [
                             const DropdownMenuItem(value: null, child: Text('Välj')),
                             for (final v in const [VatRate.twentyFive, VatRate.twelve, VatRate.six, VatRate.zero])
@@ -270,16 +273,20 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
                             if (v == VatRate.zero) r.vat.text = '0';
                             _fillVat();
                           }),
-                        ),
+                        )),
                       ),
                       if (_rows.length > 1)
-                        IconButton(
-                            tooltip: 'Ta bort momsraden',
-                            onPressed: () => setState(() {
-                                  _edited = true;
-                                  _rows.removeAt(i);
-                                }),
-                            icon: const Icon(AppIcons.close, size: 18)),
+                        Padding(
+                          // Level with the box, below its name.
+                          padding: const EdgeInsets.only(top: 27),
+                          child: IconButton(
+                              tooltip: 'Ta bort momsraden',
+                              onPressed: () => setState(() {
+                                    _edited = true;
+                                    _rows.removeAt(i);
+                                  }),
+                              icon: const Icon(AppIcons.close, size: 18)),
+                        ),
                     ]),
                   ),
                 Align(
@@ -293,7 +300,8 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
             ),
             if (total != null)
               Text('Försäljning exkl. moms: ${(total - vat).format()}', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 8),
+            ]),
+            FormCard('Betalning', [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Betald'),
@@ -307,6 +315,7 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
             ),
             if (_paid)
               DateField(controller: _paidDate, label: 'Betalningsdatum', confidence: null, enabled: true, onChanged: _changed),
+            ]),
             if (widget.existing != null) ...[
               const SizedBox(height: 16),
               OutlinedButton.icon(

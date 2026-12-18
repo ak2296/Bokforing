@@ -22,6 +22,7 @@ import '../settings/settings_page.dart';
 import '../theme.dart';
 import '../widgets/tax_payment_card.dart';
 import 'report_hero.dart';
+import '../widgets/fields.dart';
 
 const _infoUrl = 'https://skatteverket.se/foretag/moms/deklareramoms/lamnamomsdeklarationviafilietjansten.4.2fb39afe18dabf1e4d223cc.html';
 
@@ -335,26 +336,29 @@ class _VatManualPageState extends State<VatManualPage> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const _Notice('Skriv bara in det du har siffror för. Hela kronor. Quee räknar ruta 49 åt dig. Är du osäker på vilken ruta något ska i, fråga din redovisare.'),
-          for (final g in vatManualGroups) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-              child: Text(g.title.toUpperCase(), style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-            ),
-            for (final f in g.fields)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TextField(
-                  controller: _c[f.box],
-                  keyboardType: const TextInputType.numberWithOptions(signed: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9\s-]'))],
-                  decoration: InputDecoration(
-                    labelText: 'Ruta ${f.box.toString().padLeft(2, '0')}: ${f.label}',
-                    suffixText: 'kr',
-                    errorText: _errors[f.box],
-                  ),
+          const SizedBox(height: 12),
+          for (final g in vatManualGroups)
+            FormCard(g.title, [
+              for (final f in g.fields)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  // Read as one, so the box keeps its name for a screen reader.
+                  child: MergeSemantics(child: Row(children: [
+                    Expanded(child: Text('Ruta ${f.box.toString().padLeft(2, '0')}: ${f.label}', style: t.bodyMedium)),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 112,
+                      child: TextField(
+                        controller: _c[f.box],
+                        textAlign: TextAlign.right,
+                        keyboardType: const TextInputType.numberWithOptions(signed: true),
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9\s-]'))],
+                        decoration: InputDecoration(suffixText: 'kr', isDense: true, errorText: _errors[f.box], errorMaxLines: 3),
+                      ),
+                    ),
+                  ])),
                 ),
-              ),
-          ],
+            ]),
           const SizedBox(height: 8),
           Text(
               'Säljer du varor till företag i andra EU-länder ska du också lämna en periodisk sammanställning hos Skatteverket. Det gör inte Quee. Det du skriver in här sparas bara på telefonen, per period, och kommer inte med i SIE-filen.',

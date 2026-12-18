@@ -394,7 +394,7 @@ class _UnpaidTileState extends State<_UnpaidTile> {
     final ink = none || info.level == UnpaidLevel.normal ? AppTheme.ink : colors.text;
     final label = none
         ? 'Inga obetalda fakturor'
-        : 'Att betala: ${info.count} ${info.count == 1 ? 'faktura' : 'fakturor'}${info.overdue > 0 ? ' · förfallit: ${info.overdue}' : ''}';
+        : 'Att betala · ${info.count} ${info.count == 1 ? 'faktura' : 'fakturor'}';
     // The same size as the Z-report notice on Försäljning.
     return Material(
       color: colors.fill,
@@ -407,7 +407,13 @@ class _UnpaidTileState extends State<_UnpaidTile> {
           child: Row(children: [
             Icon(none ? AppIcons.checkCircle : AppIcons.payments, size: 18, color: color),
             const SizedBox(width: 10),
-            Expanded(child: Text(label, style: TextStyle(color: ink, fontSize: 13))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                if (info.overdue > 0)
+                  Text('${info.overdue} ${info.overdue == 1 ? 'faktura har' : 'fakturor har'} förfallit', style: TextStyle(color: ink, fontSize: 12.5)),
+              ]),
+            ),
             if (!none)
               Text(info.total.format(compact: true),
                   style: t.bodyMedium?.merge(moneyStyle).copyWith(color: ink, fontSize: 13, fontWeight: FontWeight.w600)),

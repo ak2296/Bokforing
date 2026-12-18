@@ -26,10 +26,9 @@ class ConfidenceBadge extends StatelessWidget {
   }
 }
 
-InputDecoration _decoration(BuildContext context, String label, Confidence? c, {String? hint, String? suffix}) {
+InputDecoration _decoration(BuildContext context, Confidence? c, {String? hint, String? suffix}) {
   final low = c != null && c != Confidence.high;
   return InputDecoration(
-    labelText: label,
     hintText: hint,
     suffixText: suffix,
     filled: true,
@@ -47,6 +46,7 @@ class MoneyField extends StatefulWidget {
   final bool enabled;
   final bool required;
   final ValueChanged<String>? onChanged;
+  final String hint;
 
   const MoneyField({
     super.key,
@@ -56,6 +56,7 @@ class MoneyField extends StatefulWidget {
     this.enabled = true,
     this.required = true,
     this.onChanged,
+    this.hint = 't.ex. 1250,50',
   });
 
   @override
@@ -108,21 +109,21 @@ class _MoneyFieldState extends State<MoneyField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => LabeledField(widget.label, TextFormField(
         controller: widget.controller,
         focusNode: _focus,
         enabled: widget.enabled,
         style: moneyStyle,
         textAlign: TextAlign.right,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-        decoration: _decoration(context, widget.label, widget.confidence, hint: 't.ex. 1250,50', suffix: 'kr'),
+        decoration: _decoration(context, widget.confidence, hint: widget.hint, suffix: 'kr'),
         onChanged: widget.onChanged,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         validator: (v) {
           if ((v ?? '').trim().isEmpty) return widget.required ? 'Fyll i beloppet' : null;
           return Money.parse(v!) == null ? 'Ange ett belopp, t.ex. 1250,50' : null;
         },
-      );
+      ));
 }
 
 class DateField extends StatelessWidget {
@@ -144,12 +145,12 @@ class DateField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => LabeledField(label, TextFormField(
         controller: controller,
         enabled: enabled,
         keyboardType: TextInputType.number,
         inputFormatters: [_IsoDateFormatter()],
-        decoration: _decoration(context, label, confidence, hint: 'ÅÅÅÅ-MM-DD').copyWith(
+        decoration: _decoration(context, confidence, hint: 'ÅÅÅÅ-MM-DD').copyWith(
           suffixIcon: IconButton(
             tooltip: 'Välj datum',
             icon: const Icon(AppIcons.calendar),
@@ -176,7 +177,7 @@ class DateField extends StatelessWidget {
           if ((v ?? '').trim().isEmpty) return required ? 'Fyll i datum' : null;
           return SwedishDates.isValidIso(v!) ? null : 'Skriv datum som ÅÅÅÅ-MM-DD';
         },
-      );
+      ));
 }
 
 /// Types a date as digits; the dashes are put in: 20261028 becomes 2026-10-28.
@@ -214,11 +215,52 @@ class PlainField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => LabeledField(label, TextFormField(
         controller: controller,
         enabled: enabled,
         keyboardType: keyboardType,
-        decoration: _decoration(context, label, confidence),
+        decoration: _decoration(context, confidence),
         onChanged: onChanged,
+      ));
+}
+
+/// A titled white group in a form, so a long form can be scanned.
+class FormCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  const FormCard(this.title, this.children, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            ...children,
+          ]),
+        ),
       );
+}
+
+/// Two short fields on one line. With [side] false (a confidence badge takes
+/// the room) or large text they stack.
+Widget fieldPair(BuildContext context, Widget a, Widget b, {required bool side}) =>
+    side && MediaQuery.textScalerOf(context).scale(1) <= 1
+        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 8), Expanded(child: b)])
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, const SizedBox(height: 12), b]);
+
+/// The name above the box. A screen reader gets it on the box itself, not twice.
+class LabeledField extends StatelessWidget {
+  final String label;
+  final Widget child;
+  const LabeledField(this.label, this.child, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        ExcludeSemantics(child: Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600))),
+        const SizedBox(height: 4),
+        Semantics(label: label, child: child),
+      ]);
 }

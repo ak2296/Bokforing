@@ -5,6 +5,8 @@ import '../app_icons.dart';
 import '../widgets/common.dart';
 import '../widgets/ledger_parts.dart';
 import '../widgets/cost_type_dialog.dart';
+import '../widgets/fields.dart';
+import '../theme.dart';
 
 /// "Egna kostnadstyper": types the owner added for costs that no standard type
 /// covers, and the standard ones for reference.
@@ -27,7 +29,7 @@ class _CostTypesPageState extends State<CostTypesPage> {
             'Du kan också göra det när du kontrollerar en faktura.',
             style: t.bodySmall),
         const SizedBox(height: 12),
-        const SectionTitle('Dina egna'),
+        FormCard('Dina egna', [
         if (CostType.custom.isEmpty)
           const EmptyState(icon: AppIcons.rules, text: 'Du har inte lagt till några egna kostnadstyper.')
         else
@@ -60,10 +62,25 @@ class _CostTypesPageState extends State<CostTypesPage> {
             if (mounted) setState(() {});
           },
         ),
-        const SizedBox(height: 16),
-        const SectionTitle('Standardtyper'),
-        for (final c in CostType.all)
-          ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(c.label), trailing: Text('${c.account}', style: t.bodySmall)),
+        ]),
+        FormCard('Standardtyper', [
+          Row(children: [
+            Expanded(child: Text('Kostnadstyp', style: t.labelMedium?.copyWith(color: AppTheme.muted))),
+            Text('BAS-konto', style: t.labelMedium?.copyWith(color: AppTheme.muted)),
+          ]),
+          const SizedBox(height: 4),
+          for (final c in CostType.all) ...[
+            Divider(height: 1, color: AppTheme.hairline),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(child: Text(c.label, style: t.bodyMedium)),
+                const SizedBox(width: 8),
+                StatusChip('${c.account}', color: AppTheme.seed, background: AppTheme.tint),
+              ]),
+            ),
+          ],
+        ]),
       ]),
     );
   }

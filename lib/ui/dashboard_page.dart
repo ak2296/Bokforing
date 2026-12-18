@@ -18,7 +18,6 @@ import 'harvest.dart'; // HARVEST
 import 'dashboard_todo.dart';
 import 'settings/activation_page.dart';
 import 'theme.dart';
-import 'unpaid_page.dart';
 import 'widgets/adaptive.dart';
 import 'widgets/charts.dart';
 import 'widgets/common.dart';
@@ -66,8 +65,13 @@ class DashboardPage extends StatelessWidget {
         final diff = r.vatDifference;
         return AdaptiveList(
           left: [
+            const _UpdateCard(),
+            const HarvestMonthDone(), // HARVEST
+            _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
+            HarvestYearReview(lastYear), // HARVEST
             if (license.status != LicenseStatus.active)
               Card(
+                margin: const EdgeInsets.only(top: 12),
                 child: ListTile(
                   leading: const Icon(AppIcons.lock),
                   title: const Text('Appen behöver aktiveras'),
@@ -76,12 +80,6 @@ class DashboardPage extends StatelessWidget {
                       .push(MaterialPageRoute(builder: (_) => const ActivationPage())),
                 ),
               ),
-            const _UpdateCard(),
-            _RakningarPill(unpaid),
-            const HarvestMonthDone(), // HARVEST
-            _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
-            HarvestYearReview(lastYear), // HARVEST
-            const SizedBox(height: 12),
             TodoCard(unpaid: unpaid, todo: todo, incomplete: month.invoices.where((i) => i.isIncomplete).length, ym: ym),
             UpcomingCard(unpaid: unpaid, todo: todo),
           ],
@@ -117,6 +115,7 @@ class DashboardPage extends StatelessWidget {
                 ),
               ),
             ),
+            SetupCard(todo: todo, ym: ym),
             HarvestYearReview(lastYear, folded: true), // HARVEST
             if (recent.isEmpty)
               const EmptyState(icon: AppIcons.inbox, text: 'Börja med att skanna ditt första dokument: tryck på Skanna längst ner.'),
@@ -277,57 +276,6 @@ class _UpdateCardState extends State<_UpdateCard> with WidgetsBindingObserver {
           ),
         );
       },
-    );
-  }
-}
-
-/// "Räkningar": what is left to pay, as a pill under the settings icon with the
-/// number of unpaid invoices as a badge. Gone when nothing is unpaid; red when
-/// an invoice is overdue, yellow otherwise.
-class _RakningarPill extends StatelessWidget {
-  final List<Invoice> unpaid;
-  const _RakningarPill(this.unpaid);
-
-  @override
-  Widget build(BuildContext context) {
-    if (unpaid.isEmpty) return const SizedBox.shrink();
-    final late = unpaid.any((i) => (daysUntil(i.dueDate) ?? 0) < 0);
-    final fill = late ? AppTheme.dangerTint : AppTheme.warningTint;
-    final border = late ? AppTheme.dangerBorder : AppTheme.warningBorder;
-    final text = late ? AppTheme.danger : AppTheme.warning;
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Semantics(
-          button: true,
-          label: 'Räkningar, ${unpaid.length} obetalda${late ? ', en eller flera har förfallit' : ''}',
-          child: Material(
-            color: fill,
-            shape: StadiumBorder(side: BorderSide(color: border)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnpaidPage())),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Att betala', style: t.labelLarge?.copyWith(color: text, fontWeight: FontWeight.w600)), // HARVEST: was 'Räkningar'
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: text, borderRadius: BorderRadius.circular(12)),
-                    child: Text('${unpaid.length}',
-                        style: t.labelMedium?.copyWith(color: AppTheme.background, fontWeight: FontWeight.w700)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -5,7 +5,7 @@ import '../../domain/closed_days.dart';
 import '../../domain/dates.dart';
 import '../app_icons.dart';
 import '../widgets/common.dart';
-import '../widgets/ledger_parts.dart';
+import '../widgets/fields.dart';
 
 /// "Stängda dagar": the weekdays the shop is always closed and single days it
 /// was closed (a holiday, an unplanned closing). No Z-report is expected on
@@ -51,7 +51,8 @@ class _ClosedDaysPageState extends State<ClosedDaysPage> {
                   'På en stängd dag väntar appen ingen Z-rapport. Dagen räknas inte i "5 av 6" och visas aldrig som saknad. '
                   'Har du ändå en Z-rapport för dagen räknas den med.',
                   style: t.bodySmall),
-              const SectionTitle('Veckodagar som alltid är stängda'),
+              const SizedBox(height: 12),
+              FormCard('Veckodagar som alltid är stängda', [
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (var d = 1; d <= 7; d++)
                   FilterChip(
@@ -60,7 +61,8 @@ class _ClosedDaysPageState extends State<ClosedDaysPage> {
                     onSelected: (on) => _save(c.withWeekdays(on ? {...c.weekdays, d} : ({...c.weekdays}..remove(d)))),
                   ),
               ]),
-              const SectionTitle('Enstaka stängda dagar'),
+              ]),
+              FormCard('Enstaka stängda dagar', [
               if (c.dates.isEmpty)
                 const EmptyState(icon: AppIcons.calendar, text: 'Inga enstaka stängda dagar.')
               else
@@ -83,6 +85,7 @@ class _ClosedDaysPageState extends State<ClosedDaysPage> {
                   if (picked != null) await _save(c.withDate(SwedishDates.iso(picked)));
                 },
               ),
+              ]),
               const SizedBox(height: 8),
               Text('Du kan också säga att en dag var stängd direkt på Försäljning, när en Z-rapport saknas.', style: t.bodySmall),
             ]),

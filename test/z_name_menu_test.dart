@@ -66,6 +66,10 @@ void main() {
     expect(categoryAt(t, 0), cats[1].id);
     await choose(t, 0, cats[0].name);
     expect(categoryAt(t, 0), cats[0].id);
+    // A long category name is one line that ends in dots.
+    await choose(t, 0, cats[1].name);
+    final shown = find.descendant(of: find.byType(DropdownButton<int>), matching: find.text(cats[1].name));
+    expect(t.widget<Text>(shown.first).overflow, TextOverflow.ellipsis);
     expect(t.takeException(), isNull);
     await t.runAsync(() => repo.db.close());
   });
