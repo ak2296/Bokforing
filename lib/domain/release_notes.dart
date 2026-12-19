@@ -15,6 +15,14 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(63, '19 december 2026', 'En månad på alla sidor', [
+    ('Samma månad:', 'välj månad på Försäljning, Utgifter eller Rapporter, så visar de andra samma månad.'),
+    ('Rapporter:', 'datumet ligger överst, och Månad, Kvartal, Halvår och År under flikarna.'),
+    ('Obetalda:', 'en cirkel på Översikt visar antalet, röd om någon har förfallit. Tryck för summan.'),
+    ('Arbetsgivare:', 'knappar för filen och kontaktpersonen, på samma sätt som för momsen.'),
+    ('Lagerlista:', 'följer med redovisarpaketet bara vid årets början och slut, märkt Ingående eller Utgående.'),
+    ('Årets sista paket:', 'obetalda fakturor listas automatiskt, räknad kassa skriver du in, och varje plus lägger till en fil.'),
+  ]),
   ReleaseNote(62, '18 december 2026', 'Tydligare sidor', [
     ('Översikt:', 'Att göra visar bara det som brådskar. Inställningar som saknas ligger under Kom igång längst ner.'),
     ('Att betala:', 'summan ligger nu i Kommande betalningar. Tryck på den för att se fakturorna.'),
@@ -32,13 +40,6 @@ const releaseNotes = <ReleaseNote>[
     ('Öppna med Quee:', 'när bankfilen är nedladdad, tryck på den och välj Quee. Bankkontrollen öppnas direkt.'),
     ('Fel fil:', 'om inget i filen stämmer får du en varning, och resultatet sparas inte.'),
     ('Uppdatering i bakgrunden:', 'du kan lämna appen medan den nya versionen hämtas. Tryck på notisen för att installera.'),
-  ]),
-  ReleaseNote(59, '17 december 2026', 'Bankkontroll visar varför', [
-    ('En bankfil, två kontroller:', 'filen kontrollerar både Z-rapporternas kort och dina kvitton och fakturor. Resultatet sparas och syns på både Försäljning och Utgifter, utan att du läser in filen igen.'),
-    ('Se varför:', 'det som inte stämmer visar en kort förklaring, till exempel att insättningen är för låg, för hög eller saknas i filen.'),
-    ('Kontroll:', 'fliken visar nu bara det som hör till vald månad eller period. Tryck på bankraden för att se detaljerna.'),
-    ('Bifoga bankfilen:', 'i Redovisarpaketet kan du bifoga månadens bankfil och andra filer. De följer med i mappen och mejlet men sparas inte i appen.'),
-    ('Avrundning:', 'moms, skatt och arbetsgivaravgift avrundas aldrig, inte ens när Avrunda utgifter är på.'),
   ]),
 ];
 

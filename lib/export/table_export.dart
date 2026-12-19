@@ -240,9 +240,10 @@ ReportTable incomeStatementTable(Ledger l, String period) {
 }
 
 /// The count behind the stock figure: what the accountant needs beside the sum.
-ReportTable stockCountTable(BalanceEntry e, String date) => ReportTable(
-      title: 'Lagerlista $date',
-      fileName: 'lagerlista_$date',
+/// [closing]: counted at the end of a year; else it opens one.
+ReportTable stockCountTable(BalanceEntry e, String date, {bool closing = false}) => ReportTable(
+      title: '${closing ? 'Utgående' : 'Ingående'} lagerlista $date',
+      fileName: 'lagerlista_${closing ? 'utgaende' : 'ingaende'}_$date',
       headers: const ['Vara', 'Antal', 'À-pris', 'Summa'],
       rows: [
         for (final r in e.rows) [r.name, '${r.quantity == r.quantity.roundToDouble() ? r.quantity.round() : r.quantity}'.replaceAll('.', ','), excelNumber(r.unit), excelNumber(r.total)],

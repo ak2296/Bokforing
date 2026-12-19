@@ -377,6 +377,9 @@ class _SkvTabState extends State<SkvTab> {
     if (mounted) _load();
   }
 
+  /// "Till Skatteverket" in the colour of the hero above it.
+  ButtonStyle get _heroButton => FilledButton.styleFrom(backgroundColor: AppTheme.compare, foregroundColor: Colors.white);
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -517,6 +520,7 @@ class _SkvTabState extends State<SkvTab> {
           const SectionTitle('Lämna in moms'),
           if (supported) ...[
             FilledButton.icon(
+              style: _heroButton,
               icon: const Icon(AppIcons.cloudUpload, size: 18),
               label: const Text('Momsfil till Skatteverket'),
               onPressed: () => _open(MomsFilePage(period: period, ledger: widget.ledger, profile: widget.profile)),
@@ -579,25 +583,29 @@ class _SkvTabState extends State<SkvTab> {
             ),
           ),
           const SizedBox(height: 10),
-          LedgerCard(children: [
-            _SkvRow(
-              icon: AppIcons.cloudUpload,
-              title: 'Arbetsgivardeklaration till Skatteverket',
-              subtitle: _agi.isEmpty
+          const SectionTitle('Lämna in arbetsgivardeklarationen'),
+          FilledButton.icon(
+            style: _heroButton,
+            icon: const Icon(AppIcons.cloudUpload, size: 18),
+            label: const Text('Arbetsgivarfil till Skatteverket'),
+            onPressed: _agi.isEmpty ? null : _openAgi,
+          ),
+          const SizedBox(height: 4),
+          Text(
+              _agi.isEmpty
                   ? 'Inga lönebesked i perioden'
                   : _agi.length == 1
                       ? (_agi.first.paid != null ? 'Betald ${SwedishDates.mediumDay(_agi.first.paid!.paidDate)}' : 'Senast ${SwedishDates.mediumDay(SwedishDates.iso(_agi.first.agi.dueDate))}')
                       : '${_agi.where((a) => a.paid != null).length} av ${_agi.length} månader betalda. En fil per månad.',
-              status: _agi.isNotEmpty && _agi.every((a) => a.paid != null) ? _Status.paid : (_agi.isEmpty ? _Status.none : _Status.open),
-              onTap: _agi.isEmpty ? () {} : _openAgi,
-            ),
-            _SkvRow(
-              icon: AppIcons.edit,
-              title: _contact.complete ? 'Kontaktperson: ${_contact.name}' : 'Kontaktperson',
-              subtitle: _contact.complete ? '${_contact.phone} · ${_contact.email}' : 'Namn, telefon och e-post. Skatteverket kräver det.',
-              onTap: _editContact,
-            ),
-          ]),
+              style: t.bodySmall),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(AppIcons.edit, size: 18),
+            label: Text(_contact.complete ? 'Kontaktperson: ${_contact.name}' : 'Kontaktperson'),
+            onPressed: _editContact,
+          ),
+          const SizedBox(height: 4),
+          Text(_contact.complete ? '${_contact.phone} · ${_contact.email}' : 'Namn, telefon och e-post. Skatteverket kräver det.', style: t.bodySmall),
           const SizedBox(height: 14),
           Text('ARBETSGIVARUNDERLAG', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
           const SizedBox(height: 6),
@@ -867,23 +875,18 @@ class _Head extends StatelessWidget {
   }
 }
 
-enum _Status { none, open, paid }
-
-/// A row that opens a page: icon, title, a line under it, an amount, "Betald" or
-/// "Ej betald", and an arrow.
+/// A row that opens a page: icon, title, a line under it, an amount and an arrow.
 class _SkvRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
   final String? amount;
-  final _Status status;
   final VoidCallback onTap;
-  const _SkvRow({required this.icon, required this.title, this.subtitle, this.amount, this.status = _Status.none, required this.onTap});
+  const _SkvRow({required this.icon, required this.title, this.subtitle, this.amount, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final paid = status == _Status.paid;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -893,13 +896,13 @@ class _SkvRow extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: AppTheme.compare.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
-            child: Icon(paid ? AppIcons.checkCircle : icon, size: 18, color: paid ? AppTheme.ok : AppTheme.compare),
+            child: Icon(icon, size: 18, color: AppTheme.compare),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: t.titleSmall),
-              if (subtitle != null) Text(subtitle!, style: t.bodySmall?.copyWith(color: paid ? AppTheme.ok : null)),
+              if (subtitle != null) Text(subtitle!, style: t.bodySmall),
             ]),
           ),
           if (amount != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(amount!, style: t.titleSmall?.merge(moneyStyle))),

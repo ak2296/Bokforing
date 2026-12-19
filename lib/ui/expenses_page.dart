@@ -34,7 +34,8 @@ class ExpensesPage extends StatefulWidget {
 }
 
 class _ExpensesPageState extends State<ExpensesPage> {
-  YearMonth _ym = YearMonth.now();
+  YearMonth get _ym => AppScope.read(context).month.value;
+  set _ym(YearMonth v) => AppScope.read(context).month.value = v;
   InvoiceFilter _filter = const InvoiceFilter();
   final _search = TextEditingController();
 
@@ -100,7 +101,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
   // Every invoice is loaded with the month, so typing filters in place and
   // the search field keeps its focus (no reload between letters).
   @override
-  Widget build(BuildContext context) => Reloading<(MonthData, List<Invoice>, List<Invoice>, BankMatchFlags)>(
+  Widget build(BuildContext context) => ValueListenableBuilder<YearMonth>(
+        valueListenable: AppScope.read(context).month,
+        builder: (context, _, _) => _page(),
+      );
+
+  Widget _page() => Reloading<(MonthData, List<Invoice>, List<Invoice>, BankMatchFlags)>(
         deps: _ym.title,
         loader: (c) async => (
           await MonthData.load(c, _ym),

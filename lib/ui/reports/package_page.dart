@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_controller.dart';
 import '../../data/accounting_settings.dart';
+import '../../domain/money.dart';
 import '../../domain/report_period.dart';
 import '../../export/redovisar_package.dart';
 import '../app_icons.dart';
@@ -65,6 +66,13 @@ class _PackagePageState extends State<PackagePage> {
 
   /// Files the owner attached (the month's bank file, for example). Not kept in the app.
   final List<(String, Uint8List)> _attachments = [];
+
+  /// Which line of the year end list each attached file was picked for: file name to line.
+  final Map<String, String> _attachedFor = {};
+
+  /// The cash count field under its line in the year end list.
+  final TextEditingController _cash = TextEditingController();
+  bool _cashOpen = false;
   bool _busy = false;
   bool _started = false;
 
@@ -79,6 +87,7 @@ class _PackagePageState extends State<PackagePage> {
   @override
   void dispose() {
     _msg.dispose();
+    _cash.dispose();
     super.dispose();
   }
 
@@ -160,7 +169,7 @@ class _PackagePageState extends State<PackagePage> {
     }
   }
 
-  Future<void> _attach() async {
+  Future<void> _attach([String? doc]) async {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !mounted) return;
     final added = <(String, Uint8List)>[];
@@ -172,8 +181,63 @@ class _PackagePageState extends State<PackagePage> {
       for (final a in added) {
         _attachments.removeWhere((x) => x.$1 == a.$1);
         _attachments.add(a);
+        if (doc != null) _attachedFor[a.$1] = doc;
       }
     });
+  }
+
+  /// Empty removes the count.
+  Future<void> _saveCash(PackageData d) async {
+    final text = _cash.text.trim();
+    final m = text.isEmpty ? null : Money.parse(text);
+    if (text.isNotEmpty && (m == null || m.ore < 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Skriv beloppet i kronor, till exempel 1 250,50')));
+      return;
+    }
+    await AppScope.read(context).repo.setSetting(countedCashKey(d.period.to), m == null ? '' : '${m.ore}');
+    if (!mounted) return;
+    setState(() {
+      _cashOpen = false;
+      _reload++;
+    });
+  }
+
+  List<Widget> _cashLine(BuildContext context, PackageData d) {
+    final t = Theme.of(context).textTheme;
+    final m = d.countedCash;
+    return [
+      InkWell(
+        onTap: () => setState(() {
+          _cashOpen = !_cashOpen;
+          _cash.text = m?.format(unit: false) ?? '';
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(children: [
+            m != null ? Icon(Icons.check_circle, size: 22, color: AppTheme.seed) : Icon(Icons.add_circle, size: 22, color: AppTheme.pumpkin),
+            const SizedBox(width: 12),
+            Expanded(child: Text(m == null ? PackageData.cashDoc : '${PackageData.cashDoc}: ${m.format()}', style: t.bodyMedium)),
+          ]),
+        ),
+      ),
+      if (_cashOpen)
+        Padding(
+          padding: const EdgeInsets.only(left: 34, bottom: 8),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _cash,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Kontanter sista dagen', suffixText: 'kr', isDense: true),
+                onSubmitted: (_) => _saveCash(d),
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton(onPressed: () => _saveCash(d), child: const Text('Spara')),
+          ]),
+        ),
+    ];
   }
 
   Future<void> _saveFolder(PackageData d) => _run(() async {
@@ -288,6 +352,7 @@ class _PackagePageState extends State<PackagePage> {
                   _attachments.clear();
                   _period = v;
                   _edited = false;
+                  _cashOpen = false;
                   _msg.clear();
                 });
                 _loadMessage(v);
@@ -363,13 +428,21 @@ class _PackagePageState extends State<PackagePage> {
                                 const Divider(),
                                 Text('BIFOGA SJÄLV TILL BOKSLUTET', style: t.labelMedium?.copyWith(color: AppTheme.pumpkin, fontWeight: FontWeight.w700)),
                                 for (final x in PackageData.yearEndDocs)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 5),
-                                    child: Row(children: [
-                                      Icon(AppIcons.add, size: 16, color: AppTheme.pumpkin),
-                                      const SizedBox(width: 12),
-                                      Expanded(child: Text(x, style: t.bodyMedium)),
-                                    ]),
+                                  if (x == PackageData.cashDoc)
+                                    ..._cashLine(context, d)
+                                  else
+                                  InkWell(
+                                    onTap: _busy ? null : () => _attach(x),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      child: Row(children: [
+                                        _attachments.any((f) => _attachedFor[f.$1] == x)
+                                            ? Icon(Icons.check_circle, size: 22, color: AppTheme.seed)
+                                            : Icon(Icons.add_circle, size: 22, color: AppTheme.pumpkin),
+                                        const SizedBox(width: 12),
+                                        Expanded(child: Text(x, style: t.bodyMedium)),
+                                      ]),
+                                    ),
                                   ),
                                 const SizedBox(height: 6),
                               ],

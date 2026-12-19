@@ -6,6 +6,7 @@ import '../domain/dates.dart';
 import '../export/auto_backup.dart';
 import '../notify/reminders.dart';
 import 'app_update.dart';
+import 'month_data.dart';
 import 'pin_lock.dart';
 import 'settings_keys.dart';
 
@@ -27,6 +28,9 @@ class AppController extends ChangeNotifier {
 
   /// Raised to show the walkthrough again (Inställningar → Visa rundtur).
   final ValueNotifier<int> tourRequests = ValueNotifier<int>(0);
+
+  /// The month picked on Försäljning, Utgifter and Rapporter: one for all three.
+  final ValueNotifier<YearMonth> month = ValueNotifier<YearMonth>(YearMonth.now());
 
   /// Asks the shell to show a tab (0 Översikt, 1 Försäljning, 2 Skanna, 3 Utgifter, 4 Rapporter). The shell resets it.
   final ValueNotifier<int?> tabRequests = ValueNotifier<int?>(null);

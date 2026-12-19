@@ -124,7 +124,7 @@ class _StockCountPageState extends State<StockCountPage> {
   Future<void> _export({required bool pdf}) async {
     final profile = await AppScope.read(context).repo.profile();
     if (!mounted) return;
-    final table = stockCountTable(_entry, _closingMode ? widget.closingDate! : _b!.date);
+    final table = stockCountTable(_entry, _closingMode ? widget.closingDate! : _b!.date, closing: _closingMode);
     await (pdf ? exportTablePdf(context, table, profile) : exportTableCsv(context, table));
   }
 
@@ -167,7 +167,7 @@ class _StockCountPageState extends State<StockCountPage> {
     final entry = _entry;
     const decimal = TextInputType.numberWithOptions(decimal: true);
     return Scaffold(
-      appBar: AppBar(title: Text(_closingMode ? 'Lager ${SwedishDates.mediumDay(widget.closingDate!)}' : 'Lagerlista')),
+      appBar: AppBar(title: Text(_closingMode ? 'Utgående lager ${SwedishDates.mediumDay(widget.closingDate!)}' : 'Ingående lagerlista')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),

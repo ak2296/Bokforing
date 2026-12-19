@@ -11,13 +11,15 @@ class PeriodPicker extends StatelessWidget {
 
   /// Which kinds the ribbon offers; Period offers only month and year.
   final List<PeriodKind> kinds;
-  const PeriodPicker({super.key, required this.value, required this.onChanged, this.kinds = PeriodKind.values});
+  /// Rapporter shows the two halves apart: the arrows on top, the kinds under the tabs.
+  final bool showKinds, showArrows;
+  const PeriodPicker({super.key, required this.value, required this.onChanged, this.kinds = PeriodKind.values, this.showKinds = true, this.showArrows = true});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Column(children: [
-      Padding(
+      if (showKinds) Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
         child: SegmentedButton<PeriodKind>(
           expandedInsets: EdgeInsets.zero,
@@ -28,7 +30,7 @@ class PeriodPicker extends StatelessWidget {
           onSelectionChanged: (s) => onChanged(value.inKind(s.first)),
         ),
       ),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      if (showArrows) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         IconButton(tooltip: 'Föregående', icon: const Icon(AppIcons.chevronLeft), onPressed: () => onChanged(value.step(-1))),
         Flexible(
           child: Builder(builder: (at) => TextButton.icon(

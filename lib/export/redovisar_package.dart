@@ -124,14 +124,20 @@ class PackageData {
   /// The package that ends the financial year: the accountant closes the books on it.
   bool get yearEnd => period.to == period.yearTo;
 
-  /// What the closing needs and Quee cannot make; the owner sends these along.
+  /// What the closing needs and Quee cannot make; the owner adds these.
+  static const cashDoc = 'Räknad kassa';
   static const yearEndDocs = [
     'Kontoutdrag för skattekontot (Skatteverket, Mina sidor)',
     'Kontoutdrag från banken för årets sista dag',
-    'Räknad kassa och inventering av lagret',
-    'Obetalda fakturor, egna och leverantörers',
-    'Underlag för inventarier och lån',
+    cashDoc,
+    'Kvitton på inventarier och lånets årsbesked',
   ];
+
+  /// The till counted on the year's last day; null until the owner types it.
+  Money? countedCash;
+
+  /// What the owner still sends beside the package: a typed cash count is already in it.
+  List<String> get yearEndToSend => [for (final x in yearEndDocs) if (x != cashDoc || countedCash == null) x];
 
   String get folderName => 'Redovisarpaket ${period.fileTag}';
 
@@ -200,6 +206,9 @@ enum PackageStatus {
   open,
 }
 
+/// Where the till counted on a year's last day is kept.
+String countedCashKey(String yearEnd) => 'counted_cash_$yearEnd';
+
 /// Builds every document the package holds for [period], from what is
 /// registered in the app. Documents that need more from the owner come back
 /// with a problem.
@@ -207,6 +216,8 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final repo = c.repo;
   final profile = await repo.profile();
   final from = period.from, to = period.to;
+  // A stock list belongs to the opening or closing of a year: the period it is counted in, or the one starting the day after.
+  final dayBefore = SwedishDates.iso(DateTime(period.fromDate.year, period.fromDate.month, period.fromDate.day - 1));
   final isMonth = period.kind == PeriodKind.month;
   final month = isMonth ? await MonthData.load(c, YearMonth(period.fromDate.year, period.fromDate.month)) : null;
 
@@ -233,6 +244,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   // The balance sheet: opening balances plus the verifications from their date.
   final balances = await loadBalances(repo);
   PackageItem balanceItem;
+  Money? bookCash; // 1910 by the books, only known with opening balances
   if (balances.isEmpty) {
     balanceItem = const PackageItem(
       id: 'balans',
@@ -266,6 +278,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       form: form,
     ));
     final sheet = BalanceSheet.build(balances, bl, to);
+    bookCash = BalanceSheet.accountBalances(balances, bl)[1910] ?? Money.zero;
     balanceItem = PackageItem(
       id: 'balans',
       title: 'Balansräkning (utkast)',
@@ -398,6 +411,37 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   PackageItem ledgerItem(String id, String name, ReportTable Function(Ledger, String) build) =>
       PackageItem(id: id, title: name, detail: empty ? none : 'PDF + Excel', table: build(ledger, title), problem: empty ? 'Tom' : null, checks: common);
 
+  final yearEnd = to == period.yearTo;
+  final countedOre = yearEnd ? int.tryParse(await repo.setting(countedCashKey(to)) ?? '') : null;
+  final countedCash = countedOre == null ? null : Money(countedOre);
+  final unpaid = <List<String>>[];
+  if (yearEnd) {
+    // Unpaid on the last day: dated in the year or before, paid later or not at all.
+    for (final s in await repo.salesInvoicesBetween('2000-01-01', to)) {
+      if (s.invoiceDate.compareTo(to) <= 0 && (s.paidDate == null || s.paidDate!.compareTo(to) > 0)) {
+        unpaid.add(['Kund', s.customer, s.invoiceNumber, s.invoiceDate, s.dueDate ?? '', excelNumber(s.total)]);
+      }
+    }
+    for (final i in await repo.invoicesBetween('2000-01-01', '2999-12-31')) {
+      if (i.invoiceDate.compareTo(to) <= 0 && (!i.paid || (i.paidDate != null && i.paidDate!.compareTo(to) > 0))) {
+        unpaid.add(['Leverantör', i.supplier, i.invoiceNumber, i.invoiceDate, i.dueDate ?? '', excelNumber(i.total)]);
+      }
+    }
+  }
+  final unpaidItem = PackageItem(
+    id: 'obetalda',
+    title: 'Obetalda fakturor $to',
+    detail: unpaid.isEmpty ? 'Inga obetalda fakturor' : '${unpaid.length} ${unpaid.length == 1 ? 'faktura' : 'fakturor'}, PDF + Excel',
+    table: ReportTable(
+      title: 'Obetalda fakturor $to',
+      fileName: 'obetalda_fakturor_$to',
+      headers: const ['Typ', 'Namn', 'Nummer', 'Datum', 'Förfaller', 'Belopp'],
+      rows: unpaid,
+    ),
+    problem: unpaid.isEmpty ? 'Tom' : null,
+    checks: [over],
+  );
+
   final items = <PackageItem>[
     overview,
     PackageItem(
@@ -449,24 +493,45 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     ),
     balanceItem.withChecks([over, balOk, zOk, invOk]),
     for (final e in balances.entries)
-      if (e.rows.isNotEmpty && balances.date.compareTo(to) <= 0)
+      if (e.rows.isNotEmpty && balances.date.compareTo(dayBefore) >= 0 && balances.date.compareTo(to) <= 0)
         PackageItem(
           id: 'lager${e.id}',
-          title: 'Lagerlista',
+          title: 'Ingående lagerlista',
           detail: '${e.rows.length} varor ${balances.date}, PDF + Excel',
           table: stockCountTable(e, balances.date),
           checks: [over],
         ),
-    // The stock counted at the end of a year in the period.
+    // The stock counted at the end of a year, in that period and in the one after.
     for (final c in closingStocks)
-      if (c.rows.isNotEmpty && !c.skipped && c.date.compareTo(from) >= 0 && c.date.compareTo(to) <= 0)
+      if (c.rows.isNotEmpty && !c.skipped && c.date.compareTo(dayBefore) >= 0 && c.date.compareTo(to) <= 0)
         PackageItem(
           id: 'lagerslut${c.date}',
-          title: 'Lagerlista ${c.date}',
+          // Last year's closing count opens the period that starts the day after.
+          title: '${c.date == dayBefore ? 'Ingående' : 'Utgående'} lagerlista ${c.date}',
           detail: '${c.rows.length} varor, värde ${c.value.format()}, PDF + Excel',
-          table: stockCountTable(BalanceEntry(id: 'closing', kind: BalanceKind.stock, name: '', amount: c.counted, rows: c.rows), c.date),
+          table: stockCountTable(BalanceEntry(id: 'closing', kind: BalanceKind.stock, name: '', amount: c.counted, rows: c.rows), c.date, closing: c.date != dayBefore),
           checks: [over],
         ),
+    if (yearEnd) unpaidItem,
+    if (countedCash != null)
+      PackageItem(
+        id: 'raknadkassa',
+        title: 'Räknad kassa $to',
+        detail: '${countedCash.format()}, PDF + Excel',
+        table: ReportTable(
+          title: 'Räknad kassa $to',
+          fileName: 'raknad_kassa_$to',
+          headers: const ['Kassa', 'Belopp'],
+          rows: [
+            ['Räknad', excelNumber(countedCash)],
+            if (bookCash != null) ...[
+              ['Enligt appen', excelNumber(bookCash)],
+              ['Skillnad', excelNumber(countedCash - bookCash)],
+            ],
+          ],
+        ),
+        checks: [over],
+      ),
     PackageItem(
       id: 'kontroll',
       title: 'Kontrollrapport',
@@ -486,7 +551,9 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       ReviewIssue('${i.supplier.isEmpty ? 'Okänd leverantör' : i.supplier}: fyll i ${i.missingFields.join(', ')}', IssueTarget.invoice, invoice: i),
     if (balanceItem.problem != null) ReviewIssue('${balanceItem.title}: ${balanceItem.detail}', IssueTarget.balances),
   ];
-  return PackageData(period, profile, month, items, !empty, issues: issueList)..noTill = closed.noTill;
+  return PackageData(period, profile, month, items, !empty, issues: issueList)
+    ..noTill = closed.noTill
+    ..countedCash = countedCash;
 }
 
 /// Månad för månad inside a period of more than one month, as a report: "Årsrapport" for a
@@ -581,7 +648,7 @@ String packageReadme(PackageData d, {String message = ''}) => [
       if (d.yearEnd) ...[
         '',
         'Årsbokslut: ägaren skickar även med:',
-        for (final x in PackageData.yearEndDocs) '- $x',
+        for (final x in d.yearEndToSend) '- $x',
       ],
       if (d.issues.isNotEmpty) ...[
         '',
@@ -618,7 +685,7 @@ String packageMailBody(PackageData d, {required String greeting, required String
     if (d.yearEnd) ...[
       '',
       'Det här är årets sista underlag. Till bokslutet skickar jag även:',
-      for (final x in PackageData.yearEndDocs) '- $x',
+      for (final x in d.yearEndToSend) '- $x',
     ],
     '',
     'Hör av dig om något saknas.',

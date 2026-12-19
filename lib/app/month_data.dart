@@ -22,6 +22,12 @@ class YearMonth {
   String get firstDay => '${SwedishDates.monthKey(year, month)}-01';
   String get lastDay => '${SwedishDates.monthKey(year, month)}-31';
   String get title => SwedishDates.monthTitle(year, month);
+
+  @override
+  bool operator ==(Object other) => other is YearMonth && other.year == year && other.month == month;
+
+  @override
+  int get hashCode => Object.hash(year, month);
 }
 
 class MonthData {

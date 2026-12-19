@@ -55,6 +55,19 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   int _skv = 0;
 
   bool _started = false;
+  AppController? _app;
+
+  /// Another page picked a month: show the period of this kind that holds it.
+  void _monthChanged() {
+    final p = _period, m = _app!.month.value;
+    if (p == null || m == _ym || !mounted) return;
+    setState(() => _period = ReportPeriod.containing(p.kind, DateTime(m.year, m.month, 1), p.startMonth));
+  }
+
+  void _setPeriod(ReportPeriod v) {
+    setState(() => _period = v);
+    _app!.month.value = _ym;
+  }
 
   void _changed() {
     if (!mounted) return;
@@ -71,6 +84,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _app = AppScope.read(context)..month.addListener(_monthChanged);
     _init();
   }
 
@@ -78,11 +92,14 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     final repo = AppScope.read(context).repo;
     final acc = await loadAccounting(repo);
     final start = await repo.fiscalStartMonth();
-    if (mounted) setState(() => _period = ReportPeriod.containing(acc.kind, DateTime.now(), start));
+    if (!mounted) return;
+    final m = _app!.month.value;
+    setState(() => _period = ReportPeriod.containing(acc.kind, DateTime(m.year, m.month, 1), start));
   }
 
   @override
   void dispose() {
+    _app?.month.removeListener(_monthChanged);
     _tabs.dispose();
     super.dispose();
   }
@@ -135,7 +152,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
     if (period.kind == PeriodKind.year) {
       return _YearView(
         year: period.fromDate.year,
-        onMonth: (m) => setState(() => _period = ReportPeriod.containing(PeriodKind.month, DateTime(period.fromDate.year, m, 1), period.startMonth)),
+        onMonth: (m) => _setPeriod(ReportPeriod.containing(PeriodKind.month, DateTime(period.fromDate.year, m, 1), period.startMonth)),
       );
     }
     return _MonthView(ym: YearMonth(period.fromDate.year, period.fromDate.month));
@@ -191,6 +208,11 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) => TabletWidth(maxWidth: 1200, child: Column(
         children: [
+          // The date on top, like the month on Försäljning and Utgifter.
+          if (_period != null)
+            PeriodPicker(value: _period!, onChanged: _setPeriod, showKinds: false)
+          else
+            const SizedBox(height: 48),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: _ReportTabBar(controller: _tabs),
@@ -198,8 +220,9 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
           if (_period != null)
             PeriodPicker(
               value: _period!,
-              onChanged: (v) => setState(() => _period = v),
+              onChanged: _setPeriod,
               kinds: _tabs.index == 1 ? const [PeriodKind.month, PeriodKind.year] : PeriodKind.values,
+              showArrows: false,
             ),
           Expanded(
             // The pages swipe, so these tabs change by tap only.

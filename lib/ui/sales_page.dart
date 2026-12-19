@@ -26,10 +26,16 @@ class SalesPage extends StatefulWidget {
 }
 
 class _SalesPageState extends State<SalesPage> {
-  YearMonth _ym = YearMonth.now();
+  YearMonth get _ym => AppScope.read(context).month.value;
+  set _ym(YearMonth v) => AppScope.read(context).month.value = v;
 
   @override
-  Widget build(BuildContext context) => Reloading<(MonthData, ClosedDays, BankMatchFlags)>(
+  Widget build(BuildContext context) => ValueListenableBuilder<YearMonth>(
+        valueListenable: AppScope.read(context).month,
+        builder: (context, _, _) => _page(),
+      );
+
+  Widget _page() => Reloading<(MonthData, ClosedDays, BankMatchFlags)>(
         deps: _ym.title,
         loader: (c) async => (await MonthData.load(c, _ym), await c.repo.closedDays(), await loadBankMatch(c.repo)),
         builder: (context, data) {

@@ -271,6 +271,8 @@ Acceptance: a Skanna widget opens the camera; an Att göra widget lists what is 
 
 **US-14 – Find what matters on each page.** *As an owner, I want urgent tasks apart from setup tasks, and long forms split into titled groups, so I see what to do first.* On the review forms, each field's name stands above its box and a screen reader reads it on the box.
 
+**US-15 – One month on every page.** *As an owner, I want the month I pick to stay when I move between pages.* Försäljning, Utgifter and Rapporter share the picked month; Översikt shows the current month. Rapporter has the date on top and Månad/Kvartal/Halvår/År under the tabs. A circle in the Översikt hero counts unpaid invoices (red when one is overdue, yellow otherwise, hidden when none); a tap shows the count and sum. Arbetsgivare on SKV has the same two buttons as Moms. The redovisarpaket holds a stock list only for the period where a year opens or closes, marked Ingående or Utgående in the list, the title and the file name. The year end package also lists the unpaid invoices (own and supplier) and the cash counted on the last day, typed in one field; each plus in the year end list picks files.
+
 ## 7. Traceability summary
 
 All "Must" requirements have either an automated test or a manual checklist item in the test plan (03). Requirements with only manual verification: FR-01, FR-02, FR-03, FR-09, FR-11, FR-17, FR-19, FR-24, FR-35, FR-44, FR-45, FR-46. NFR-07 is not measured. See 04 for the gaps this implies.

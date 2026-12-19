@@ -17,6 +17,7 @@ import 'app_icons.dart';
 import 'harvest.dart'; // HARVEST
 import 'dashboard_todo.dart';
 import 'settings/activation_page.dart';
+import 'unpaid_page.dart';
 import 'theme.dart';
 import 'widgets/adaptive.dart';
 import 'widgets/charts.dart';
@@ -67,7 +68,7 @@ class DashboardPage extends StatelessWidget {
           left: [
             const _UpdateCard(),
             const HarvestMonthDone(), // HARVEST
-            _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count),
+            _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count, unpaid: unpaid),
             HarvestYearReview(lastYear), // HARVEST
             if (license.status != LicenseStatus.active)
               Card(
@@ -289,7 +290,8 @@ class _MonthHero extends StatelessWidget {
   final String title;
   final Money vat;
   final int documents;
-  const _MonthHero({required this.report, required this.previous, required this.title, required this.vat, required this.documents});
+  final List<Invoice> unpaid;
+  const _MonthHero({required this.report, required this.previous, required this.title, required this.vat, required this.documents, required this.unpaid});
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +314,10 @@ class _MonthHero extends StatelessWidget {
           ),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Resultat före skatt, $title', style: t.bodySmall?.copyWith(color: soft)),
+          Row(children: [
+            Expanded(child: Text('Resultat före skatt, $title', style: t.bodySmall?.copyWith(color: soft))),
+            if (unpaid.isNotEmpty) _UnpaidDot(unpaid),
+          ]),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -344,6 +349,43 @@ class _MonthHero extends StatelessWidget {
             ),
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// The number of unpaid invoices in the hero's corner: red when one is overdue,
+/// yellow otherwise. A tap says what it means, like the dots on Försäljning.
+class _UnpaidDot extends StatelessWidget {
+  final List<Invoice> unpaid;
+  const _UnpaidDot(this.unpaid);
+
+  @override
+  Widget build(BuildContext context) {
+    final late = unpaid.any((i) => (daysUntil(i.dueDate) ?? 0) < 0);
+    final overdue = unpaid.where((i) => (daysUntil(i.dueDate) ?? 0) < 0).length;
+    final total = Money.sum(unpaid.map((i) => i.total)).format(compact: true);
+    final text = [
+      '${unpaid.length} ${unpaid.length == 1 ? 'obetald faktura' : 'obetalda fakturor'}, $total',
+      if (late) '$overdue har förfallit',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: text,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: () => showHarvestNote(context, text), // HARVEST
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: late ? const Color(0xFFC9372C) : const Color(0xFFF2B33D),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Text('${unpaid.length}',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: late ? Colors.white : const Color(0xFF1F1600), fontWeight: FontWeight.w700)),
+        ),
       ),
     );
   }
