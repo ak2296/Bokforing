@@ -38,12 +38,20 @@ void main() {
     await repo.saveInvoice(inv('betald-efter', '2026-12-21', paid: true, paidDate: '2027-01-05'));
     await repo.saveInvoice(inv('betald', '2026-12-22', paid: true, paidDate: '2026-12-23'));
     await repo.saveInvoice(inv('nasta-ar', '2027-01-02'));
+    await repo.saveInvoice(const Invoice(
+        invoiceDate: '2026-12-28', dueDate: '2027-01-10', supplier: 'Grossisten', invoiceNumber: 'forfaller-januari', total: Money(10000), vatTotal: Money.zero, meta: RecordMeta(source: RecordSource.manual)));
     await repo.setSetting(countedCashKey('2026-12-31'), '123450');
     final d = await loadPackage(AppController(repo), ReportPeriod.containing(PeriodKind.month, DateTime(2026, 12, 1), 1));
     final unpaid = d.items.firstWhere((i) => i.id == 'obetalda').table!;
     expect([for (final r in unpaid.rows) r[2]], unorderedEquals(['obetald', 'betald-efter']));
     expect(d.items.firstWhere((i) => i.id == 'raknadkassa').table!.rows.first, ['Räknad', '1234,50']);
-    expect(d.yearEndToSend, isNot(contains(PackageData.cashDoc)));
+    expect(d.yearEndMissing, isNot(contains(PackageData.cashDoc)));
+    d.attachedDocs.add(PackageData.yearEndDocs.first);
+    expect(d.yearEndMissing, isNot(contains(PackageData.yearEndDocs.first)));
+    expect(packageMailBody(d, greeting: '', ownerEmail: ''), isNot(contains(PackageData.yearEndDocs.first)));
+    expect(d.items.map((i) => i.id), contains('balans'));
+    final november = await loadPackage(AppController(repo), ReportPeriod.containing(PeriodKind.month, DateTime(2026, 11, 1), 1));
+    expect(november.items.map((i) => i.id), isNot(contains('balans')));
   });
 
   test('a short report is one page and a long one takes several', () async {

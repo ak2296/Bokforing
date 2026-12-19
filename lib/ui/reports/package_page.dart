@@ -67,8 +67,8 @@ class _PackagePageState extends State<PackagePage> {
   /// Files the owner attached (the month's bank file, for example). Not kept in the app.
   final List<(String, Uint8List)> _attachments = [];
 
-  /// Which line of the year end list each attached file was picked for: file name to line.
-  final Map<String, String> _attachedFor = {};
+  /// The files picked on each line of the year end list: line to file names.
+  final Map<String, Set<String>> _attachedFor = {};
 
   /// The cash count field under its line in the year end list.
   final TextEditingController _cash = TextEditingController();
@@ -181,7 +181,7 @@ class _PackagePageState extends State<PackagePage> {
       for (final a in added) {
         _attachments.removeWhere((x) => x.$1 == a.$1);
         _attachments.add(a);
-        if (doc != null) _attachedFor[a.$1] = doc;
+        if (doc != null) (_attachedFor[doc] ??= {}).add(a.$1);
       }
     });
   }
@@ -350,6 +350,7 @@ class _PackagePageState extends State<PackagePage> {
                   _accepted.clear();
                   _excluded.clear();
                   _attachments.clear();
+                  _attachedFor.clear();
                   _period = v;
                   _edited = false;
                   _cashOpen = false;
@@ -371,6 +372,9 @@ class _PackagePageState extends State<PackagePage> {
                     d.attachments
                       ..clear()
                       ..addAll(_attachments);
+                    d.attachedDocs
+                      ..clear()
+                      ..addAll([for (final e in _attachedFor.entries) if (e.value.isNotEmpty) e.key]);
                     final ready = packageContents(d);
                     _syncMessage(d);
                     return ListView(
@@ -436,7 +440,7 @@ class _PackagePageState extends State<PackagePage> {
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       child: Row(children: [
-                                        _attachments.any((f) => _attachedFor[f.$1] == x)
+                                        d.attachedDocs.contains(x)
                                             ? Icon(Icons.check_circle, size: 22, color: AppTheme.seed)
                                             : Icon(Icons.add_circle, size: 22, color: AppTheme.pumpkin),
                                         const SizedBox(width: 12),
@@ -469,7 +473,12 @@ class _PackagePageState extends State<PackagePage> {
                                       tooltip: 'Ta bort ${a.$1}',
                                       visualDensity: VisualDensity.compact,
                                       icon: const Icon(AppIcons.close, size: 18),
-                                      onPressed: () => setState(() => _attachments.remove(a)),
+                                      onPressed: () => setState(() {
+                                        _attachments.remove(a);
+                                        for (final names in _attachedFor.values) {
+                                          names.remove(a.$1);
+                                        }
+                                      }),
                                     ),
                                   ]),
                                 ),
@@ -524,7 +533,7 @@ class _PackagePageState extends State<PackagePage> {
                         if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
                         const SizedBox(height: 12),
                         Text(
-                            'Mappen är en ZIP-fil med en PDF och en Excelfil per rapport, SIE-filen och en läsmig-fil. Mejlet öppnas i din e-postapp och du trycker själv på skicka. Allt bygger på det som är registrerat i Quee. Balansräkningen är ett utkast.',
+                            'Mappen är en ZIP-fil med en PDF och en Excelfil per rapport, SIE-filen och en läsmig-fil. Mejlet öppnas i din e-postapp och du trycker själv på skicka. Allt bygger på det som är registrerat i Quee.${d.yearEnd ? ' Balansräkningen är ett utkast.' : ''}',
                             style: t.bodySmall),
                       ],
                     );

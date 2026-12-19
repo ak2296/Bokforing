@@ -38,8 +38,11 @@ def print_pdf(uri: str, out: str) -> None:
     if os.path.exists(out):
         os.remove(out)
     if os.path.exists(EDGE):
-        subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=5000",
-                        f"--print-to-pdf={out}", uri], capture_output=True)
+        # A profile of its own: with the owner's Edge open, a shared one returns at once and
+        # writes the file later, half done or while the fallback below is writing it.
+        with tempfile.TemporaryDirectory(prefix="quee-edge-", ignore_cleanup_errors=True) as prof:
+            subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=5000",
+                            f"--user-data-dir={prof}", f"--print-to-pdf={out}", uri], capture_output=True)
         if os.path.exists(out) and os.path.getsize(out) > 0:
             return
     # Firefox uses one paper size for the whole print, so a page per chapter of its own

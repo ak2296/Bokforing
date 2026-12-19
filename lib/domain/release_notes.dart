@@ -15,6 +15,12 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(64, '19 december 2026', 'Årsbokslutet på rätt plats', [
+    ('Årets sista paket:', 'balansräkning, avskrivningsplan och lånplan följer bara med här.'),
+    ('Rapporter:', 'balansunderlag och inkomstdeklaration visas för årets sista period.'),
+    ('Att betala:', 'skatt och moms som inte markerats betald ligger kvar från tidigare perioder.'),
+    ('Obetalda fakturor:', 'listan i årets sista paket går efter förfallodagen.'),
+  ]),
   ReleaseNote(63, '19 december 2026', 'En månad på alla sidor', [
     ('Samma månad:', 'välj månad på Försäljning, Utgifter eller Rapporter, så visar de andra samma månad.'),
     ('Rapporter:', 'datumet ligger överst, och Månad, Kvartal, Halvår och År under flikarna.'),
@@ -33,13 +39,6 @@ const releaseNotes = <ReleaseNote>[
   ]),
   ReleaseNote(61, '18 december 2026', 'Widgetarna har fått ny design', [
     ('Att göra:', 'knappen Skanna ligger överst, och varje rad visar sitt datum.'),
-  ]),
-  ReleaseNote(60, '18 december 2026', 'Widgetar och Öppna med Quee', [
-    ('Widgetar:', 'lägg Skanna eller Att göra på hemskärmen. Varje rad öppnar rätt sida.'),
-    ('Skicka felsökningsfil:', 'ett tryck öppnar ett mejl till oss med filen bifogad.'),
-    ('Öppna med Quee:', 'när bankfilen är nedladdad, tryck på den och välj Quee. Bankkontrollen öppnas direkt.'),
-    ('Fel fil:', 'om inget i filen stämmer får du en varning, och resultatet sparas inte.'),
-    ('Uppdatering i bakgrunden:', 'du kan lämna appen medan den nya versionen hämtas. Tryck på notisen för att installera.'),
   ]),
 ];
 

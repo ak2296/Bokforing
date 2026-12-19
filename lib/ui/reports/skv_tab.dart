@@ -8,11 +8,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/app_controller.dart';
+import '../../data/accounting_settings.dart';
+import '../../data/tax_due_finder.dart';
 import '../../data/agi_contact_store.dart';
 import '../../data/balances_store.dart';
 import '../../data/eu_sales_store.dart';
 import '../../data/year_ledger.dart';
 import '../../data/vat_manual_store.dart';
+import '../../domain/tax_matcher.dart';
 import '../../domain/agi.dart';
 import '../../domain/dates.dart';
 import '../../domain/ledger.dart';
@@ -64,6 +67,7 @@ class _SkvTabState extends State<SkvTab> {
   Map<int, int>? _manual;
   TaxPayment? _momsPaid;
   List<_AgiMonth> _agi = const [];
+  List<TaxDue> _earlier = const [];
   List<TaxPayment> _payments = const [];
   Map<String, Set<String>> _before = const {};
   AgiContact _contact = const AgiContact();
@@ -110,6 +114,7 @@ class _SkvTabState extends State<SkvTab> {
     final contact = await loadAgiContact(repo);
     final ocr = await repo.setting(ocrKey) ?? '';
     final payments = [for (final p in await repo.taxPaymentsBetween(period.from, period.to)) if (p.kind != TaxPayment.yearTax) p];
+    final earlier = [for (final d in await openTaxDues(repo, period.from, period.from)) if (d.amount.ore > 0) d];
     final eu = await loadEuSales(repo, period.fileTag);
     final form = await repo.companyForm();
     NeDraft? ne;
@@ -148,8 +153,19 @@ class _SkvTabState extends State<SkvTab> {
         _manual = manual;
         _momsPaid = momsPaid;
         _agi = agi;
+        _earlier = earlier;
       });
     }
+  }
+
+  Future<void> _openEarlier(TaxDue d) async {
+    if (d.kind == TaxPayment.agi) return _open(_agiPage(d.tag));
+    final repo = AppScope.read(context).repo;
+    var kind = (await loadAccounting(repo)).kind;
+    if (!VatReturn.supports(kind)) kind = PeriodKind.quarter;
+    final p = ReportPeriod.containing(kind, DateTime.parse(d.periodEnd), widget.period.startMonth);
+    final ledger = await loadLedgerBetween(repo, p.from, p.to);
+    if (mounted) _open(MomsFilePage(period: p, ledger: ledger, profile: widget.profile));
   }
 
   Future<void> _editManual() async {
@@ -416,6 +432,10 @@ class _SkvTabState extends State<SkvTab> {
     final agiTable = agiUnderlag(period.title, [for (final a in _agi) a.agi]);
     final paymentsTable = taxPaymentsTable(period.title, _payments, taxPaymentLabel);
     final dueItems = <_Due>[
+      // Not marked as paid from before this period: still to pay.
+      for (final d in _earlier)
+        _Due(d.kind == TaxPayment.agi ? AppIcons.people : AppIcons.cloudUpload, d.label,
+            d.dueDate == null ? 'Tidigare period' : 'Senast ${SwedishDates.mediumDay(d.dueDate!)}', d.amount.ore ~/ 100, () => _openEarlier(d)),
       if (supported && _momsPaid == null && r.toPay != 0)
         _Due(AppIcons.cloudUpload, 'Moms ${period.title}', 'Lämna momsfilen och markera betalningen', r.toPay,
             () => _open(MomsFilePage(period: period, ledger: widget.ledger, profile: widget.profile))),
@@ -430,7 +450,9 @@ class _SkvTabState extends State<SkvTab> {
     final ne = _ne;
     final sru = _sru();
     final incomeTax = <Widget>[
-      if (_form == null)
+      if (period.to != period.yearTo)
+        const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Lämnas en gång om året, för hela räkenskapsåret. Välj årets sista period ovan.'))
+      else if (_form == null)
         const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Välj företagsform under Inställningar, företagskortet, så visas rätt deklaration.'))
       else if (_form == CompanyForm.aktiebolag)
         ..._ink2 == null
@@ -623,7 +645,7 @@ class _SkvTabState extends State<SkvTab> {
             label: 'Övriga deklarationer, ${period.title}',
             value: 'Två deklarationer',
             extraChips: [
-              HeroStat('Inkomstdeklaration', _form == CompanyForm.aktiebolag ? 'INK2 ${period.yearTo.substring(0, 4)}' : (ne == null ? '–' : 'NE ${period.yearTo.substring(0, 4)}'), onTap: () => _scrollTo(_incomeKey)),
+              HeroStat('Inkomstdeklaration', period.to != period.yearTo ? 'Vid årets slut' : _form == CompanyForm.aktiebolag ? 'INK2 ${period.yearTo.substring(0, 4)}' : (ne == null ? '–' : 'NE ${period.yearTo.substring(0, 4)}'), onTap: () => _scrollTo(_incomeKey)),
               HeroStat('EU-försäljning', summary == null ? 'Månad eller kvartal' : (_eu.isEmpty ? 'Ingen' : kr(euSum)), onTap: () => _scrollTo(_euKey)),
             ],
           ),

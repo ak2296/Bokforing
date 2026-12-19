@@ -136,8 +136,11 @@ class PackageData {
   /// The till counted on the year's last day; null until the owner types it.
   Money? countedCash;
 
-  /// What the owner still sends beside the package: a typed cash count is already in it.
-  List<String> get yearEndToSend => [for (final x in yearEndDocs) if (x != cashDoc || countedCash == null) x];
+  /// Lines of the year end list the owner has attached a file for.
+  final Set<String> attachedDocs = {};
+
+  /// What the package still lacks for the closing: no file attached, no cash typed.
+  List<String> get yearEndMissing => [for (final x in yearEndDocs) if (x == cashDoc ? countedCash == null : !attachedDocs.contains(x)) x];
 
   String get folderName => 'Redovisarpaket ${period.fileTag}';
 
@@ -416,14 +419,15 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
   final countedCash = countedOre == null ? null : Money(countedOre);
   final unpaid = <List<String>>[];
   if (yearEnd) {
-    // Unpaid on the last day: dated in the year or before, paid later or not at all.
+    // Unpaid on the last day: due by then, paid later or not at all. Due in January belongs to January.
     for (final s in await repo.salesInvoicesBetween('2000-01-01', to)) {
-      if (s.invoiceDate.compareTo(to) <= 0 && (s.paidDate == null || s.paidDate!.compareTo(to) > 0)) {
+      final due = s.dueDate == null || s.dueDate!.isEmpty ? s.invoiceDate : s.dueDate!;
+      if (due.compareTo(to) <= 0 && (s.paidDate == null || s.paidDate!.compareTo(to) > 0)) {
         unpaid.add(['Kund', s.customer, s.invoiceNumber, s.invoiceDate, s.dueDate ?? '', excelNumber(s.total)]);
       }
     }
     for (final i in await repo.invoicesBetween('2000-01-01', '2999-12-31')) {
-      if (i.invoiceDate.compareTo(to) <= 0 && (!i.paid || (i.paidDate != null && i.paidDate!.compareTo(to) > 0))) {
+      if (i.bookingDate.compareTo(to) <= 0 && (!i.paid || (i.paidDate != null && i.paidDate!.compareTo(to) > 0))) {
         unpaid.add(['Leverantör', i.supplier, i.invoiceNumber, i.invoiceDate, i.dueDate ?? '', excelNumber(i.total)]);
       }
     }
@@ -491,7 +495,13 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       problem: empty ? 'Tom' : null,
       checks: common,
     ),
-    balanceItem.withChecks([over, balOk, zOk, invOk]),
+    // The balance sheet belongs to the closing of the year.
+    if (yearEnd) balanceItem.withChecks([over, balOk, zOk, invOk]),
+    // The plans for write-off and loans belong to the closing, when the balance sheet is there.
+    if (yearEnd && balanceItem.table != null && balances.entries.any((e) => depreciationPlan(e, 2000).isNotEmpty))
+      PackageItem(id: 'avskrivning', title: 'Avskrivningsplan', detail: 'PDF + Excel', table: depreciationTable(balances)),
+    if (yearEnd && balanceItem.table != null && balances.entries.any((e) => loanFirstMonth(e) != null))
+      PackageItem(id: 'lanplan', title: 'Lånplan', detail: 'PDF + Excel', table: loanTable(balances)),
     for (final e in balances.entries)
       if (e.rows.isNotEmpty && balances.date.compareTo(dayBefore) >= 0 && balances.date.compareTo(to) <= 0)
         PackageItem(
@@ -549,7 +559,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     if (missing.length > 10) ReviewIssue('… och ${missing.length - 10} dagar till saknar Z-rapport', IssueTarget.none),
     for (final i in incomplete)
       ReviewIssue('${i.supplier.isEmpty ? 'Okänd leverantör' : i.supplier}: fyll i ${i.missingFields.join(', ')}', IssueTarget.invoice, invoice: i),
-    if (balanceItem.problem != null) ReviewIssue('${balanceItem.title}: ${balanceItem.detail}', IssueTarget.balances),
+    if (yearEnd && balanceItem.problem != null) ReviewIssue('${balanceItem.title}: ${balanceItem.detail}', IssueTarget.balances),
   ];
   return PackageData(period, profile, month, items, !empty, issues: issueList)
     ..noTill = closed.noTill
@@ -645,10 +655,10 @@ String packageReadme(PackageData d, {String message = ''}) => [
       'Innehåll:',
       for (final i in packageContents(d)) '- ${i.title}',
       for (final (name, _) in d.attachments) '- $name (bifogad av ägaren)',
-      if (d.yearEnd) ...[
+      if (d.yearEnd && d.yearEndMissing.isNotEmpty) ...[
         '',
-        'Årsbokslut: ägaren skickar även med:',
-        for (final x in d.yearEndToSend) '- $x',
+        'Årsbokslut, inte med i mappen:',
+        for (final x in d.yearEndMissing) '- $x',
       ],
       if (d.issues.isNotEmpty) ...[
         '',
@@ -662,7 +672,7 @@ String packageReadme(PackageData d, {String message = ''}) => [
       ],
       '',
       'Allt bygger på det som är registrerat i Quee. Beräknad moms är inte en momsdeklaration.',
-      'Balansräkning och avskrivningar är utkast som din redovisare avgör.',
+      if (d.yearEnd) 'Balansräkning och avskrivningar är utkast som din redovisare avgör.',
     ].join('\r\n');
 
 /// The e-mail text to the accountant.
@@ -684,8 +694,8 @@ String packageMailBody(PackageData d, {required String greeting, required String
     ],
     if (d.yearEnd) ...[
       '',
-      'Det här är årets sista underlag. Till bokslutet skickar jag även:',
-      for (final x in d.yearEndToSend) '- $x',
+      d.yearEndMissing.isEmpty ? 'Det här är årets sista underlag.' : 'Det här är årets sista underlag. Till bokslutet är det här inte med:',
+      for (final x in d.yearEndMissing) '- $x',
     ],
     '',
     'Hör av dig om något saknas.',

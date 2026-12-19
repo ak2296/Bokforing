@@ -690,42 +690,45 @@ class _AccountingBody extends StatelessWidget {
                 onPrint: () => printTable(context, cashReportTable(data.sales, p.title, online: data.online), data.profile),
               ),
           ]),
-        const _Step(3, 'Balansunderlag', text: 'Balansen visas under Bokslut. Här sparar och skriver du ut den.'),
-        if (!balanceOk)
-          _NeedsCard(
-            icon: AppIcons.report,
-            text: data.balances.isEmpty
-                ? 'Balansräkningen behöver dina ingående balanser: bank, tillgångar och lån den första dagen på räkenskapsåret.'
-                : 'Dina ingående balanser gäller från ${data.balances.date}, efter den här perioden. Välj en period från det datumet.',
-            below: const _OpeningBalances(),
-          )
-        else
-          LedgerCard(children: [
-            _ExportRow(
-              label: 'Balansräkning (utkast)',
-              onPdf: () => sheet((s) => exportTablePdf(context, balanceSheetTable(s), data.profile)),
-              onExcel: () => sheet((s) => exportTableCsv(context, balanceSheetTable(s))),
-              onPrint: () => sheet((s) => printTable(context, balanceSheetTable(s), data.profile)),
-            ),
-            if (data.balances.entries.any((e) => depreciationPlan(e, 2000).isNotEmpty))
+        // The balance papers belong to the closing of the year.
+        if (p.to == p.yearTo) ...[
+          const _Step(3, 'Balansunderlag', text: 'Balansen visas under Bokslut. Här sparar och skriver du ut den.'),
+          if (!balanceOk)
+            _NeedsCard(
+              icon: AppIcons.report,
+              text: data.balances.isEmpty
+                  ? 'Balansräkningen behöver dina ingående balanser: bank, tillgångar och lån den första dagen på räkenskapsåret.'
+                  : 'Dina ingående balanser gäller från ${data.balances.date}, efter den här perioden. Välj en period från det datumet.',
+              below: const _OpeningBalances(),
+            )
+          else
+            LedgerCard(children: [
               _ExportRow(
-                label: 'Avskrivningsplan',
-                onPdf: () => exportTablePdf(context, depreciationTable(data.balances), data.profile),
-                onExcel: () => exportTableCsv(context, depreciationTable(data.balances)),
-                onPrint: () => printTable(context, depreciationTable(data.balances), data.profile),
+                label: 'Balansräkning (utkast)',
+                onPdf: () => sheet((s) => exportTablePdf(context, balanceSheetTable(s), data.profile)),
+                onExcel: () => sheet((s) => exportTableCsv(context, balanceSheetTable(s))),
+                onPrint: () => sheet((s) => printTable(context, balanceSheetTable(s), data.profile)),
               ),
-            if (data.balances.entries.any((e) => loanFirstMonth(e) != null))
-              _ExportRow(
-                label: 'Lånplan',
-                onPdf: () => exportTablePdf(context, loanTable(data.balances), data.profile),
-                onExcel: () => exportTableCsv(context, loanTable(data.balances)),
-                onPrint: () => printTable(context, loanTable(data.balances), data.profile),
-              ),
-          ]),
-        const SizedBox(height: 8),
-        if (balanceOk) const _OpeningBalances(),
-        const SizedBox(height: 8),
-        Text('Utkast, baserat på uppgifter du lagt in. Inte en officiell balansräkning.', style: t.bodySmall),
+              if (data.balances.entries.any((e) => depreciationPlan(e, 2000).isNotEmpty))
+                _ExportRow(
+                  label: 'Avskrivningsplan',
+                  onPdf: () => exportTablePdf(context, depreciationTable(data.balances), data.profile),
+                  onExcel: () => exportTableCsv(context, depreciationTable(data.balances)),
+                  onPrint: () => printTable(context, depreciationTable(data.balances), data.profile),
+                ),
+              if (data.balances.entries.any((e) => loanFirstMonth(e) != null))
+                _ExportRow(
+                  label: 'Lånplan',
+                  onPdf: () => exportTablePdf(context, loanTable(data.balances), data.profile),
+                  onExcel: () => exportTableCsv(context, loanTable(data.balances)),
+                  onPrint: () => printTable(context, loanTable(data.balances), data.profile),
+                ),
+            ]),
+          const SizedBox(height: 8),
+          if (balanceOk) const _OpeningBalances(),
+          const SizedBox(height: 8),
+          Text('Utkast, baserat på uppgifter du lagt in. Inte en officiell balansräkning.', style: t.bodySmall),
+        ],
       ],
     );
   }

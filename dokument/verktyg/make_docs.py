@@ -16,6 +16,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import headless  # noqa: E402
+import pymupdf  # noqa: E402
 DOCS = [
     "dokument/anvandarguide/anvandarguide-telefon.html",
     "dokument/anvandarguide/anvandarguide-A6-tryckfil.html",
@@ -24,6 +25,14 @@ DOCS = [
     "dokument/forpackning/forpackning-tryckfil.html",
     "dokument/forpackning/forpackning-stans.html",
 ]
+
+
+def check_pages(src, out) -> None:
+    """The browser can stop printing half way when the computer is busy."""
+    want = len(re.findall(r'<section class="page', src.read_text(encoding="utf-8")))
+    with pymupdf.open(out) as doc:
+        if len(doc) != want:
+            sys.exit(f"{out.name}: {len(doc)} sidor av {want}. Kör om make_docs.")
 
 
 def main() -> int:
@@ -37,6 +46,8 @@ def main() -> int:
             continue
         out = src.with_suffix(".pdf")
         headless.print_pdf(src.as_uri(), str(out))
+        if rel.startswith("dokument/anvandarguide/"):
+            check_pages(src, out)
         print(f"{rel} -> {out.name}")
     # The titles of the chapters, for the contents list in the app's guide reader.
     html = (ROOT / "dokument/anvandarguide/anvandarguide.html").read_text(encoding="utf-8")
