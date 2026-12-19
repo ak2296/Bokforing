@@ -12,6 +12,8 @@ import pathlib
 import re
 import sys
 
+import pymupdf
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PDF = ROOT / "dokument/anvandarguide/anvandarguide-A6-tryckfil.pdf"
 BOX_HTML = ROOT / "dokument/forpackning/forpackning.html"
@@ -22,8 +24,9 @@ STITCH = 1.3    # stitching and the bulge of a folded booklet, factor
 
 
 def pages() -> int:
-    data = PDF.read_bytes()
-    return len(re.findall(rb"/Type\s*/Page[^s]", data))
+    # Page objects sit in compressed streams, so a text search misses some.
+    with pymupdf.open(PDF) as doc:
+        return len(doc)
 
 
 def main() -> None:
