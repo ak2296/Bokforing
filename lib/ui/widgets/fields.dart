@@ -48,6 +48,9 @@ class MoneyField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final String hint;
 
+  /// A return: the amount gets its minus while it is typed.
+  final bool minus;
+
   const MoneyField({
     super.key,
     required this.controller,
@@ -57,6 +60,7 @@ class MoneyField extends StatefulWidget {
     this.required = true,
     this.onChanged,
     this.hint = 't.ex. 1250,50',
+    this.minus = false,
   });
 
   @override
@@ -117,6 +121,7 @@ class _MoneyFieldState extends State<MoneyField> {
         textAlign: TextAlign.right,
         keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
         decoration: _decoration(context, widget.confidence, hint: widget.hint, suffix: 'kr'),
+        inputFormatters: [if (widget.minus) MinusFormatter()],
         onChanged: widget.onChanged,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         validator: (v) {
@@ -124,6 +129,17 @@ class _MoneyFieldState extends State<MoneyField> {
           return Money.parse(v!) == null ? 'Ange ett belopp, t.ex. 1250,50' : null;
         },
       ));
+}
+
+/// Puts a minus before what is typed; the minus goes when the last digit does.
+class MinusFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp('[-−]'), '');
+    final text = digits.isEmpty ? '' : '-$digits';
+    final at = newValue.selection.end + text.length - newValue.text.length;
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: at.clamp(0, text.length)));
+  }
 }
 
 class DateField extends StatelessWidget {
@@ -203,6 +219,7 @@ class PlainField extends StatelessWidget {
   final bool enabled;
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboardType;
+  final FocusNode? focusNode;
 
   const PlainField({
     super.key,
@@ -212,11 +229,13 @@ class PlainField extends StatelessWidget {
     this.enabled = true,
     this.onChanged,
     this.keyboardType,
+    this.focusNode,
   });
 
   @override
   Widget build(BuildContext context) => LabeledField(label, TextFormField(
         controller: controller,
+        focusNode: focusNode,
         enabled: enabled,
         keyboardType: keyboardType,
         decoration: _decoration(context, confidence),

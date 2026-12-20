@@ -127,7 +127,9 @@ class MonthPill extends StatelessWidget {
   final VoidCallback onNext;
   /// Gets the title's own context, so a picker can open right under it.
   final void Function(BuildContext)? onTitle;
-  const MonthPill({super.key, required this.title, required this.onPrevious, required this.onNext, this.onTitle});
+  const MonthPill({super.key, required this.title, required this.onPrevious, required this.onNext, this.onTitle, this.previousLabel = 'Föregående månad', this.nextLabel = 'Nästa månad'});
+  /// What the arrows are called: a picker for quarters and years is not about months.
+  final String previousLabel, nextLabel;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -139,7 +141,7 @@ class MonthPill extends StatelessWidget {
         ),
         // Only the month itself opens the picker; everything left or right of it steps a month.
         child: Row(children: [
-          _step('Föregående månad', AppIcons.chevronLeft, Alignment.centerLeft, onPrevious),
+          _step(previousLabel, AppIcons.chevronLeft, Alignment.centerLeft, onPrevious),
           Builder(builder: (at) => InkWell(
                 onTap: onTitle == null ? null : () => onTitle!(at),
                 child: Padding(
@@ -152,7 +154,7 @@ class MonthPill extends StatelessWidget {
                   ]),
                 ),
               )),
-          _step('Nästa månad', AppIcons.chevronRight, Alignment.centerRight, onNext),
+          _step(nextLabel, AppIcons.chevronRight, Alignment.centerRight, onNext),
         ]),
       );
 

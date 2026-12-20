@@ -140,8 +140,8 @@ def utgifter() -> str:
 
 def rapporter() -> str:
     body = f"""<div class="body">
+  <div class="month">‹ &nbsp; ▦ November 2026 &nbsp; ›</div>
   <div class="tabs five"><div>Kontroll</div><div>Period</div><div>Moms</div><div>Bokslut</div><div class="on">Redovisning</div></div>
-  <div class="month">‹ &nbsp; November 2026 &nbsp; ›</div>
   <div class="pkg"><span class="vatic"></span><div><b>Redovisarpaket</b><br><span>Rapporter och SIE-fil i en mapp, e-post eller sms</span></div><span>›</span></div>
   <div class="stp"><i>1</i>SIE-fil</div>
   <div class="card"><div class="rl"><span>SIE-fil till redovisaren</span><b>›</b></div><div class="rl"><span>Momsfil till Skatteverket</span><b>›</b></div><div class="rl"><span>Förhandsvisa SIE</span><b>›</b></div></div>

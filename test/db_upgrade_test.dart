@@ -21,6 +21,7 @@ Future<String> oldDatabase(Directory dir) async {
   await db.execute('ALTER TABLE business_profile DROP COLUMN city');
   await db.execute('ALTER TABLE payslips DROP COLUMN pay_method');
   await db.execute('ALTER TABLE payslips DROP COLUMN pay_split');
+  await db.execute('ALTER TABLE payslips DROP COLUMN details');
   await db.execute('PRAGMA user_version = 13');
   await db.close();
   return path;
@@ -50,6 +51,10 @@ void main() {
     expect((await repo.taxPayment(TaxPayment.agi, '2026-11'))?.amount, const Money(100000));
     await repo.saveSalesInvoice(const SalesInvoice(invoiceDate: '2026-12-01', customer: 'Kund AB', total: Money(125000), meta: RecordMeta(source: RecordSource.manual)));
     expect((await repo.salesInvoicesBetween('2026-12-01', '2026-12-31')).single.total, const Money(125000));
+    await repo.savePayslip(const Payslip(
+        payoutDate: '2026-12-01', gross: Money(100000), employerFee: Money(31420), tax: Money(30000),
+        details: {'anstnr': '12', 'skattesats': '30', 'arbetad': '160'}, meta: RecordMeta(source: RecordSource.manual)));
+    expect((await repo.payslipsBetween('2026-12-01', '2026-12-31')).single.details, {'anstnr': '12', 'skattesats': '30'});
     await db.close();
   });
 

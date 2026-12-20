@@ -576,7 +576,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
 
   Widget _totalField(InvoiceDraft? d, Confidence? Function(Extracted<Object?>?) conf, {String hint = 't.ex. 1250,50'}) => KeyedSubtree(
         key: _totalKey,
-        child: MoneyField(controller: _total, label: 'Summa (att betala)', hint: hint, confidence: conf(d?.total), enabled: _editing, onChanged: _changed),
+        child: MoneyField(controller: _total, label: 'Summa (att betala)', hint: hint, confidence: conf(d?.total), enabled: _editing, onChanged: _changed, minus: _isCredit),
       );
 
   Widget _vatField(InvoiceDraft? d, Confidence? Function(Extracted<Object?>?) conf, {String hint = 't.ex. 1250,50'}) => _noVat
@@ -592,6 +592,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
           confidence: conf(d?.vatTotal),
           enabled: _editing,
           required: false,
+          minus: _isCredit,
           onChanged: (v) {
             _vatCalculated = false;
             _changed();
@@ -841,6 +842,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
                     child: LabeledField(r.calculated ? 'Moms (beräknad)' : 'Moms', TextFormField(
                       controller: r.amount,
                       enabled: _editing,
+                      inputFormatters: [if (_isCredit) MinusFormatter()],
                       textAlign: TextAlign.right,
                       style: moneyStyle,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),

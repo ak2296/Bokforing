@@ -6,14 +6,18 @@ import '../../domain/models.dart';
 import '../../domain/money.dart';
 import '../../domain/pay_method.dart';
 import '../../domain/payslip_parser.dart';
+import '../../domain/payslip_people.dart';
+import '../../domain/payslip_rates.dart';
 import '../../domain/text_patterns.dart';
 import '../scan/scan_context.dart';
 import '../scan/scan_flow.dart';
 import '../settings/activation_page.dart';
+import '../app_icons.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/fields.dart';
 import '../widgets/pay_method_choice.dart';
+import 'payslip_output.dart';
 import 'review_common.dart';
 
 /// "Kontrollera uppgifterna" for a lönebesked: scan, manual entry or editing a
@@ -39,7 +43,24 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
   late final TextEditingController _name, _pnr, _from, _to, _payout, _gross, _fee, _tax;
   bool _edited = false;
   bool _saving = false;
+
+  /// True while the fee is the app's own figure: new, typed by hand, not overwritten.
+  late bool _feeAuto = widget.existing == null && widget.draft == null;
+
+  /// The tax is typed as a percentage or as an amount; a paper or a saved one has the amount.
+  late bool _byPercent = widget.existing == null && widget.draft == null;
+
+  /// The age group the user picked; until then it follows the personnummer.
+  FeeAge? _age;
+  FeeAge get _feeAge => _age ?? feeAgeFor(_pnr.text, _payout.text.trim());
+  late final Map<String, TextEditingController> _more = {
+    for (final k in Payslip.detailLabels.keys) k: TextEditingController(),
+  };
   PayMethod _payMethod = PayMethod.bank;
+
+  /// Employees on earlier lönebesked, offered on a new one typed by hand.
+  List<Payslip> _people = const [];
+  final _nameFocus = FocusNode();
   List<PaymentPart> _split = [];
 
   @override
@@ -57,8 +78,38 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
     _gross = TextEditingController(text: money(e?.gross ?? d?.gross.value));
     _fee = TextEditingController(text: money(e?.employerFee ?? d?.employerFee.value));
     _tax = TextEditingController(text: money(e?.tax ?? d?.tax.value));
+    for (final entry in e?.details.entries ?? const <MapEntry<String, String>>[]) {
+      _more[entry.key]?.text = entry.value;
+    }
+    // A saved percentage keeps calculating the tax when the bruttolön is changed.
+    if (_more['skattesats']!.text.isNotEmpty) _byPercent = true;
     _payMethod = e?.payMethod ?? PayMethod.bank;
     if (e != null && e.paymentSplit.length > 1) _split = [...e.paymentSplit];
+    if (e == null && d == null) _loadPeople();
+  }
+
+  Future<void> _loadPeople() async {
+    final repo = context.getInheritedWidgetOfExactType<AppScope>()?.notifier?.repo;
+    if (repo == null) return;
+    final people = payslipPeople(await repo.payslipsBetween('0000-01-01', '9999-12-31'));
+    if (mounted) setState(() => _people = people);
+  }
+
+  /// Fills the form as that person's latest payslip; the dates stay.
+  void _pick(Payslip p) {
+    for (final entry in _more.entries) {
+      entry.value.text = p.details[entry.key] ?? '';
+    }
+    _name.text = p.employeeName;
+    _pnr.text = p.personnummer;
+    _gross.text = p.gross.toInput();
+    _tax.text = p.tax.toInput();
+    _byPercent = p.details.containsKey('skattesats');
+    _age = null;
+    _feeAuto = true;
+    _payMethod = p.payMethod;
+    _split = [];
+    _recalculate();
   }
 
   /// What is paid out, bruttolön minus preliminär skatt, or null while unclear.
@@ -84,13 +135,65 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _pnr, _from, _to, _payout, _gross, _fee, _tax]) {
+    for (final c in [_name, _pnr, _from, _to, _payout, _gross, _fee, _tax, ..._more.values]) {
       c.dispose();
     }
+    _nameFocus.dispose();
     super.dispose();
   }
 
   void _changed([String? _]) => setState(() => _edited = true);
+
+  /// Fills the fee and, with a skattesats, the tax from the bruttolön.
+  void _recalculate([String? _]) {
+    final gross = Money.parse(_gross.text);
+    if (_feeAuto) {
+      _fee.text = gross == null ? '' : employerFee(gross, _feeAge, _payout.text.trim()).toInput();
+    }
+    if (_byPercent) _tax.text = (gross == null ? null : taxFor(gross, _more['skattesats']!.text))?.toInput() ?? '';
+    _changed();
+  }
+
+  Map<String, String> get _details => {
+        for (final e in _more.entries)
+          if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
+      };
+
+  /// The form as it stands, for the paper; null (and says why) while an amount is missing.
+  Payslip? _current() {
+    final gross = Money.parse(_gross.text);
+    final fee = Money.parse(_fee.text);
+    final tax = Money.parse(_tax.text);
+    if (!SwedishDates.isValidIso(_payout.text.trim()) || gross == null || gross.isZero || fee == null || tax == null) {
+      _blocked('Fyll i utbetalningsdatum, bruttolön, avgift och skatt först.', _grossKey);
+      return null;
+    }
+    return Payslip(
+      id: widget.existing?.id,
+      employeeName: _name.text.trim(),
+      personnummer: _pnr.text.trim(),
+      periodFrom: _validDate(_from),
+      periodTo: _validDate(_to),
+      payoutDate: _payout.text.trim(),
+      gross: gross,
+      employerFee: fee,
+      tax: tax,
+      payMethod: _payMethod,
+      paymentSplit: _splitOf(gross - tax),
+      details: _details,
+      meta: const RecordMeta(source: RecordSource.manual),
+    );
+  }
+
+  Future<void> _paper(PayslipPaper way) async {
+    final p = _current();
+    if (p == null) return;
+    final repo = AppScope.read(context).repo;
+    final company = await repo.profile();
+    final earlier = await repo.payslipsBetween('${p.payoutDate.substring(0, 4)}-01-01', p.payoutDate);
+    if (!mounted) return;
+    await outputPayslip(context, p, way, company: company, earlier: earlier);
+  }
 
   String? _validDate(TextEditingController c) {
     final t = c.text.trim();
@@ -191,6 +294,128 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
     showBlocked(context, message, key);
   }
 
+  /// "Anställd", with the earlier employees listed as the name is typed.
+  Widget _nameSearch(Confidence? confidence) => LayoutBuilder(
+        builder: (context, box) => RawAutocomplete<Payslip>(
+          textEditingController: _name,
+          focusNode: _nameFocus,
+          displayStringForOption: (p) => p.employeeName,
+          optionsBuilder: (v) {
+            final q = v.text.trim().toLowerCase();
+            return _people.where((p) => p.employeeName.toLowerCase().contains(q));
+          },
+          onSelected: _pick,
+          fieldViewBuilder: (context, controller, focus, _) => PlainField(
+              controller: controller, focusNode: focus, label: 'Anställd', confidence: confidence, onChanged: _changed),
+          optionsViewBuilder: (context, onSelected, options) => Align(
+            alignment: Alignment.topLeft,
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth, maxHeight: 240),
+                child: ListView(padding: EdgeInsets.zero, shrinkWrap: true, children: [
+                  for (final p in options) ListTile(title: Text(p.employeeName), onTap: () => onSelected(p)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  /// "Preliminär skatt" with the % / kr switch on the same row.
+  Widget _taxInput(PayslipDraft? d, Confidence? confidence) {
+    final t = Theme.of(context).textTheme;
+    final tax = Money.parse(_tax.text);
+    Widget side(bool percent, String text, String label) {
+      final on = _byPercent == percent;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        // The pill is small; the tap area around it stays 44 high.
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            _byPercent = percent;
+            // A percentage left over would be printed beside a typed amount.
+            if (percent && _more['skattesats']!.text.isEmpty) _tax.clear();
+            _recalculate();
+          },
+          child: SizedBox(
+            width: 40,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: on ? AppTheme.seed : null, shape: BoxShape.circle),
+                child: Text(text,
+                    style: t.labelLarge?.copyWith(color: on ? Colors.white : AppTheme.muted, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('Preliminär skatt', style: t.labelLarge?.copyWith(fontWeight: FontWeight.w600))),
+        Stack(alignment: Alignment.center, children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            height: 32,
+            child: DecoratedBox(decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(16))),
+          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [side(true, '%', 'Procent'), side(false, 'kr', 'Kronor')]),
+        ]),
+      ]),
+      if (_byPercent) ...[
+        Semantics(
+          label: 'Preliminär skatt i procent',
+          child: TextFormField(
+            key: const ValueKey('skattesats'),
+            controller: _more['skattesats'],
+            style: moneyStyle,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(hintText: 't.ex. 30', suffixText: '%'),
+            onChanged: _recalculate,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(tax == null ? 'Skriv procenten så räknas skatten ut.' : 'Skatt: ${tax.format()}', style: t.bodyMedium),
+        ),
+      ] else
+        Semantics(
+          label: 'Preliminär skatt i kronor',
+          child: TextFormField(
+            key: const ValueKey('skattebelopp'),
+            controller: _tax,
+            style: moneyStyle,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              hintText: 't.ex. 5604',
+              suffixText: 'kr',
+              filled: confidence != null && confidence != Confidence.high,
+              fillColor: AppTheme.unsureTint,
+            ),
+            onChanged: (_) {
+              _more['skattesats']!.clear();
+              _changed();
+            },
+          ),
+        ),
+    ]);
+  }
+
   Widget _summary(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final gross = Money.parse(_gross.text);
@@ -204,7 +429,8 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
           ]),
         );
     final printedNet = widget.draft?.net.value;
-    final net = gross != null && tax != null ? gross - tax : null;
+    // Live from the first digit: with no tax typed yet the whole bruttolön is paid out.
+    final net = gross == null ? null : gross - (tax ?? Money.zero);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -216,6 +442,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
           const Divider(height: 20),
           row('Betalas ut till den anställde', net),
           row('Preliminär skatt att redovisa till Skatteverket', tax),
+          row('Arbetsgivaravgift att betala till Skatteverket', fee),
           if (printedNet != null && net != null && printedNet != net)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -249,18 +476,14 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
             if (d != null)
               for (final n in d.notes) NoteCard(n),
             FormCard('Anställd och löneperiod', [
-            PlainField(
-                controller: _name,
-                label: 'Anställd',
-                confidence: conf(d?.employeeName),
-                onChanged: _changed),
+            _nameSearch(conf(d?.employeeName)),
             const SizedBox(height: 12),
             PlainField(
                 controller: _pnr,
                 label: 'Personnummer',
                 confidence: conf(d?.personnummer),
                 keyboardType: TextInputType.number,
-                onChanged: _changed),
+                onChanged: _recalculate),
             const SizedBox(height: 12),
             KeyedSubtree(
               key: _dateKey,
@@ -268,7 +491,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                   controller: _payout,
                   label: 'Utbetalningsdatum',
                   confidence: conf(d?.payoutDate),
-                  onChanged: _changed),
+                  onChanged: _recalculate),
             ),
             const SizedBox(height: 12),
             DateField(
@@ -303,7 +526,22 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                   controller: _gross,
                   label: 'Bruttolön',
                   confidence: conf(d?.gross),
-                  onChanged: _changed),
+                  onChanged: _recalculate),
+            ),
+            const SizedBox(height: 12),
+            LabeledField(
+              'Den anställdes ålder',
+              DropdownButtonFormField<FeeAge>(
+                key: ValueKey(_feeAge),
+                initialValue: _feeAge,
+                isExpanded: true,
+                items: [for (final a in FeeAge.values) DropdownMenuItem(value: a, child: Text(a.label))],
+                onChanged: (a) {
+                  _age = a;
+                  _feeAuto = true;
+                  _recalculate();
+                },
+              ),
             ),
             const SizedBox(height: 12),
             KeyedSubtree(
@@ -314,17 +552,19 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                       ? 'Arbetsgivaravgift'
                       : 'Arbetsgivaravgift (${d!.feeRate!.toStringAsFixed(2).replaceAll('.', ',')} % på pappret)',
                   confidence: conf(d?.employerFee),
-                  onChanged: _changed),
+                  onChanged: (_) {
+                    _feeAuto = false;
+                    _changed();
+                  }),
             ),
             const SizedBox(height: 12),
-            KeyedSubtree(
-              key: _taxKey,
-              child: MoneyField(
-                  controller: _tax,
-                  label: 'Preliminär skatt',
-                  confidence: conf(d?.tax),
-                  onChanged: _changed),
-            ),
+            KeyedSubtree(key: _taxKey, child: _taxInput(d, conf(d?.tax))),
+            const SizedBox(height: 8),
+            Text(
+                'Avgiften räknas ut från åldern och bruttolönen, och du kan ändra den. 20,81 % gäller lön utbetald '
+                'april 2026 – september 2027. Skatten beror på den anställdes '
+                'skattetabell: välj % eller kr. Skatten under Inställningar är din egen, inte den anställdes.',
+                style: Theme.of(context).textTheme.bodySmall),
             ]),
             _summary(context),
             const SizedBox(height: 12),
@@ -348,6 +588,46 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
             const SizedBox(height: 8),
             Text('Ett lönebesked har ingen moms.', style: Theme.of(context).textTheme.bodySmall),
             ]),
+            const SizedBox(height: 16),
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text('För utskrift / fil (frivilligt)', style: Theme.of(context).textTheme.titleMedium),
+                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('Anställningsnummer och adress sparas till nästa gång. Timmar och semesterdagar skrivs bara på lönebeskedet.',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+              for (final e in Payslip.detailLabels.entries)
+                if (e.key != 'skattesats')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: PlainField(controller: _more[e.key]!, label: e.value),
+                  ),
+              Row(children: [
+                for (final (way, icon, label) in const [
+                  (PayslipPaper.print, AppIcons.print, 'Skriv ut'),
+                  (PayslipPaper.pdf, AppIcons.save, 'PDF'),
+                  (PayslipPaper.mail, AppIcons.mail, 'Mejla'),
+                ]) ...[
+                  if (way != PayslipPaper.print) const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                        icon: Icon(icon),
+                        label: Text(label, maxLines: 1),
+                        onPressed: () => _paper(way)),
+                  ),
+                ],
+              ]),
+                ],
+              ),
+            ),
             if (widget.existing != null) ...[
               const SizedBox(height: 16),
               OutlinedButton(onPressed: _delete, child: const Text('Ta bort lönebeskedet')),

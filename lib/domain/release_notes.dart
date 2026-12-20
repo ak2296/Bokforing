@@ -15,6 +15,13 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(65, '20 december 2026', 'Enklare lönebesked', [
+    ('Anställd:', 'börja skriva namnet, så fylls formuläret i från förra lönen.'),
+    ('Uträkning:', 'arbetsgivaravgiften räknas efter ålder, och skatten skriver du i procent eller kronor.'),
+    ('Till den anställde:', 'skriv ut, spara som PDF eller mejla lönebeskedet, i ny design.'),
+    ('Skanning:', 'fler sorters lönebesked går att läsa.'),
+    ('Retur/kredit:', 'appen sätter minus själv när du skriver beloppet.'),
+  ]),
   ReleaseNote(64, '19 december 2026', 'Årsbokslutet på rätt plats', [
     ('Årets sista paket:', 'balansräkning, avskrivningsplan och lånplan följer bara med här.'),
     ('Rapporter:', 'balansunderlag och inkomstdeklaration visas för årets sista period.'),
@@ -36,9 +43,6 @@ const releaseNotes = <ReleaseNote>[
     ('Formulär:', 'fälten ligger i grupper med rubrik, och namnet står ovanför varje fält.'),
     ('Utskrifter:', 'tydligare rubrik med period, och text står till vänster.'),
     ('Rapporter:', 'siffrorna överst står direkt på färgen, utan rutor.'),
-  ]),
-  ReleaseNote(61, '18 december 2026', 'Widgetarna har fått ny design', [
-    ('Att göra:', 'knappen Skanna ligger överst, och varje rad visar sitt datum.'),
   ]),
 ];
 

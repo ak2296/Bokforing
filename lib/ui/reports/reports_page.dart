@@ -212,7 +212,7 @@ class _ReportsPageState extends State<ReportsPage> with SingleTickerProviderStat
           if (_period != null)
             PeriodPicker(value: _period!, onChanged: _setPeriod, showKinds: false)
           else
-            const SizedBox(height: 48),
+            const SizedBox(height: 60),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: _ReportTabBar(controller: _tabs),

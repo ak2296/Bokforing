@@ -113,9 +113,13 @@ class PayMethodChoice extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         Text(hint, style: t.bodySmall?.copyWith(color: unsure ? AppTheme.unsure : AppTheme.muted)),
-        if (total != null && !total.isZero && onSplit != null)
+        // Shown before the amount is typed too, so it can be found.
+        if (onSplit != null)
           InkWell(
-            onTap: () => onSplit!([
+            onTap: () => total == null || total.isZero
+                ? ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Fyll i beloppet först, så kan betalningen delas upp.')))
+                : onSplit!([
               PaymentPart(PayMethod.cash, Money.zero),
               PaymentPart(value == PayMethod.cash ? PayMethod.bank : value, total),
             ]),

@@ -29,6 +29,25 @@ class Payslip {
   /// When the pay was split (part cash, part bank): the parts, adding up to [net]. Empty when not split.
   final List<PaymentPart> paymentSplit;
 
+  /// Extra lines on the lönebesked: keys from [detailLabels]. Only [savedDetails] are stored.
+  final Map<String, String> details;
+
+  /// Kept from one month to the next; hours and semester days are for the paper only.
+  static const savedDetails = ['anstnr', 'adress', 'skattesats'];
+
+  static const detailLabels = {
+    'anstnr': 'Anställningsnummer',
+    'adress': 'Den anställdes adress',
+    'skattesats': 'Skattesats (%)',
+    'arbetad': 'Arbetad tid (tim)',
+    'overtid': 'Övertid (tim)',
+    'franvaro': 'Frånvaro (tim)',
+    'flextid': 'Flextid (tim)',
+    'sembetalda': 'Betalda semesterdagar',
+    'semobetalda': 'Obetalda semesterdagar',
+    'semsparade': 'Sparade semesterdagar',
+  };
+
   const Payslip({
     this.id,
     required this.payoutDate,
@@ -42,6 +61,7 @@ class Payslip {
     this.periodTo,
     this.payMethod = PayMethod.bank,
     this.paymentSplit = const [],
+    this.details = const {},
   });
 
   /// What the payslip costs the company.

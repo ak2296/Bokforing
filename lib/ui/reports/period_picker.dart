@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/report_period.dart';
-import '../app_icons.dart';
+import '../widgets/ledger_parts.dart';
 import '../widgets/period_sheet.dart';
 
 /// Month, quarter, half-year or year, and arrows to the one before and after.
@@ -15,12 +15,28 @@ class PeriodPicker extends StatelessWidget {
   final bool showKinds, showArrows;
   const PeriodPicker({super.key, required this.value, required this.onChanged, this.kinds = PeriodKind.values, this.showKinds = true, this.showArrows = true});
 
+  Future<void> _pick(BuildContext at) async {
+    final p = await pickPeriod(at, value);
+    if (p != null) onChanged(p);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Column(children: [
+      if (showArrows)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: MonthPill(
+            title: value.title,
+            previousLabel: 'Föregående',
+            nextLabel: 'Nästa',
+            onTitle: (at) => _pick(at),
+            onPrevious: () => onChanged(value.step(-1)),
+            onNext: () => onChanged(value.step(1)),
+          ),
+        ),
       if (showKinds) Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: SegmentedButton<PeriodKind>(
           expandedInsets: EdgeInsets.zero,
           showSelectedIcon: false,
@@ -30,21 +46,6 @@ class PeriodPicker extends StatelessWidget {
           onSelectionChanged: (s) => onChanged(value.inKind(s.first)),
         ),
       ),
-      if (showArrows) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(tooltip: 'Föregående', icon: const Icon(AppIcons.chevronLeft), onPressed: () => onChanged(value.step(-1))),
-        Flexible(
-          child: Builder(builder: (at) => TextButton.icon(
-            onPressed: () async {
-              final p = await pickPeriod(at, value);
-              if (p != null) onChanged(p);
-            },
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(AppIcons.expand, size: 16),
-            label: Text(value.title, textAlign: TextAlign.center, style: t.titleMedium),
-          )),
-        ),
-        IconButton(tooltip: 'Nästa', icon: const Icon(AppIcons.chevronRight), onPressed: () => onChanged(value.step(1))),
-      ]),
     ]);
   }
 }

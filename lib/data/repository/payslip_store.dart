@@ -16,6 +16,7 @@ mixin _PayslipStore on _RepositoryBase {
           'tax_ore': s.tax.ore,
           'pay_method': s.payMethod.name,
           'pay_split': s.paymentSplit.length > 1 ? PaymentPart.encode(s.paymentSplit) : null,
+          'details': _encodeDetails(s.details),
           'source': s.meta.source.name,
           'manually_edited': s.meta.manuallyEdited ? 1 : 0,
           'confirmed': 1,
@@ -34,6 +35,14 @@ mixin _PayslipStore on _RepositoryBase {
         return s.id!;
       });
 
+  static String? _encodeDetails(Map<String, String> details) {
+    final kept = {
+      for (final k in Payslip.savedDetails)
+        if (details[k] != null) k: details[k]!,
+    };
+    return kept.isEmpty ? null : jsonEncode(kept);
+  }
+
   Payslip _payslip(Map<String, Object?> r) => Payslip(
         id: r['id'] as int,
         employeeName: r['employee_name'] as String,
@@ -46,6 +55,7 @@ mixin _PayslipStore on _RepositoryBase {
         tax: Money(r['tax_ore'] as int),
         payMethod: PayMethod.parse(r['pay_method'] as String?),
         paymentSplit: PaymentPart.decode(r['pay_split'] as String?),
+        details: r['details'] == null ? const {} : Map<String, String>.from(jsonDecode(r['details'] as String) as Map),
         meta: _meta(r),
       );
 

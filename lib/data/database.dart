@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 17;
+  static const version = 18;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -84,6 +84,11 @@ class AppDatabase {
           if (oldVersion < 17) {
             final batch = db.batch();
             _v17Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 18) {
+            final batch = db.batch();
+            _v18Changes(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -224,6 +229,7 @@ class AppDatabase {
     _v15Changes(batch);
     _v16Tables(batch);
     _v17Changes(batch);
+    _v18Changes(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -297,6 +303,11 @@ class AppDatabase {
   static void _v15Changes(Batch batch) {
     batch.execute("ALTER TABLE business_profile ADD COLUMN post_code TEXT NOT NULL DEFAULT ''");
     batch.execute("ALTER TABLE business_profile ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
+
+  /// v18: anställningsnummer, address and skattesats of a lönebesked, as JSON.
+  static void _v18Changes(Batch batch) {
+    batch.execute('ALTER TABLE payslips ADD COLUMN details TEXT');
   }
 
   /// v17: how a lönebesked was paid out (bank, cash or the owner's own money), and the parts when split.

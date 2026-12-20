@@ -79,7 +79,7 @@ class PayslipParser implements DocumentParser<PayslipDraft> {
 
     final grossPairs = labelled((l) =>
         !l.startsWith('ack') &&
-        (l.contains('bruttolön') || l.contains('bruttolon') || l.contains('grundande') || l == 'brutto'));
+        (l.contains('bruttolön') || l.contains('bruttolon') || l.contains('grundande') || l.startsWith('lön före skatt') || l.startsWith('lon fore skatt') || l == 'brutto'));
     final feePairs = labelled((l) => !l.startsWith('ack') && (l.contains('arbetsgivaravgift') || l.contains('sociala avg')));
     final taxPairs = labelled((l) =>
         !l.startsWith('ack') &&
@@ -87,12 +87,16 @@ class PayslipParser implements DocumentParser<PayslipDraft> {
             l.contains('preliminar skatt') ||
             l.contains('preliminärskatt') ||
             l.contains('skatteavdrag') ||
-            l.contains('avdragen skatt')));
-    final netPairs = labelled((l) => l.contains('nettolön') || l.contains('nettolon') || l.contains('nettoion'));
+            l.contains('avdragen skatt') ||
+            l.contains('a-skatt') ||
+            _bareTax.hasMatch(l)));
+    final netPairs = labelled((l) =>
+        l.contains('nettolön') || l.contains('nettolon') || l.contains('nettoion') || l.contains('att utbetala') || l.contains('utbetalas') || l.contains('utbetalt belopp'));
 
     var grossC = amounts(grossPairs);
     if (grossC.isEmpty) grossC = _tableGross(rows);
-    final taxC = amounts(taxPairs);
+    // Printed with a minus on many papers: it is still the tax that was drawn.
+    final taxC = [for (final t in amounts(taxPairs)) t.abs()];
     final netC = amounts(netPairs);
     final everyAmount = {for (final p in pairs) if (p.value.money != null) p.value.money!};
 
@@ -261,15 +265,19 @@ class PayslipParser implements DocumentParser<PayslipDraft> {
     return out;
   }
 
+  static final _payLine = RegExp(r'^(lön|lon|månadslön|manadslon|timlön|timlon|fast lön|fast lon|grundlön|grundlon)(?![a-zåäö])');
+  static final _bareTax = RegExp(r'^(\d+ )?(skatt|källskatt|kallskatt)\b(?!etabell)');
+
   /// Without a "Bruttolön" label: the amounts of the pay lines in the table
   /// ("Lön   Oktober   7020   7020,00"), added up.
   static List<Money> _tableGross(List<String> rows) {
     final lines = <Money>[];
     for (final row in rows) {
       final chunks = _chunks(row);
-      if (chunks.length < 3) continue;
-      final first = TextPatterns.normalize(chunks.first);
-      if (!(first.startsWith('lön') || first.startsWith('lon'))) continue;
+      if (chunks.length < 2) continue;
+      // The pay type, sometimes after its number: "110   Månadslön", "100 Fast lön".
+      final names = chunks.take(2).map((c) => TextPatterns.normalize(c).replaceFirst(RegExp(r'^\d+\s+'), ''));
+      if (!names.any(_payLine.hasMatch)) continue;
       final last = _value(chunks.last);
       if (last?.money != null && !last!.money!.isZero) lines.add(last.money!);
     }
@@ -280,7 +288,7 @@ class PayslipParser implements DocumentParser<PayslipDraft> {
 
   static Extracted<String> _payoutDate(List<String> rows, List<String> norm) {
     for (var i = 0; i < rows.length; i++) {
-      if (!RegExp(r'utbetalnings(?:datum|dag)|utbet\.? ?datum|lönedatum|lonedatum').hasMatch(norm[i])) continue;
+      if (!RegExp(r'utbetalnings(?:datum|dag)|utbet\.? ?datum|utbetalas|lönedatum|lonedatum').hasMatch(norm[i])) continue;
       var d = TextPatterns.dates(rows[i]);
       if (d.isEmpty && i + 1 < rows.length) d = TextPatterns.dates(rows[i + 1]);
       if (d.isNotEmpty) return Extracted(d.first, Confidence.high, source: rows[i]);
@@ -384,7 +392,16 @@ class PayslipParser implements DocumentParser<PayslipDraft> {
 
     final around = pnrRow ?? (personRows.isEmpty ? null : personRows.first);
     Extracted<String> name = const Extracted.none();
-    if (around != null) {
+    // "Namn: Anna Exempel", also on a paper without a personnummer.
+    for (final row in rows) {
+      final m = RegExp(r'^\s*(?:namn|anställd)\s*:\s*(.+)$', caseSensitive: false).firstMatch(row);
+      final found = m == null ? null : _chunks(m.group(1)!).firstOrNull;
+      if (found != null && _looksLikeName(found)) {
+        name = Extracted(found, Confidence.medium, source: row, note: 'Kontrollera stavningen.');
+        break;
+      }
+    }
+    if (!name.hasValue && around != null) {
       // The rows after the personnummer first, then the ones before.
       final order = [for (var d = 0; d <= 3; d++) ...[around + d, if (d > 0) around - d]];
       for (final r in order) {
