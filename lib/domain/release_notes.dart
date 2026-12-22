@@ -21,6 +21,7 @@ const releaseNotes = <ReleaseNote>[
     ('Översikt:', 'ett grönt moln visar att Google Drive är kopplat.'),
     ('Mappen Quee:', 'kopian i telefonen läggs i en egen mapp.'),
     ('E-post:', 'kan nu fyllas i under Företagsuppgifter.'),
+    ('Uppdatering:', 'knappen Uppdatera finns även i Inställningar efter Sök efter uppdatering nu.'),
   ]),
   ReleaseNote(65, '20 december 2026', 'Enklare lönebesked', [
     ('Anställd:', 'börja skriva namnet, så fylls formuläret i från förra lönen.'),

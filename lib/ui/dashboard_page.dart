@@ -1,12 +1,9 @@
 import 'reports/compare_page.dart';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'package:open_filex/open_filex.dart' show ResultType;
 
 import '../app/app_controller.dart';
-import '../app/app_update.dart';
 import '../domain/comparison.dart';
 import '../domain/dates.dart';
 import '../domain/license.dart';
@@ -22,6 +19,7 @@ import 'theme.dart';
 import 'widgets/adaptive.dart';
 import 'widgets/charts.dart';
 import 'widgets/common.dart';
+import 'update_card.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -66,7 +64,7 @@ class DashboardPage extends StatelessWidget {
         final diff = r.vatDifference;
         return AdaptiveList(
           left: [
-            const _UpdateCard(),
+            const UpdateCard(),
             const HarvestMonthDone(), // HARVEST
             _MonthHero(report: r, previous: previousToDate.report, title: ym.title, vat: diff, documents: count, unpaid: unpaid),
             HarvestYearReview(lastYear), // HARVEST
@@ -143,144 +141,6 @@ class _Panel extends StatelessWidget {
 }
 
 /// This month's figure and how it changed since last month.
-/// A newer version exists: download it and hand it to Android's installer.
-/// The old app is replaced and all data stays.
-class _UpdateCard extends StatefulWidget {
-  const _UpdateCard();
-
-  @override
-  State<_UpdateCard> createState() => _UpdateCardState();
-}
-
-class _UpdateCardState extends State<_UpdateCard> with WidgetsBindingObserver {
-  double? _progress;
-  String? _problem;
-
-  /// Downloaded while the owner was in another app: the installer opens on return.
-  File? _ready;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final file = _ready;
-    if (state != AppLifecycleState.resumed || file == null) return;
-    _ready = null;
-    _open(file);
-  }
-
-  Future<void> _install(UpdateInfo info) async {
-    setState(() {
-      _progress = 0;
-      _problem = null;
-    });
-    final reminders = AppScope.read(context).reminders;
-    File file;
-    try {
-      // For the progress notification; the download runs even when refused.
-      await reminders?.requestPermission();
-      file = await AppUpdater.download(info, (v) {
-        if (mounted) setState(() => _progress = v);
-      });
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _progress = null;
-          _problem = 'Hämtningen misslyckades: ${AppUpdater.failureReason(e)}. Försök igen.';
-        });
-      }
-      return;
-    }
-    // Android does not let an app in the background open the installer.
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (state != null && state != AppLifecycleState.resumed) {
-      _ready = file;
-      return;
-    }
-    await _open(file);
-  }
-
-  // The file is whole here; a failure from now on is the installer's, not the network's.
-  Future<void> _open(File file) async {
-    try {
-      final r = await AppUpdater.install(file);
-      if (mounted) {
-        setState(() {
-          _progress = null;
-          if (r.type != ResultType.done) {
-            _problem = 'Android släppte inte igenom installationen (${r.type.name}: ${r.message}). Tillåt att Quee installerar appar i telefonens inställningar och försök igen.';
-          }
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _progress = null;
-          _problem = 'Filen är hämtad men installationen kunde inte startas: ${AppUpdater.failureReason(e)}.';
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = AppScope.read(context);
-    return ValueListenableBuilder<UpdateInfo?>(
-      valueListenable: controller.updateAvailable,
-      builder: (context, info, _) {
-        if (info == null) return const SizedBox.shrink();
-        final t = Theme.of(context).textTheme;
-        final mb = info.size > 0 ? ', ${(info.size / 1048576).round()} MB' : '';
-        return Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 12),
-          child: Card(
-            margin: EdgeInsets.zero,
-            color: AppTheme.tint,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppTheme.seed)),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(AppIcons.download, color: AppTheme.seed),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('Ny version finns', style: t.titleSmall)),
-                ]),
-                const SizedBox(height: 4),
-                Text('${info.name}$mb. Dina uppgifter finns kvar.', style: t.bodySmall),
-                if (_progress != null) ...[
-                  const SizedBox(height: 10),
-                  LinearProgressIndicator(value: _progress),
-                  const SizedBox(height: 4),
-                  Text('Hämtar … ${(_progress! * 100).round()} %', style: t.bodySmall),
-                ] else ...[
-                  const SizedBox(height: 10),
-                  FilledButton(onPressed: () => _install(info), child: const Text('Hämta och installera')),
-                  const SizedBox(height: 6),
-                  Text('Du kan lämna appen under hämtningen. Första gången frågar Android om Quee får installera appar.', style: t.bodySmall),
-                ],
-                if (_problem != null) ...[
-                  const SizedBox(height: 6),
-                  Text(_problem!, style: t.bodySmall?.copyWith(color: AppTheme.danger)),
-                ],
-              ]),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 /// The month at a glance: the result before tax (without moms, as in the
 /// report) and, under it, sales and expenses with the change since last month.
 /// At the foot, the month's estimated moms: below zero when it comes back.

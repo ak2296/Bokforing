@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 
 import '../app_icons.dart';
+import '../update_card.dart';
 
 import '../../app/activation_service.dart';
 import '../../app/app_controller.dart';
@@ -430,7 +431,7 @@ class _SettingsPageState extends State<SettingsPage> {
               secondary: const Icon(AppIcons.download),
               title: const Text('Sök efter uppdateringar'),
               subtitle: const Text(
-                  'Frågar en gång om dagen om det finns en ny version. Inget annat skickas. Appen uppdateras bara när du trycker på Hämta och installera.'),
+                  'Frågar en gång om dagen om det finns en ny version. Inget annat skickas. Appen uppdateras bara när du trycker på Uppdatera.'),
               value: _updateCheck,
               onChanged: (v) async {
                 await controller.repo.setBoolSetting(SettingsKeys.updateCheck, v);
@@ -440,7 +441,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           _Entry(
             'sök efter uppdatering nu',
-            ListTile(
+            Column(children: [ListTile(
               leading: const Icon(AppIcons.refresh),
               title: const Text('Sök efter uppdatering nu'),
               onTap: () async {
@@ -450,10 +451,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     content: Text(r == null
                         ? 'Det gick inte att söka just nu. Kontrollera nätverket.'
                         : r
-                            ? 'En ny version finns. Du ser den överst på Översikt.'
+                            ? 'En ny version finns.'
                             : 'Du har den senaste versionen.')));
               },
             ),
+            const UpdateCard(plain: true),
+            ]),
           ),
         ],
         const _Entry(
@@ -465,7 +468,7 @@ class _SettingsPageState extends State<SettingsPage> {
           AboutListTile(
             icon: Icon(AppIcons.info),
             applicationName: 'Quee',
-            applicationVersion: '0.2.0',
+            applicationVersion: kVersion,
             aboutBoxChildren: [
               Text('Lokal bokföringsassistent för småföretag i Sverige. '
                   'Beräkningarna är ett stöd och ersätter inte en fullständig bokföring eller momsdeklaration.'),

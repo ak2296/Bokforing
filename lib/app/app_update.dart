@@ -12,6 +12,9 @@ import 'package:path_provider/path_provider.dart';
 /// was not built by CI (tests, local runs): then no update is offered.
 const kBuildNumber = int.fromEnvironment('BUILD_NUMBER');
 
+/// What the owner sees; the same as `version:` in pubspec.yaml.
+const kVersion = '1.0.0';
+
 /// Off in a Google Play build (`--dart-define=SELF_UPDATE=false`): Play updates
 /// the app itself and does not allow an app to install other APK files.
 const kSelfUpdate = bool.fromEnvironment('SELF_UPDATE', defaultValue: true);
