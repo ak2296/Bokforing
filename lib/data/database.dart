@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 18;
+  static const version = 19;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -89,6 +89,11 @@ class AppDatabase {
           if (oldVersion < 18) {
             final batch = db.batch();
             _v18Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 19) {
+            final batch = db.batch();
+            _v19Changes(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -230,6 +235,7 @@ class AppDatabase {
     _v16Tables(batch);
     _v17Changes(batch);
     _v18Changes(batch);
+    _v19Changes(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -303,6 +309,11 @@ class AppDatabase {
   static void _v15Changes(Batch batch) {
     batch.execute("ALTER TABLE business_profile ADD COLUMN post_code TEXT NOT NULL DEFAULT ''");
     batch.execute("ALTER TABLE business_profile ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
+
+  /// v19: the company's e-mail, where a recovery code is sent.
+  static void _v19Changes(Batch batch) {
+    batch.execute("ALTER TABLE business_profile ADD COLUMN email TEXT NOT NULL DEFAULT ''");
   }
 
   /// v18: anställningsnummer, address and skattesats of a lönebesked, as JSON.

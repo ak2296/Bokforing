@@ -19,6 +19,7 @@ Future<String> oldDatabase(Directory dir) async {
   await db.execute('DROP TABLE sales_invoices');
   await db.execute('ALTER TABLE business_profile DROP COLUMN post_code');
   await db.execute('ALTER TABLE business_profile DROP COLUMN city');
+  await db.execute('ALTER TABLE business_profile DROP COLUMN email');
   await db.execute('ALTER TABLE payslips DROP COLUMN pay_method');
   await db.execute('ALTER TABLE payslips DROP COLUMN pay_split');
   await db.execute('ALTER TABLE payslips DROP COLUMN details');
@@ -73,7 +74,7 @@ void main() {
   test('a fresh database has the same shape as an upgraded one', () async {
     final fresh = await AppDatabase.open(factory: databaseFactoryFfiNoIsolate, path: inMemoryDatabasePath);
     Future<Set<String>> columns(String table) async => {for (final r in await fresh.rawQuery('PRAGMA table_info($table)')) '${r['name']}'};
-    expect(await columns('business_profile'), containsAll(['post_code', 'city']));
+    expect(await columns('business_profile'), containsAll(['post_code', 'city', 'email']));
     expect(await columns('tax_payments'), containsAll(['kind', 'period_tag', 'paid_date', 'amount_ore', 'tax_ore']));
     await fresh.close();
   });

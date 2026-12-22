@@ -636,20 +636,30 @@ class _BackupAction extends StatefulWidget {
 
 class _BackupActionState extends State<_BackupAction> {
   bool? _on;
+  bool _cloud = false;
   DateTime? _last;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Loaded again after a data change and when the overview is shown again.
+    AppScope.of(context);
+    ModalRoute.of(context);
     _load();
   }
 
   Future<void> _load() async {
     final c = AppScope.read(context);
-    final on = await c.autoBackup?.active() ?? false;
-    final last = await c.autoBackup?.last();
+    final local = await c.autoBackup?.active() ?? false;
+    final drive = await c.autoBackup?.driveActive() ?? false;
+    final on = local || drive;
+    final times = [await c.autoBackup?.last(), await c.autoBackup?.driveLast()].nonNulls.toList()..sort();
+    final last = times.lastOrNull;
+    // A connection Google has taken back is no connection.
+    final lost = drive && ((await c.autoBackup?.driveError())?.contains('Koppla Google Drive igen') ?? false);
     if (mounted) {
       setState(() {
+        _cloud = drive && !lost;
         _on = on;
         _last = last;
       });
@@ -665,7 +675,11 @@ class _BackupActionState extends State<_BackupAction> {
     if (!mounted) return;
     final on = _on ?? false;
     final c = AppScope.read(context);
-    final folder = on ? await c.autoBackup?.folderName() : null;
+    final places = [
+      if (await c.autoBackup?.active() ?? false) await c.autoBackup!.folderName(),
+      if (await c.autoBackup?.driveActive() ?? false) 'Google Drive/Quee',
+    ];
+    final folder = places.join('\n');
     if (!mounted) return;
     final settings = await showBlurDialog<bool>(
       context: context,
@@ -677,7 +691,7 @@ class _BackupActionState extends State<_BackupAction> {
           const SizedBox(height: 12),
           Text('Senaste kopia', style: Theme.of(context).textTheme.bodySmall),
           Text(_lastText),
-          if (folder != null && folder.isNotEmpty) ...[
+          if (folder.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('Mapp', style: Theme.of(context).textTheme.bodySmall),
             Text(folder),
@@ -699,11 +713,15 @@ class _BackupActionState extends State<_BackupAction> {
   Widget build(BuildContext context) {
     final on = _on;
     if (on == null) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: on ? 'Säkerhetskopia: på' : 'Säkerhetskopia: av',
-      icon: Icon(AppIcons.backup, color: on ? AppTheme.seed : AppTheme.danger),
-      onPressed: _open,
-    );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (_cloud) IconButton(visualDensity: VisualDensity.compact, tooltip: 'Kopplad till Google Drive', icon: Icon(AppIcons.cloud, color: AppTheme.seed), onPressed: _open),
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: on ? 'Säkerhetskopia: på' : 'Säkerhetskopia: av',
+        icon: Icon(AppIcons.backup, color: on ? AppTheme.seed : AppTheme.danger),
+        onPressed: _open,
+      ),
+    ]);
   }
 }
 
@@ -795,6 +813,7 @@ class _ActivationActionState extends State<_ActivationAction> {
   Widget build(BuildContext context) {
     if (_state == null) return const SizedBox.shrink();
     return IconButton(
+      visualDensity: VisualDensity.compact,
       tooltip: _good ? 'Aktivering: giltig' : 'Aktivering: kontrollera',
       icon: Icon(AppIcons.lock, color: _good ? AppTheme.seed : AppTheme.danger),
       onPressed: _open,

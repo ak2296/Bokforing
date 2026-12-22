@@ -112,7 +112,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _turnOnLock(PinLock lock) async {
-    final backupOff = !(await AppScope.read(context).autoBackup?.active() ?? false);
+    final auto = AppScope.read(context).autoBackup;
+    final backupOff = !((await auto?.active() ?? false) || (await auto?.driveActive() ?? false));
     if (!mounted) return;
     await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: (_) => PinSetupPage(lock: lock, backupOff: backupOff)));
@@ -786,6 +787,7 @@ class _CompanyPageState extends State<CompanyPage> {
   final _address = TextEditingController();
   final _postCode = TextEditingController();
   final _city = TextEditingController();
+  final _email = TextEditingController();
   final _newName = TextEditingController();
   bool _loaded = false;
   CompanyForm? _form;
@@ -839,6 +841,7 @@ class _CompanyPageState extends State<CompanyPage> {
       _address.text = p.address;
       _postCode.text = p.postCode;
       _city.text = p.city;
+      _email.text = p.email;
       // An address typed as one line before: split off the post code and city.
       if (p.postCode.isEmpty && p.city.isEmpty) {
         final m = RegExp(r'[\s,]*(\d{3})\s?(\d{2})\s+([^\d,;]+?)\s*$').firstMatch(p.address);
@@ -904,6 +907,12 @@ class _CompanyPageState extends State<CompanyPage> {
               const SizedBox(width: 12),
               Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
             ]),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'E-post (frivilligt)', hintText: 'namn@foretag.se'),
+            ),
             ]),
             const SizedBox(height: 10),
             _formCard(context, 'Verksamhet', [
@@ -1004,7 +1013,7 @@ class _CompanyPageState extends State<CompanyPage> {
               onPressed: () async {
                 final controller = AppScope.read(context);
                 await controller.repo.saveProfile(
-                    BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
+                    BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text, email: _email.text));
                 unawaited(ActivationService(controller.repo, ActivationCloud(SecureLockStore())).syncAddress());
                 if (_form != null) await controller.repo.setCompanyForm(_form!);
                 await controller.repo.setBoolSetting(SettingsKeys.noTill, !_till);
@@ -1143,7 +1152,7 @@ class PrivacyPage extends StatelessWidget {
             Text('• Fakturor, försäljning och bokföringsuppgifter sparas bara i appens lokala databas.\n'
                 '• Texten i dokumenten läses av direkt i telefonen. Inga bilder eller uppgifter skickas till någon server.\n'
                 '• Appen innehåller ingen reklam, ingen statistikinsamling och inga spårningsverktyg.\n'
-                '• Säkerhetskopior skapas bara när du själv väljer det, och du väljer var filen sparas.'),
+                '• Säkerhetskopior skapas bara när du själv väljer det, och du väljer var filen sparas. Kopplar du Google Drive sparas den krypterade kopian på din egen Drive. Slår du på återställning sparar Quee din återställningskod, e-post och företagets uppgifter.'),
           ]),
           Container(
             padding: const EdgeInsets.all(14),

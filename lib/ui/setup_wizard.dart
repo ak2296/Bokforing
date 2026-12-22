@@ -28,6 +28,7 @@ class _SetupWizardState extends State<SetupWizard> {
   final _address = TextEditingController();
   final _postCode = TextEditingController();
   final _city = TextEditingController();
+  final _email = TextEditingController();
   CompanyForm? _form;
   final List<CategoryDraft> _drafts = [];
   List<VatRate> _rates = VatRuleSet.current.rates;
@@ -78,7 +79,7 @@ class _SetupWizardState extends State<SetupWizard> {
       for (final r in _addedRates) {
         await repo.addVatRate(r);
       }
-      await repo.saveProfile(BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text));
+      await repo.saveProfile(BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text, email: _email.text));
       await repo.setCompanyForm(_form!);
       await repo.saveCategories([for (var i = 0; i < _drafts.length; i++) _drafts[i].toCategory(i)]);
       // Categories now have ids; they are saved in the same order as drafts.
@@ -225,6 +226,12 @@ class _SetupWizardState extends State<SetupWizard> {
               const SizedBox(width: 12),
               Expanded(child: TextField(controller: _city, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Postort'))),
             ]),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'E-post (frivilligt)', hintText: 'namn@foretag.se'),
+            ),
             const SizedBox(height: 8),
             Text('Med organisationsnummer och adress känner appen igen ditt företag på dokumenten.', style: t.bodySmall),
           ],

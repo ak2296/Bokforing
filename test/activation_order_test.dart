@@ -160,12 +160,13 @@ void main() {
     });
 
     test('the order carries the address when it is filled in, and nothing when it is not', () async {
-      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad'));
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad', email: 'info@roma.se'));
       expect(await service.placeOrder(), isNull);
       final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
       expect(f['street'], {'stringValue': 'Storgatan 1'});
       expect(f['zip'], {'stringValue': '123 45'});
       expect(f['city'], {'stringValue': 'Skattstad'});
+      expect(f['email'], {'stringValue': 'info@roma.se'});
       expect(f['name'], {'stringValue': 'Pizzeria Roma AB'});
     });
 

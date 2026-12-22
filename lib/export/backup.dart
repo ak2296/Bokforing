@@ -8,21 +8,26 @@ import 'package:cryptography/cryptography.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/database.dart';
+import 'recovery_code.dart';
 
-/// A key derived from the backup password, with its salt.
+/// A key derived from the backup password, with its salt; with a recovery
+/// code also a key derived from that.
 class BackupKey {
   final SecretKey key;
   final List<int> salt;
   final int iterations;
-  const BackupKey(this.key, this.salt, this.iterations);
+  final ({String code, SecretKey key, List<int> salt})? recovery;
+  const BackupKey(this.key, this.salt, this.iterations, {this.recovery});
 
-  static Future<BackupKey> derive(String password) async {
+  static Future<BackupKey> derive(String password, {String? code}) async {
+    final recovery = code == null ? null : await derive(code);
     final random = Random.secure();
     final salt = List<int>.generate(16, (_) => random.nextInt(256));
     const iterations = Backup._iterations;
     // A few seconds of work by design; kept off the screen's thread.
     final bytes = await Isolate.run(() async => (await Backup._key(password, salt, iterations)).extractBytes());
-    return BackupKey(SecretKey(bytes), salt, iterations);
+    return BackupKey(SecretKey(bytes), salt, iterations,
+        recovery: recovery == null ? null : (code: code!, key: recovery.key, salt: recovery.salt));
   }
 }
 
@@ -41,7 +46,9 @@ class Backup {
 
   static const format = 'bokforing-sakerhetskopia';
   /// 2: the content is gzip-compressed before it is encrypted.
-  static const version = 2;
+  /// 3: a random key encrypts the content and is itself stored twice, locked
+  /// with the password and with the recovery code. Without a code, 2 is written.
+  static const version = 3;
   static const _iterations = 120000;
 
   /// Parent tables first; restoring inserts in this order and deletes in
@@ -84,17 +91,32 @@ class Backup {
     };
   }
 
-  static Future<Uint8List> encrypt(Map<String, dynamic> backup, String password) async =>
-      encryptWith(backup, await BackupKey.derive(password));
+  static Future<Uint8List> encrypt(Map<String, dynamic> backup, String password, {String? code}) async =>
+      encryptWith(backup, await BackupKey.derive(password, code: code));
 
   /// Encrypts with a key derived earlier, so automatic backups need not
   /// derive it again each time (it takes a few seconds by design).
   static Future<Uint8List> encryptWith(Map<String, dynamic> backup, BackupKey key) async {
-    final packed = GZipCodec(level: 9).encode(utf8.encode(jsonEncode(backup)));
-    final box = await AesGcm.with256bits().encrypt(packed, secretKey: key.key);
+    final recovery = key.recovery;
+    // The code travels inside, so a restore with the password keeps it.
+    final content = recovery == null ? backup : {...backup, 'version': 3, 'recovery_code': recovery.code};
+    final packed = GZipCodec(level: 9).encode(utf8.encode(jsonEncode(content)));
+    final cipher = AesGcm.with256bits();
+    final contentKey = recovery == null ? key.key : await cipher.newSecretKey();
+    final box = await cipher.encrypt(packed, secretKey: contentKey);
+    Future<Map<String, String>> lock(SecretKey with_) async {
+      final wrapped = await cipher.encrypt(await contentKey.extractBytes(), secretKey: with_);
+      return {'nonce': base64Encode(wrapped.nonce), 'mac': base64Encode(wrapped.mac.bytes), 'data': base64Encode(wrapped.cipherText)};
+    }
+
     final envelope = {
       'format': format,
-      'version': version,
+      'version': recovery == null ? 2 : 3,
+      if (recovery != null)
+        'keys': {
+          'password': await lock(key.key),
+          'code': {'salt': base64Encode(recovery.salt), ...await lock(recovery.key)},
+        },
       'compression': 'gzip',
       'kdf': {'name': 'PBKDF2-HMAC-SHA256', 'iterations': key.iterations, 'salt': base64Encode(key.salt)},
       'cipher': 'AES-256-GCM',
@@ -105,6 +127,7 @@ class Backup {
     return Uint8List.fromList(utf8.encode(jsonEncode(envelope)));
   }
 
+  /// Opens a file with its password, or with its recovery code if it has one.
   static Future<Map<String, dynamic>> decrypt(List<int> bytes, String password) async {
     Map<String, dynamic> env;
     try {
@@ -117,7 +140,7 @@ class Backup {
       throw const BackupException('Säkerhetskopian kommer från en nyare version av appen. Uppdatera appen först.');
     }
     final kdf = env['kdf'] as Map<String, dynamic>;
-    final key = await _key(password, base64Decode(kdf['salt'] as String), kdf['iterations'] as int);
+    final iterations = kdf['iterations'] as int;
     final box = SecretBox(
       base64Decode(env['data'] as String),
       nonce: base64Decode(env['nonce'] as String),
@@ -125,6 +148,18 @@ class Backup {
     );
     List<int> clear;
     try {
+      final slots = env['keys'] as Map<String, dynamic>?;
+      var key = null as SecretKey?;
+      final code = RecoveryCode.normalize(password);
+      if (slots != null && code != null) {
+        final slot = slots['code'] as Map<String, dynamic>;
+        key = await _unlock(slot, await _key(code, base64Decode(slot['salt'] as String), iterations));
+      }
+      if (key == null) {
+        final own = await _key(password, base64Decode(kdf['salt'] as String), iterations);
+        key = slots == null ? own : await _unlock(slots['password'] as Map<String, dynamic>, own);
+      }
+      if (key == null) throw const BackupException('Fel lösenord, eller så är filen skadad.');
       clear = await AesGcm.with256bits().decrypt(box, secretKey: key);
     } on SecretBoxAuthenticationError {
       throw const BackupException('Fel lösenord, eller så är filen skadad.');
@@ -135,6 +170,18 @@ class Backup {
       throw const BackupException('Säkerhetskopian är ofullständig.');
     }
     return backup;
+  }
+
+  /// The content key in [slot], or null when [with_] does not open it.
+  static Future<SecretKey?> _unlock(Map<String, dynamic> slot, SecretKey with_) async {
+    try {
+      return SecretKey(await AesGcm.with256bits().decrypt(
+          SecretBox(base64Decode(slot['data'] as String),
+              nonce: base64Decode(slot['nonce'] as String), mac: Mac(base64Decode(slot['mac'] as String))),
+          secretKey: with_));
+    } on SecretBoxAuthenticationError {
+      return null;
+    }
   }
 
   /// The backup file itself, also when it was put in a ZIP file: the first
@@ -181,9 +228,18 @@ class Backup {
 
   /// Replaces all data with the backup in one transaction: either everything
   /// is restored or nothing changes.
+  /// Settings that belong to this phone, not to the data: a folder permission
+  /// or a Drive connection cannot move with a file.
+  static const _deviceKeys = [
+    'auto_backup_folder', 'auto_backup_folder_name', 'auto_backup_last', 'auto_backup_error', 'auto_backup_pending',
+    'drive_backup', 'drive_backup_last', 'drive_backup_error', 'drive_backup_pending', 'recovery_sent',
+  ];
+
   static Future<void> restore(Database db, Map<String, dynamic> backup) async {
     final data = backup['tables'] as Map<String, dynamic>;
     await db.transaction((txn) async {
+      final marks = List.filled(_deviceKeys.length, '?').join(',');
+      final device = await txn.query('settings', where: 'key IN ($marks)', whereArgs: _deviceKeys);
       for (final t in tables.reversed) {
         await txn.delete(t);
       }
@@ -191,6 +247,10 @@ class Backup {
         for (final row in (data[t] as List? ?? const [])) {
           await txn.insert(t, Map<String, Object?>.from(row as Map));
         }
+      }
+      await txn.delete('settings', where: 'key IN ($marks)', whereArgs: _deviceKeys);
+      for (final row in device) {
+        await txn.insert('settings', Map<String, Object?>.from(row));
       }
       await txn.insert('audit_log', {
         'entity': 'backup',

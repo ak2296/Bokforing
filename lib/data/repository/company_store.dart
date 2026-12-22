@@ -54,6 +54,7 @@ mixin _CompanyStore on _RepositoryBase {
       address: r['address'] as String,
       postCode: (r['post_code'] as String?) ?? '',
       city: (r['city'] as String?) ?? '',
+      email: (r['email'] as String?) ?? '',
     );
   }
 
@@ -66,6 +67,7 @@ mixin _CompanyStore on _RepositoryBase {
         'address': p.address.trim(),
         'post_code': p.postCode.trim(),
         'city': p.city.trim(),
+        'email': p.email.trim(),
         'updated_at': _now(),
       },
       conflictAlgorithm: ConflictAlgorithm.replace);

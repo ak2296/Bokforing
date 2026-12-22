@@ -28,7 +28,7 @@ class ActivationService {
     final problem = companyProblem(p.name, p.orgNumber);
     if (problem != null) return problem;
     try {
-      final r = await cloud.order(p.name, p.orgNumber, street: p.address, zip: p.postCode, city: p.city);
+      final r = await cloud.order(p.name, p.orgNumber, street: p.address, zip: p.postCode, city: p.city, email: p.email);
       await repo.saveOrder(r.id, p.name, p.orgNumber);
       final start = r.trialStart;
       if (start != null) {
@@ -61,7 +61,7 @@ class ActivationService {
     }
   }
 
-  /// Sends the company card's address to this phone's orders: once a day, and again when
+  /// Sends the company card's address and e-mail to this phone's orders: once a day, and again when
   /// it changes. Only a phone that has ordered or been activated. Never stops anything.
   Future<void> syncAddress({DateTime? now}) async {
     try {
@@ -69,10 +69,10 @@ class ActivationService {
       final code = await repo.setting(SettingsKeys.licenseCode);
       if ((o == null || o.id.isEmpty) && (code == null || code.isEmpty)) return;
       final p = await repo.profile();
-      if (p.address.trim().isEmpty && p.postCode.trim().isEmpty && p.city.trim().isEmpty) return;
-      final key = '${p.address.trim()}|${p.postCode.trim()}|${p.city.trim()}|${SwedishDates.iso(now ?? DateTime.now())}';
+      if (p.address.trim().isEmpty && p.postCode.trim().isEmpty && p.city.trim().isEmpty && p.email.trim().isEmpty) return;
+      final key = '${p.address.trim()}|${p.postCode.trim()}|${p.city.trim()}|${p.email.trim()}|${SwedishDates.iso(now ?? DateTime.now())}';
       if (await repo.setting(SettingsKeys.addressSent) == key) return;
-      if (await cloud.syncAddress(org: p.orgNumber, street: p.address, zip: p.postCode, city: p.city)) {
+      if (await cloud.syncAddress(org: p.orgNumber, street: p.address, zip: p.postCode, city: p.city, email: p.email)) {
         await repo.setSetting(SettingsKeys.addressSent, key);
       }
     } catch (_) {

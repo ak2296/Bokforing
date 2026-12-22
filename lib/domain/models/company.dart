@@ -7,15 +7,17 @@ class BusinessProfile {
   final String address;
   final String postCode;
   final String city;
-  const BusinessProfile({this.name = '', this.orgNumber = '', this.address = '', this.postCode = '', this.city = ''});
+  final String email;
+  const BusinessProfile({this.name = '', this.orgNumber = '', this.address = '', this.postCode = '', this.city = '', this.email = ''});
 
-  BusinessProfile copyWith({String? name, String? orgNumber, String? address, String? postCode, String? city}) =>
+  BusinessProfile copyWith({String? name, String? orgNumber, String? address, String? postCode, String? city, String? email}) =>
       BusinessProfile(
         name: name ?? this.name,
         orgNumber: orgNumber ?? this.orgNumber,
         address: address ?? this.address,
         postCode: postCode ?? this.postCode,
         city: city ?? this.city,
+        email: email ?? this.email,
       );
 
   /// "123 45 Skattstad", or what there is of it.

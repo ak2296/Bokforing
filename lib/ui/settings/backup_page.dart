@@ -1,11 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_email_sender/flutter_email_sender.dart';
 
 import '../app_icons.dart';
 
 import '../../app/app_controller.dart';
 import '../../domain/dates.dart';
 import '../../export/auto_backup.dart';
+import '../../export/recovery_code.dart';
 import '../../export/backup.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -27,6 +29,11 @@ class _BackupPageState extends State<BackupPage> {
   /// Folder name, last backup, error; null while loading.
   ({bool active, String? folder, String name, DateTime? last, String? error})? _auto;
 
+  /// The Drive card's state.
+  ({bool active, DateTime? last, String? error})? _drive;
+
+  ({bool on, bool sent})? _recovery;
+
   AutoBackup _service(BuildContext context) {
     final c = AppScope.read(context);
     return c.autoBackup ?? AutoBackup(c.repo);
@@ -47,7 +54,154 @@ class _BackupPageState extends State<BackupPage> {
       last: await a.last(),
       error: await a.lastError(),
     );
-    if (mounted) setState(() => _auto = state);
+    final drive = (active: await a.driveActive(), last: await a.driveLast(), error: await a.driveError());
+    final code = await a.recoveryCode() != null;
+    final sent = code && await a.recoverySent();
+    if (mounted) {
+      setState(() {
+        _auto = state;
+        _drive = drive;
+        _recovery = (on: code, sent: sent);
+      });
+    }
+  }
+
+  /// Asks for the consent and turns recovery on; [asked] is true when the user
+  /// pressed the button for it, so a missing e-mail is explained.
+  Future<void> _turnOnRecovery({bool asked = true}) async {
+    final a = _service(context);
+    final repo = AppScope.read(context).repo;
+    final messenger = ScaffoldMessenger.of(context);
+    if (await a.recoveryCode() != null) return;
+    final profile = await repo.profile();
+    if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty || !profile.email.contains('@')) {
+      if (asked) {
+        messenger.showSnackBar(const SnackBar(
+            content: Text('Fyll först i företagsnamn, organisationsnummer och e-post under Inställningar → Företagsuppgifter.')));
+      }
+      return;
+    }
+    if (!mounted || !await _askConsent(profile.email.trim())) return;
+    await a.setRecoveryCode();
+    setState(() => _busy = true);
+    try {
+      await a.syncRecovery();
+      // The copies made from now on open with the code too.
+      if (await a.active()) await a.runNow();
+      if (await a.driveActive()) await a.runDrive();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Kopian kunde inte sparas: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _loadAuto();
+    }
+  }
+
+  Future<bool> _askConsent(String email) async {
+    var agreed = false;
+    return await showBlurDialog<bool>(
+          context: context,
+          builder: (c) => StatefulBuilder(
+            builder: (c, setState) => AlertDialog(
+              title: const Text('Återställning om du glömmer lösenordet'),
+              content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Glömmer du lösenordet kan du få en återställningskod till $email.'),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: agreed,
+                  onChanged: (v) => setState(() => agreed = v ?? false),
+                  title: const Text('Jag godkänner att Quee sparar min återställningskod, e-post och företagets uppgifter.'),
+                ),
+              ]),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Inte nu')),
+                FilledButton(onPressed: agreed ? () => Navigator.pop(c, true) : null, child: const Text('Slå på')),
+              ],
+            ),
+          ),
+        ) ??
+        false;
+  }
+
+  Widget _recoveryCard() {
+    final t = Theme.of(context).textTheme;
+    final r = _recovery;
+    if (r == null) return const SizedBox.shrink();
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Glömt lösenordet?', style: t.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            !r.on
+                ? 'Slå på återställning, så kan du få en kod till din e-post om du glömmer lösenordet.'
+                : (r.sent
+                    ? 'Återställning är på. Behöver du koden trycker du på Glömt lösenordet? när du återställer.'
+                    : 'Återställning är på men inte klar. Kontrollera nätet och e-posten under Företagsuppgifter.'),
+            style: t.bodySmall,
+          ),
+          if (!r.on) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: _busy ? null : _turnOnRecovery, child: const Text('Slå på återställning')),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _turnOnDrive() async {
+    final a = _service(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? password;
+    if (!await a.hasPassword()) {
+      if (!mounted) return;
+      password = await _askPassword(confirm: true);
+      if (password == null) return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      if (await a.turnOnDrive(password)) {
+        await a.runDrive();
+        messenger.showSnackBar(const SnackBar(content: Text('Google Drive är kopplat. Första kopian finns i mappen Quee.')));
+        if (mounted) await _turnOnRecovery(asked: false);
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Det gick inte att spara på Google Drive: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _loadAuto();
+    }
+  }
+
+  Future<void> _runDrive() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final a = _service(context);
+    setState(() => _busy = true);
+    try {
+      await a.runDrive();
+      messenger.showSnackBar(const SnackBar(content: Text('Sparad på Google Drive.')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Det gick inte att spara på Google Drive: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _loadAuto();
+    }
+  }
+
+  Future<void> _turnOffDrive() async {
+    final a = _service(context);
+    final ok = await confirmDialog(context,
+        title: 'Koppla från Google Drive?',
+        message: 'Kopiorna som redan finns på din Drive ligger kvar. Appen sparar inga nya.',
+        confirm: 'Koppla från');
+    if (!ok) return;
+    await a.turnOffDrive();
+    await _loadAuto();
   }
 
   Future<void> _turnOn() async {
@@ -55,13 +209,21 @@ class _BackupPageState extends State<BackupPage> {
     final messenger = ScaffoldMessenger.of(context);
     final dir = await a.pickFolder();
     if (dir == null || !mounted) return;
-    final password = await _askPassword(confirm: true);
-    if (password == null || !mounted) return;
+    // One password for both copies: only asked when none is saved.
+    String? password;
+    if (!await a.hasPassword()) {
+      if (!mounted) return;
+      password = await _askPassword(confirm: true);
+      if (password == null) return;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       await a.turnOn(dir.uri, dir.name, password);
       await a.runNow();
-      messenger.showSnackBar(SnackBar(content: Text('Automatisk säkerhetskopia är på. Första kopian finns i ${dir.name}.')));
+      final where = await a.folderName();
+      messenger.showSnackBar(SnackBar(content: Text('Automatisk säkerhetskopia är på. Första kopian finns i $where.')));
+      if (mounted) await _turnOnRecovery(asked: false);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Det gick inte att spara i mappen: $e')));
     } finally {
@@ -124,7 +286,8 @@ class _BackupPageState extends State<BackupPage> {
     setState(() => _busy = true);
     try {
       final data = await Backup.collect(controller.repo.db);
-      final bytes = await Backup.encrypt(data, password);
+      if (!mounted) return;
+      final bytes = await Backup.encrypt(data, password, code: await _service(context).recoveryCode());
       final uri = await FilePicker.saveFile(
         dialogTitle: 'Spara säkerhetskopia',
         fileName: 'quee_sakerhetskopia_${SwedishDates.iso(DateTime.now())}.bkp',
@@ -155,11 +318,6 @@ class _BackupPageState extends State<BackupPage> {
     final a = _auto;
     if (a == null) return const SizedBox(height: 80, child: Center(child: CircularProgressIndicator()));
     final lost = !a.active && a.folder != null;
-    String when(DateTime d) {
-      final local = d.toLocal();
-      return '${SwedishDates.iso(local)} kl. ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-    }
-
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -224,6 +382,73 @@ class _BackupPageState extends State<BackupPage> {
 
   static const keepText = '${AutoBackup.keep}';
 
+  static String when(DateTime d) {
+    final local = d.toLocal();
+    return '${SwedishDates.iso(local)} kl. ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _driveCard() {
+    final t = Theme.of(context).textTheme;
+    final d = _drive;
+    if (d == null) return const SizedBox.shrink();
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            IconTile(d.active ? AppIcons.checkCircle : AppIcons.cloudUpload,
+                background: d.active ? AppTheme.tint : AppTheme.hairline, color: d.active ? AppTheme.seed : AppTheme.muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Kopia i Google Drive', style: t.titleSmall),
+                Text(d.active ? 'På · Min enhet/Quee' : 'Av', style: t.bodySmall),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          if (d.active) ...[
+            Text(d.last == null ? 'Ingen kopia sparad ännu.' : 'Senaste kopian: ${when(d.last!)}', style: t.bodyMedium),
+            if (d.error != null) ...[
+              const SizedBox(height: 6),
+              Text('Senaste försöket misslyckades: ${d.error}', style: t.bodySmall?.copyWith(color: AppTheme.warning)),
+            ],
+            const SizedBox(height: 12),
+            // Access was taken away: only Google's own screens give it back.
+            if (d.error?.contains('Koppla Google Drive igen') ?? false) ...[
+              FilledButton(onPressed: _busy ? null : _turnOnDrive, child: const Text('Koppla igen')),
+              const SizedBox(height: 8),
+            ],
+            Row(children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(AppIcons.save, size: 18),
+                  label: const Text('Spara nu'),
+                  onPressed: _busy ? null : _runDrive,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton(onPressed: _busy ? null : _turnOffDrive, child: const Text('Koppla från'))),
+            ]),
+          ] else ...[
+            Text(
+              'Appen sparar en krypterad kopia i mappen Quee på din Drive efter varje ändring (högst en fil per dag). '
+              'De $keepText senaste behålls. Går telefonen sönder finns dina uppgifter kvar.',
+              style: t.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: const Icon(AppIcons.cloudUpload),
+              label: const Text('Koppla Google Drive'),
+              onPressed: _busy ? null : _turnOnDrive,
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -235,15 +460,19 @@ class _BackupPageState extends State<BackupPage> {
           _autoCard(),
           const SizedBox(height: 8),
           Text(
-            'Välj gärna en mapp under Dokument, t.ex. Dokument/Quee. Ligger mappen på telefonen försvinner den '
-            'med telefonen, så skicka ibland en kopia till molnet också.',
+            'Välj gärna Dokument; appen skapar mappen Quee där. Ligger mappen på telefonen försvinner den '
+            'med telefonen, så ha en kopia i molnet också.',
             style: t.bodySmall,
           ),
+          const SizedBox(height: 12),
+          _driveCard(),
+          const SizedBox(height: 8),
+          _recoveryCard(),
           const SizedBox(height: 20),
           if (_busy) ...[const LinearProgressIndicator(), const SizedBox(height: 8)],
-          Text('Kopia till molnet', style: t.titleSmall),
+          Text('Skicka en kopia', style: t.titleSmall),
           const SizedBox(height: 4),
-          Text('Skicka en kopia till Google Drive, OneDrive, Box eller e-post via telefonens delningsmeny.',
+          Text('Skicka en kopia till OneDrive, Box, e-post eller annat via telefonens delningsmeny.',
               style: t.bodySmall),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -276,7 +505,7 @@ class _BackupPageState extends State<BackupPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Spara ditt lösenord', style: t.titleSmall),
                   Text(
-                    'Utan lösenordet går en kopia inte att öppna. Kopiorna är krypterade med det och packade, så de tar lite plats. '
+                    'Utan lösenordet går en kopia inte att öppna, om du inte slagit på återställning. Kopiorna är krypterade med det och packade, så de tar lite plats. '
                     'Bilder och API-nyckel följer inte med. Vid import går det bra med både .bkp-filen och en ZIP-fil som innehåller den.',
                     style: t.bodySmall,
                   ),
@@ -290,6 +519,61 @@ class _BackupPageState extends State<BackupPage> {
   }
 }
 
+/// Writes the e-mail that asks Quee for the recovery code. After a new install
+/// the app knows nothing yet, so the user fills in the three details.
+Future<void> askForRecoveryCode(BuildContext context) async {
+  final repo = AppScope.read(context).repo;
+  final messenger = ScaffoldMessenger.of(context);
+  final profile = await repo.profile();
+  if (!context.mounted) return;
+  final name = TextEditingController(text: profile.name);
+  final org = TextEditingController(text: profile.orgNumber);
+  final email = TextEditingController(text: profile.email);
+  String? error;
+  final send = await showBlurDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: const Text('Få återställningskod'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Skicka ett mejl till Quee. Koden kommer till din e-post.'),
+          const SizedBox(height: 16),
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Företagsnamn')),
+          const SizedBox(height: 12),
+          TextField(controller: org, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Organisationsnummer')),
+          const SizedBox(height: 12),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-post')),
+          if (error != null) Text(error!, style: TextStyle(color: Theme.of(c).colorScheme.error)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Avbryt')),
+          FilledButton(
+            onPressed: () {
+              if (name.text.trim().isEmpty || org.text.trim().isEmpty || !email.text.contains('@')) {
+                setState(() => error = 'Fyll i alla tre.');
+              } else {
+                Navigator.pop(c, true);
+              }
+            },
+            child: const Text('Skriv mejlet'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (send != true) return;
+  try {
+    await FlutterEmailSender.send(Email(
+      recipients: const ['quee.apps@gmail.com'],
+      subject: 'Återställningskod',
+      body: 'Jag har glömt lösenordet till min säkerhetskopia.\n\n'
+          'Företagsnamn: ${name.text.trim()}\nOrganisationsnummer: ${org.text.trim()}\nE-post: ${email.text.trim()}\n',
+    ));
+  } catch (_) {
+    messenger.showSnackBar(const SnackBar(content: Text('Ingen e-postapp hittades. Mejla quee.apps@gmail.com.')));
+  }
+}
+
 /// Asks for the backup password; [confirm] asks twice for a new one.
 Future<String?> askBackupPassword(BuildContext context, {required bool confirm}) async {
   final p1 = TextEditingController();
@@ -299,13 +583,20 @@ Future<String?> askBackupPassword(BuildContext context, {required bool confirm})
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setState) => AlertDialog(
-        title: Text(confirm ? 'Välj lösenord för säkerhetskopian' : 'Lösenord för säkerhetskopian'),
+        title: Text(confirm ? 'Välj lösenord för säkerhetskopian' : 'Öppna säkerhetskopian'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (confirm)
               const Text('Utan lösenordet går säkerhetskopian inte att öppna. Skriv upp det på ett säkert ställe.'),
-            TextField(controller: p1, obscureText: true, decoration: const InputDecoration(labelText: 'Lösenord')),
+            TextField(
+                controller: p1,
+                obscureText: true,
+                decoration: InputDecoration(labelText: confirm ? 'Lösenord' : 'Lösenord eller återställningskod')),
+            if (!confirm)
+              Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: () => askForRecoveryCode(c), child: const Text('Glömt lösenordet?'))),
             if (confirm)
               TextField(controller: p2, obscureText: true, decoration: const InputDecoration(labelText: 'Upprepa lösenord')),
             if (error != null) Text(error!, style: TextStyle(color: Theme.of(c).colorScheme.error)),
@@ -352,9 +643,16 @@ Future<bool> restoreBackupFromFile(BuildContext context) async {
             'Exportera gärna en säkerhetskopia av nuvarande data först.',
         confirm: 'Ersätt');
     if (!ok) return false;
-    await Backup.restore(controller.repo.db, backup);
+    final auto = controller.autoBackup ?? AutoBackup(controller.repo);
+    await auto.restore(backup);
+    final code = backup['recovery_code'] as String?;
     controller.dataChanged();
     messenger.showSnackBar(const SnackBar(content: Text('Säkerhetskopian har återställts.')));
+    // Opened with the code: the forgotten password is replaced.
+    if (code != null && RecoveryCode.normalize(password) == code && context.mounted) {
+      final fresh = await askBackupPassword(context, confirm: true);
+      if (fresh != null) await auto.setPassword(fresh);
+    }
     return true;
   } on BackupException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.message)));

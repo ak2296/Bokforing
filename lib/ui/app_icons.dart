@@ -21,6 +21,7 @@ class AppIcons {
   static const IconData chevronLeft = TablerIcons.chevron_left;
   static const IconData chevronRight = TablerIcons.chevron_right;
   static const IconData close = TablerIcons.x;
+  static const IconData cloud = TablerIcons.cloud;
   static const IconData cloudUpload = TablerIcons.cloud_upload;
   static const IconData calculator = TablerIcons.calculator;
   static const IconData copy = TablerIcons.copy;

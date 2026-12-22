@@ -119,7 +119,7 @@ class ActivationCloud {
 
   /// Sends the order. The trial starts at once when this company name and org
   /// number pair has not had one: [trialStart] is the server's time then.
-  Future<({String id, DateTime? trialStart})> order(String name, String org, {String street = '', String zip = '', String city = ''}) async {
+  Future<({String id, DateTime? trialStart})> order(String name, String org, {String street = '', String zip = '', String city = '', String email = ''}) async {
     final pair = await CompanyPair.hash(name, org);
     final uid = await _uid();
     final id = _newId();
@@ -138,6 +138,7 @@ class ActivationCloud {
                   if (withAddress && street.trim().isNotEmpty) 'street': _s(street.trim()),
                   if (withAddress && zip.trim().isNotEmpty) 'zip': _s(zip.trim()),
                   if (withAddress && city.trim().isNotEmpty) 'city': _s(city.trim()),
+                  if (withAddress && email.trim().isNotEmpty) 'email': _s(email.trim()),
                   'pair': _s(pair),
                   'deleteAt': {'timestampValue': now.add(const Duration(days: keepDays)).toIso8601String()},
                   'status': _s('ny'),
@@ -150,13 +151,13 @@ class ActivationCloud {
             },
           ],
         });
-    final hasAddress = street.trim().isNotEmpty || zip.trim().isNotEmpty || city.trim().isNotEmpty;
+    final hasAddress = street.trim().isNotEmpty || zip.trim().isNotEmpty || city.trim().isNotEmpty || email.trim().isNotEmpty;
     try {
       try {
         await send(withAddress: hasAddress);
       } on _CloudHttp {
-        // A server that does not take the address yet refuses the order: send it without,
-        // so the customer is never stopped by the address.
+        // A server that does not take the address or e-mail yet refuses the order: send it
+        // without them, so the customer is never stopped by them.
         if (!hasAddress) rethrow;
         await send(withAddress: false);
       }
@@ -229,11 +230,12 @@ class ActivationCloud {
   /// do not have it yet, so the owner's customer card shows it. Only filled-in parts are
   /// written, so an empty field never erases what is there. False when it could not be
   /// done, so it is tried again.
-  Future<bool> syncAddress({required String org, required String street, required String zip, required String city}) async {
+  Future<bool> syncAddress({required String org, required String street, required String zip, required String city, String email = ''}) async {
     final wanted = {
       if (street.trim().isNotEmpty) 'street': street.trim(),
       if (zip.trim().isNotEmpty) 'zip': zip.trim(),
       if (city.trim().isNotEmpty) 'city': city.trim(),
+      if (email.trim().isNotEmpty) 'email': email.trim(),
     };
     if (wanted.isEmpty) return true;
     String ten(String v) {
@@ -269,6 +271,33 @@ class ActivationCloud {
         }
       }
       return all;
+    } on _CloudHttp {
+      return false;
+    } on CloudException {
+      return false;
+    }
+  }
+
+  /// Leaves a backup recovery code with the owner, next to the company it belongs to.
+  /// Written once and never read back by the app; false when it could not be sent.
+  Future<bool> sendRecovery({required String name, required String org, required String email, required String code}) async {
+    try {
+      final uid = await _uid();
+      await _send('POST', '$_docs:commit', token: await _token(), body: {
+        'writes': [
+          {
+            'update': {
+              'name': '$_root/recovery/${_newId()}',
+              'fields': {'uid': _s(uid), 'name': _s(name.trim()), 'org': _s(org.trim()), 'email': _s(email.trim()), 'code': _s(code)},
+            },
+            'updateTransforms': [
+              {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'},
+            ],
+            'currentDocument': {'exists': false},
+          },
+        ],
+      });
+      return true;
     } on _CloudHttp {
       return false;
     } on CloudException {

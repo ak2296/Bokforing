@@ -41,6 +41,7 @@ dependencies:
   xml: ^7.1.0
   background_downloader: ^9.8.0
   home_widget: ^0.11.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
