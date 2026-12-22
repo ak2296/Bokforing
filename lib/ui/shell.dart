@@ -103,6 +103,9 @@ class _ShellState extends State<Shell> {
       } else if (mounted) {
         // After an update: what is new, once.
         await showWhatsNewIfNew(context, repo);
+        // A code that could not be sent earlier, and the offer to existing users.
+        unawaited(app.autoBackup?.syncRecovery().catchError((_) {}) ?? Future<void>.value());
+        if (mounted) await offerRecoveryOnce(context);
       }
     });
   }

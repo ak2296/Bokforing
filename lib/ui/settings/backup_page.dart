@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_email_sender/flutter_email_sender.dart';
 
+import '../../data/activation_cloud.dart';
+import '../../app/pin_lock.dart';
+import '../../app/activation_service.dart';
 import '../app_icons.dart';
 
 import '../../app/app_controller.dart';
@@ -68,61 +73,21 @@ class _BackupPageState extends State<BackupPage> {
 
   /// Asks for the consent and turns recovery on; [asked] is true when the user
   /// pressed the button for it, so a missing e-mail is explained.
+  /// [asked] is true when the user pressed the button for it, so missing
+  /// company details are explained.
   Future<void> _turnOnRecovery({bool asked = true}) async {
-    final a = _service(context);
-    final repo = AppScope.read(context).repo;
     final messenger = ScaffoldMessenger.of(context);
-    if (await a.recoveryCode() != null) return;
-    final profile = await repo.profile();
-    if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty || !profile.email.contains('@')) {
-      if (asked) {
-        messenger.showSnackBar(const SnackBar(
-            content: Text('Fyll först i företagsnamn, organisationsnummer och e-post under Inställningar → Företagsuppgifter.')));
-      }
-      return;
-    }
-    if (!mounted || !await _askConsent(profile.email.trim())) return;
-    await a.setRecoveryCode();
     setState(() => _busy = true);
     try {
-      await a.syncRecovery();
-      // The copies made from now on open with the code too.
-      if (await a.active()) await a.runNow();
-      if (await a.driveActive()) await a.runDrive();
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Kopian kunde inte sparas: $e')));
+      final done = await offerRecovery(context, _service(context));
+      if (done == null && asked) {
+        messenger.showSnackBar(const SnackBar(
+            content: Text('Fyll först i företagsnamn och organisationsnummer under Inställningar → Företagsuppgifter.')));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
       await _loadAuto();
     }
-  }
-
-  Future<bool> _askConsent(String email) async {
-    var agreed = false;
-    return await showBlurDialog<bool>(
-          context: context,
-          builder: (c) => StatefulBuilder(
-            builder: (c, setState) => AlertDialog(
-              title: const Text('Återställning om du glömmer lösenordet'),
-              content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Glömmer du lösenordet kan du få en återställningskod till $email.'),
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: agreed,
-                  onChanged: (v) => setState(() => agreed = v ?? false),
-                  title: const Text('Jag godkänner att Quee sparar min återställningskod, e-post och företagets uppgifter.'),
-                ),
-              ]),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Inte nu')),
-                FilledButton(onPressed: agreed ? () => Navigator.pop(c, true) : null, child: const Text('Slå på')),
-              ],
-            ),
-          ),
-        ) ??
-        false;
   }
 
   Widget _recoveryCard() {
@@ -519,6 +484,87 @@ class _BackupPageState extends State<BackupPage> {
   }
 }
 
+/// Asks for consent and the e-mail, then makes the recovery code and leaves it
+/// with Quee. Null when the company has no name or number yet, false when the
+/// user said no or already has a code.
+Future<bool?> offerRecovery(BuildContext context, AutoBackup a) async {
+  final repo = AppScope.read(context).repo;
+  final messenger = ScaffoldMessenger.of(context);
+  if (await a.recoveryCode() != null) return false;
+  final profile = await repo.profile();
+  if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty) return null;
+  if (!context.mounted) return false;
+  final email = await _askConsent(context, profile.email);
+  if (email == null) return false;
+  if (email != profile.email.trim()) {
+    await repo.saveProfile(profile.copyWith(email: email));
+    unawaited(ActivationService(repo, ActivationCloud(SecureLockStore())).syncAddress());
+  }
+  await a.setRecoveryCode();
+  try {
+    await a.syncRecovery();
+    // The copies made from now on open with the code too.
+    if (await a.active()) await a.runNow();
+    if (await a.driveActive()) await a.runDrive();
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Kopian kunde inte sparas: $e')));
+  }
+  return true;
+}
+
+/// Once, for a phone that had backup on before recovery came.
+Future<void> offerRecoveryOnce(BuildContext context) async {
+  final app = AppScope.read(context);
+  final a = app.autoBackup;
+  const asked = 'recovery_asked';
+  if (a == null || await app.repo.boolSetting(asked)) return;
+  if (await a.recoveryCode() != null || !(await a.active() || await a.driveActive())) return;
+  final profile = await app.repo.profile();
+  if (profile.name.trim().isEmpty || profile.orgNumber.trim().isEmpty || !context.mounted) return;
+  await app.repo.setBoolSetting(asked, true);
+  if (context.mounted) await offerRecovery(context, a);
+}
+
+/// The e-mail to send a code to, or null for "Inte nu".
+Future<String?> _askConsent(BuildContext context, String current) {
+  final email = TextEditingController(text: current);
+  var agreed = false;
+  return showBlurDialog<String>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: const Text('Återställning om du glömmer lösenordet'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Glömmer du lösenordet kan du få en återställningskod till din e-post.'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'E-post'),
+            ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: agreed,
+              onChanged: (v) => setState(() => agreed = v ?? false),
+              title: const Text('Jag godkänner att Quee sparar min återställningskod, e-post och företagets uppgifter.'),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Inte nu')),
+          FilledButton(
+              onPressed: agreed && email.text.contains('@') ? () => Navigator.pop(c, email.text.trim()) : null,
+              child: const Text('Slå på')),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Writes the e-mail that asks Quee for the recovery code. After a new install
 /// the app knows nothing yet, so the user fills in the three details.
 Future<void> askForRecoveryCode(BuildContext context) async {
@@ -584,11 +630,14 @@ Future<String?> askBackupPassword(BuildContext context, {required bool confirm})
     builder: (c) => StatefulBuilder(
       builder: (c, setState) => AlertDialog(
         title: Text(confirm ? 'Välj lösenord för säkerhetskopian' : 'Öppna säkerhetskopian'),
-        content: Column(
+        content: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (confirm)
+            if (confirm) ...[
               const Text('Utan lösenordet går säkerhetskopian inte att öppna. Skriv upp det på ett säkert ställe.'),
+              const SizedBox(height: 16),
+            ],
             TextField(
                 controller: p1,
                 obscureText: true,
@@ -597,11 +646,16 @@ Future<String?> askBackupPassword(BuildContext context, {required bool confirm})
               Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(onPressed: () => askForRecoveryCode(c), child: const Text('Glömt lösenordet?'))),
-            if (confirm)
+            if (confirm) ...[
+              const SizedBox(height: 12),
               TextField(controller: p2, obscureText: true, decoration: const InputDecoration(labelText: 'Upprepa lösenord')),
-            if (error != null) Text(error!, style: TextStyle(color: Theme.of(c).colorScheme.error)),
+            ],
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(error!, style: TextStyle(color: Theme.of(c).colorScheme.error)),
+            ],
           ],
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Avbryt')),
           FilledButton(

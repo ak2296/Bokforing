@@ -1015,6 +1015,7 @@ class _CompanyPageState extends State<CompanyPage> {
                 await controller.repo.saveProfile(
                     BusinessProfile(name: _name.text, orgNumber: _org.text, address: _address.text, postCode: _postCode.text, city: _city.text, email: _email.text));
                 unawaited(ActivationService(controller.repo, ActivationCloud(SecureLockStore())).syncAddress());
+                unawaited(controller.autoBackup?.syncRecovery().catchError((_) {}) ?? Future<void>.value());
                 if (_form != null) await controller.repo.setCompanyForm(_form!);
                 await controller.repo.setBoolSetting(SettingsKeys.noTill, !_till);
                 final pct = double.tryParse(_taxPercent.text.trim().replaceAll(',', '.'));
