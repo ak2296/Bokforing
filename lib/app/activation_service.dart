@@ -3,6 +3,7 @@ import '../data/repository.dart';
 import '../domain/company_pair.dart';
 import '../domain/dates.dart';
 import '../domain/license.dart';
+import '../domain/models.dart';
 import 'settings_keys.dart';
 
 /// The activation order: sent from the company in Företag, with the one-week
@@ -22,10 +23,24 @@ class ActivationService {
         : 'Organisationsnumret ska ha 10 siffror, nu $digits. Ändra det under Inställningar → Företagsuppgifter.';
   }
 
+  /// Why an order cannot be sent yet, or null. Besides [companyProblem], the owner
+  /// needs the address and e-mail for the invoice.
+  static String? orderProblem(BusinessProfile p) {
+    final company = companyProblem(p.name, p.orgNumber);
+    if (company != null) return company;
+    final missing = [
+      if (p.address.trim().isEmpty) 'adress',
+      if (p.postCode.trim().isEmpty) 'postnummer',
+      if (p.city.trim().isEmpty) 'ort',
+      if (!p.email.contains('@')) 'e-post',
+    ];
+    return missing.isEmpty ? null : 'Fyll i ${missing.join(', ')} under Inställningar → Företagsuppgifter. Det behövs för fakturan.';
+  }
+
   /// Sends the order for the company in Företag. Null when sent, else why not.
   Future<String?> placeOrder() async {
     final p = await repo.profile();
-    final problem = companyProblem(p.name, p.orgNumber);
+    final problem = orderProblem(p);
     if (problem != null) return problem;
     try {
       final r = await cloud.order(p.name, p.orgNumber, street: p.address, zip: p.postCode, city: p.city, email: p.email);

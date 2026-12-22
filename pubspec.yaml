@@ -1,7 +1,7 @@
 name: bokforing
 description: Lokal bokföringsassistent för småföretag i Sverige.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.9.0

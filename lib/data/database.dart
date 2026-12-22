@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 19;
+  static const version = 20;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -94,6 +94,11 @@ class AppDatabase {
           if (oldVersion < 19) {
             final batch = db.batch();
             _v19Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 20) {
+            final batch = db.batch();
+            _v20Changes(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -236,6 +241,7 @@ class AppDatabase {
     _v17Changes(batch);
     _v18Changes(batch);
     _v19Changes(batch);
+    _v20Changes(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -322,6 +328,10 @@ class AppDatabase {
   }
 
   /// v17: how a lönebesked was paid out (bank, cash or the owner's own money), and the parts when split.
+  static void _v20Changes(Batch batch) {
+    batch.execute("ALTER TABLE sales_invoices ADD COLUMN ocr TEXT NOT NULL DEFAULT ''");
+  }
+
   static void _v17Changes(Batch batch) {
     batch.execute("ALTER TABLE payslips ADD COLUMN pay_method TEXT NOT NULL DEFAULT 'bank'");
     batch.execute('ALTER TABLE payslips ADD COLUMN pay_split TEXT');

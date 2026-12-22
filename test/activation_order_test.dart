@@ -140,7 +140,7 @@ void main() {
       server = _Server();
       service = ActivationService(
           repo, ActivationCloud(_Mem(), client: server.client, now: () => DateTime.utc(2026, 11, 16, 20)));
-      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org));
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad', email: 'info@roma.se'));
     });
     tearDown(() => repo.db.close());
 
@@ -151,7 +151,7 @@ void main() {
       expect(s.license!.isTrial, isTrue);
       expect(s.license!.until, '2026-11-23');
       // changing the name stops the trial; putting it back starts it again
-      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma HB', orgNumber: _org));
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma HB', orgNumber: _org, address: 'Storgatan 1'));
       expect((await repo.licenseState()).status, LicenseStatus.mismatch);
       await repo.saveProfile(const BusinessProfile(name: 'pizzeria roma ab', orgNumber: '5560160680'));
       expect((await repo.licenseState()).status, LicenseStatus.active);
@@ -172,7 +172,7 @@ void main() {
 
     test('a server with the old rules refuses the address: the order is sent again without it', () async {
       server.rejectAddress = true;
-      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad'));
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, address: 'Storgatan 1', postCode: '123 45', city: 'Skattstad', email: 'info@roma.se'));
       expect(await service.placeOrder(), isNull);
       final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
       expect(f.keys, isNot(contains('street')));
@@ -226,12 +226,10 @@ void main() {
       });
     });
 
-    test('without an address the order has no address fields', () async {
-      expect(await service.placeOrder(), isNull);
-      final f = server.writes.firstWhere((w) => (w['update']['name'] as String).contains('/requests/'))['update']['fields'] as Map;
-      expect(f.keys, isNot(contains('street')));
-      expect(f.keys, isNot(contains('zip')));
-      expect(f.keys, isNot(contains('city')));
+    test('without address and e-mail nothing is sent', () async {
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org, city: 'Skattstad'));
+      expect(await service.placeOrder(), startsWith('Fyll i adress, postnummer, e-post under'));
+      expect(server.writes, isEmpty);
     });
 
     test('a pair that has had its trial gets no second one', () async {
@@ -273,6 +271,8 @@ void main() {
       final checker = LicenseChecker(publicKey: key, revoked: const {});
       service = ActivationService(repo, ActivationCloud(_Mem(), client: server.client, now: () => DateTime.utc(2026, 11, 16, 20)),
           checker: checker);
+      // No address, so that the only list asked for is the one for a newer code.
+      await repo.saveProfile(const BusinessProfile(name: 'Pizzeria Roma AB', orgNumber: _org));
       await repo.setSetting(SettingsKeys.licenseCode, noEnd);
       server.own = [('skickad', noEnd, '2026-10-01T10:00:00Z'), ('ny', '', '2026-11-20T10:00:00Z'), ('skickad', until2030, '2026-11-01T10:00:00Z')];
       final day = DateTime(2026, 11, 16, 9);

@@ -147,7 +147,7 @@ class _ActivationPageState extends State<ActivationPage> {
       final label = switch (_orderStatus) {
         'betald' => 'Betalningen är registrerad, koden kommer snart',
         'avslagen' => 'Beställningen avslogs',
-        _ => 'Väntar på betalning',
+        _ => 'Väntar på aktivering',
       };
       return Card(
         child: Padding(
@@ -167,7 +167,7 @@ class _ActivationPageState extends State<ActivationPage> {
         ),
       );
     }
-    final problem = ActivationService.companyProblem(_profile.name, _profile.orgNumber);
+    final problem = ActivationService.orderProblem(_profile);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),

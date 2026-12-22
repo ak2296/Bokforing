@@ -9,6 +9,9 @@ class SalesInvoice {
   final String customer;
   final String invoiceNumber;
 
+  /// The OCR reference read from the invoice, when it has one.
+  final String ocr;
+
   /// Including moms. Negative for a kreditfaktura.
   final Money total;
 
@@ -25,6 +28,7 @@ class SalesInvoice {
     this.dueDate,
     this.customer = '',
     this.invoiceNumber = '',
+    this.ocr = '',
     required this.total,
     this.vatLines = const [],
     this.paidDate,

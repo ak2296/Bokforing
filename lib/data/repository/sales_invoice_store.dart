@@ -8,6 +8,7 @@ mixin _SalesInvoiceStore on _RepositoryBase {
           'due_date': s.dueDate,
           'customer': s.customer.trim(),
           'invoice_number': s.invoiceNumber.trim(),
+          'ocr': s.ocr.trim(),
           'total_ore': s.total.ore,
           'vat_total_ore': s.vatTotal.ore,
           'vat_lines': jsonEncode([for (final l in s.vatLines) {'bp': l.rate.basisPoints, 'vat': l.vat.ore}]),
@@ -35,6 +36,7 @@ mixin _SalesInvoiceStore on _RepositoryBase {
         dueDate: r['due_date'] as String?,
         customer: r['customer'] as String,
         invoiceNumber: r['invoice_number'] as String,
+        ocr: r['ocr'] as String? ?? '',
         total: Money(r['total_ore'] as int),
         vatLines: [
           for (final l in jsonDecode(r['vat_lines'] as String) as List)
@@ -68,6 +70,11 @@ mixin _SalesInvoiceStore on _RepositoryBase {
       return sameNumber || same;
     }).toList();
   }
+
+  Future<void> setSalesInvoicePaid(int id, String paidDate) => db.transaction((txn) async {
+        await txn.update('sales_invoices', {'paid_date': paidDate, 'updated_at': _now()}, where: 'id = ?', whereArgs: [id]);
+        await _audit(txn, 'sales_invoice', id, 'paid', paidDate);
+      });
 
   Future<void> deleteSalesInvoice(int id) => db.transaction((txn) async {
         await txn.delete('sales_invoices', where: 'id = ?', whereArgs: [id]);

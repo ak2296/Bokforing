@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 const kBuildNumber = int.fromEnvironment('BUILD_NUMBER');
 
 /// What the owner sees; the same as `version:` in pubspec.yaml.
-const kVersion = '1.0.0';
+const kVersion = '1.0.1';
 
 /// Off in a Google Play build (`--dart-define=SELF_UPDATE=false`): Play updates
 /// the app itself and does not allow an app to install other APK files.

@@ -10,6 +10,7 @@ import '../domain/models.dart';
 import '../domain/tax_matcher.dart';
 import '../domain/bank_matcher.dart';
 import '../domain/bank_statement.dart';
+import '../domain/sales_matcher.dart';
 import '../domain/money.dart';
 import '../domain/pay_method.dart';
 import 'app_icons.dart';
@@ -32,6 +33,8 @@ class _BankImportPageState extends State<BankImportPage> {
   final Set<int> _ticked = {};
   List<TaxMatch> _taxMatches = const [];
   final Set<int> _taxTicked = {};
+  List<SalesMatch> _salesMatches = const [];
+  final Set<int> _salesTicked = {};
   String? _error;
   bool _busy = false;
 
@@ -57,6 +60,15 @@ class _BankImportPageState extends State<BankImportPage> {
       } catch (_) {
         // Matching the unpaid invoices works without it.
       }
+      // Money in that pays the invoices sent to customers.
+      var salesMatches = <SalesMatch>[];
+      try {
+        final taken = [for (final m in result.matches) m.row];
+        salesMatches = SalesMatcher.match([for (final r in statement.rows) if (!taken.any((x) => identical(x, r))) r],
+            await controller.repo.salesInvoicesBetween('2000-01-01', '9999-12-31'));
+      } catch (_) {
+        // The rest can still be matched.
+      }
       // Payments to skattekontot: the AGI and moms the app calculated.
       var taxMatches = <TaxMatch>[];
       try {
@@ -71,6 +83,13 @@ class _BankImportPageState extends State<BankImportPage> {
       setState(() {
         _statement = statement;
         _result = result;
+        _salesMatches = salesMatches;
+        _salesTicked
+          ..clear()
+          ..addAll([
+            for (final (i, m) in salesMatches.indexed)
+              if (m.sure) i,
+          ]);
         _taxMatches = taxMatches;
         _taxTicked
           ..clear()
@@ -105,7 +124,7 @@ class _BankImportPageState extends State<BankImportPage> {
 
   Future<void> _apply() async {
     final result = _result;
-    if (result == null || (_ticked.isEmpty && _taxTicked.isEmpty)) return;
+    if (result == null || (_ticked.isEmpty && _taxTicked.isEmpty && _salesTicked.isEmpty)) return;
     final controller = AppScope.read(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -120,9 +139,13 @@ class _BankImportPageState extends State<BankImportPage> {
       await controller.repo.saveTaxPayment(TaxPayment(
           kind: m.due.kind, tag: m.due.tag, paidDate: m.row.date, amount: -m.row.amount, tax: m.due.tax, source: 'bank'));
     }
+    final salesChosen = [for (final i in _salesTicked.toList()..sort()) _salesMatches[i]];
+    for (final m in salesChosen) {
+      await controller.repo.setSalesInvoicePaid(m.invoice.id!, m.row.date);
+    }
     controller.dataChanged();
     navigator.pop();
-    final n = chosen.length + taxChosen.length;
+    final n = chosen.length + taxChosen.length + salesChosen.length;
     messenger.showSnackBar(SnackBar(content: Text('$n ${n == 1 ? 'betalning markerad' : 'betalningar markerade'} som betalda.')));
   }
 
@@ -130,6 +153,9 @@ class _BankImportPageState extends State<BankImportPage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final result = _result;
+    final ticked = _ticked.length + _taxTicked.length + _salesTicked.length;
+    final salesRows = [for (final m in _salesMatches) m.row];
+    final otherIn = (result?.unmatchedIn ?? 0) - salesRows.length;
     return Scaffold(
       appBar: AppBar(title: const Text('Betalningar från bank')),
       body: _busy
@@ -140,8 +166,8 @@ class _BankImportPageState extends State<BankImportPage> {
                 if (result == null) ...[
                   Text(
                     'Välj en CSV- eller camt.053-fil du har hämtat från internetbanken (kontohändelser eller kontoutdrag). Appen '
-                    'letar efter betalningar som är exakt lika stora som obetalda fakturor och föreslår att de markeras '
-                    'som betalda. Filen sparas inte i appen.',
+                    'letar efter betalningar som är exakt lika stora som obetalda fakturor och kundfakturor och föreslår '
+                    'att de markeras som betalda. Filen sparas inte i appen.',
                     style: t.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -187,6 +213,23 @@ class _BankImportPageState extends State<BankImportPage> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                  if (_salesMatches.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text('Kunder som har betalat (${_salesMatches.length})', style: t.titleSmall),
+                    for (final (i, m) in _salesMatches.indexed)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _salesTicked.contains(i),
+                        onChanged: (v) => setState(() => v == true ? _salesTicked.add(i) : _salesTicked.remove(i)),
+                        title: Text('${m.invoice.customer.isEmpty ? 'Kundfaktura' : m.invoice.customer} · ${m.invoice.total.format()}'),
+                        subtitle: Text(
+                          '${m.note != null ? '${m.note}\n' : ''}Betald ${m.row.date}${m.sure || m.note != null ? '' : ' · osäker koppling, kontrollera'}\n${m.row.text}',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                   if (_taxMatches.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text('Betalar skatt och moms (${_taxMatches.length})', style: t.titleSmall),
@@ -204,14 +247,12 @@ class _BankImportPageState extends State<BankImportPage> {
                         ),
                       ),
                   ],
-                  if (result.matches.isNotEmpty || _taxMatches.isNotEmpty) ...[
+                  if (result.matches.isNotEmpty || _taxMatches.isNotEmpty || _salesMatches.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       icon: const Icon(AppIcons.check),
-                      label: Text(_ticked.length + _taxTicked.length == 0
-                          ? 'Markera som betalda'
-                          : 'Markera ${_ticked.length + _taxTicked.length} som betalda'),
-                      onPressed: _ticked.isEmpty && _taxTicked.isEmpty ? null : _apply,
+                      label: Text(ticked == 0 ? 'Markera som betalda' : 'Markera $ticked som betalda'),
+                      onPressed: ticked == 0 ? null : _apply,
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -250,10 +291,10 @@ class _BankImportPageState extends State<BankImportPage> {
                         ),
                     ],
                   ),
-                  if (result.unmatchedIn > 0)
+                  if (otherIn > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text('${result.unmatchedIn} inbetalningar visas inte.', style: t.bodySmall),
+                      child: Text('$otherIn ${otherIn == 1 ? 'inbetalning' : 'inbetalningar'} visas inte.', style: t.bodySmall),
                     ),
                 ],
               ],
