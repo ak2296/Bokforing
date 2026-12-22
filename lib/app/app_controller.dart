@@ -45,7 +45,6 @@ class AppController extends ChangeNotifier {
     if (!kSelfUpdate || kBuildNumber == 0) return false;
     final today = SwedishDates.iso(DateTime.now());
     if (!force) {
-      if (!await repo.boolSetting(SettingsKeys.updateCheck, fallback: true)) return false;
       final done = await repo.setting(SettingsKeys.updateLastCheck) == today;
       if (done && !await repo.boolSetting(SettingsKeys.updateFound)) return false;
     }

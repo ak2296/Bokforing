@@ -56,7 +56,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _loading = true;
   bool _keepImages = false;
   bool _roundExpenses = false;
-  bool _updateCheck = true;
   bool _bioAvailable = false;
   bool _reminders = true;
   bool _notifAllowed = true;
@@ -89,7 +88,6 @@ class _SettingsPageState extends State<SettingsPage> {
     final license = await repo.licenseState();
     final keep = await repo.boolSetting(SettingsKeys.keepImages);
     final roundExpenses = await repo.boolSetting(SettingsKeys.roundExpenses);
-    final updateCheck = await repo.boolSetting(SettingsKeys.updateCheck, fallback: true);
     final reminders = await Reminders.enabled(repo);
     final days = await Reminders.days(repo);
     final zDelay = await Reminders.zDelay(repo);
@@ -102,7 +100,6 @@ class _SettingsPageState extends State<SettingsPage> {
       _license = license;
       _keepImages = keep;
       _roundExpenses = roundExpenses;
-      _updateCheck = updateCheck;
       _reminders = reminders;
       _reminderDays = days;
       _zDelay = zDelay;
@@ -426,24 +423,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (kSelfUpdate) ...[
           _Entry(
-            'automatisk uppdatering, ny version',
-            SwitchListTile(
-              secondary: const Icon(AppIcons.download),
-              title: const Text('Sök efter uppdateringar'),
-              subtitle: const Text(
-                  'Frågar en gång om dagen om det finns en ny version. Inget annat skickas. Appen uppdateras bara när du trycker på Uppdatera.'),
-              value: _updateCheck,
-              onChanged: (v) async {
-                await controller.repo.setBoolSetting(SettingsKeys.updateCheck, v);
-                if (mounted) setState(() => _updateCheck = v);
-              },
-            ),
-          ),
-          _Entry(
-            'sök efter uppdatering nu',
+            'sök efter uppdatering, automatisk uppdatering, ny version',
             Column(children: [ListTile(
               leading: const Icon(AppIcons.refresh),
-              title: const Text('Sök efter uppdatering nu'),
+              title: const Text('Sök efter uppdateringar'),
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 final r = await controller.checkForUpdate(force: true);

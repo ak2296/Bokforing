@@ -11,7 +11,6 @@ class SettingsKeys {
 
   /// Look for a new version once a day (on by default), when it was last done
   /// (ISO date), and whether the last look found a newer release.
-  static const updateCheck = 'update_check';
   static const updateLastCheck = 'update_last_check';
   static const updateFound = 'update_found';
 
