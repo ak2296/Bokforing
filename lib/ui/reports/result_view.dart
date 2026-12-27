@@ -516,6 +516,8 @@ class _BalanceBody extends StatelessWidget {
           onPrint: () => printTable(context, balanceSheetTable(s), data.profile),
         ),
         const SizedBox(height: 12),
+        const _OpeningBalances(),
+        const SizedBox(height: 12),
         if (equity.ore > 0 && debts.ore > 0) ...[
           ShareBar(parts: [('Eget kapital', equity), ('Skulder', debts)], colors: const [Color(0xFF4B8F7A), Color(0xFFC9A24A)]),
           const SizedBox(height: 8),

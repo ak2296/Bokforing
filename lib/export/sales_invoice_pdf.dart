@@ -54,6 +54,9 @@ class InvoicePaper {
   /// On a kvitto: how it was paid, one line per way.
   final String paidWith;
 
+  /// What the customer writes on the payment when it is neither OCR nor the number.
+  final String message;
+
   /// Printed instead of the invoice number when the company pays in with OCR.
   final String ocr;
   final bool fskatt;
@@ -69,6 +72,7 @@ class InvoicePaper {
     this.customerVat = '',
     this.bankgiro = '',
     this.ocr = '',
+    this.message = '',
     this.paidDate = '',
     this.paidWith = '',
     this.vatNumber = '',
@@ -80,7 +84,7 @@ class InvoicePaper {
   Map<String, Object> toJson() => {
         'number': number, 'date': date, 'due': due, 'delivered': delivered, 'customer': customer,
         'address': customerAddress, 'reference': customerReference, 'customerVat': customerVat,
-        'bankgiro': bankgiro, 'vat': vatNumber, 'fskatt': fskatt, 'ocr': ocr,
+        'bankgiro': bankgiro, 'vat': vatNumber, 'fskatt': fskatt, 'ocr': ocr, 'message': message,
         'rows': [for (final r in rows) r.toJson()],
       };
   factory InvoicePaper.fromJson(Map j) => InvoicePaper(
@@ -88,7 +92,7 @@ class InvoicePaper {
         delivered: j['delivered'] as String, customer: j['customer'] as String,
         customerAddress: j['address'] as String, customerReference: j['reference'] as String,
         customerVat: j['customerVat'] as String, bankgiro: j['bankgiro'] as String,
-        vatNumber: j['vat'] as String, fskatt: j['fskatt'] as bool, ocr: j['ocr'] as String,
+        vatNumber: j['vat'] as String, fskatt: j['fskatt'] as bool, ocr: j['ocr'] as String, message: j['message'] as String? ?? '',
         rows: [for (final r in j['rows'] as List) InvoiceRow.fromJson(r as Map)],
       );
 
@@ -228,7 +232,7 @@ Future<Uint8List> salesInvoicePdf(InvoicePaper p, BusinessProfile company) async
           pay('Att betala', p.total.format()),
           pay('Senast', p.due),
           if (p.bankgiro.isNotEmpty) pay('Bankgiro', p.bankgiro),
-          p.ocr.isEmpty ? pay('Ange vid betalning', p.number) : pay('OCR-nummer', p.ocr),
+          p.ocr.isEmpty ? pay('Ange vid betalning', p.message.isEmpty ? p.number : p.message) : pay('OCR-nummer', p.ocr),
         ]),
       ),
       pw.SizedBox(height: 10),

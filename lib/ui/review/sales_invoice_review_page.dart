@@ -166,6 +166,7 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
       if (!SwedishDates.isValidIso(paper.date)) 'fakturadatum',
       if (!SwedishDates.isValidIso(paper.due)) 'förfallodatum',
       if (paper.rows.isEmpty || paper.total.isZero) 'minst en rad med text, antal och pris',
+      if (paper.ocr.isNotEmpty && !RegExp(r'^\d+$').hasMatch(paper.ocr)) 'ett OCR-nummer med bara siffror',
       if (!_paid && paper.bankgiro.isEmpty) 'ditt bankgiro',
       if (_paid && !SwedishDates.isValidIso(paper.paidDate)) 'betalningsdatum',
     ];
@@ -277,7 +278,7 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
       dueDate: _due.text.trim().isEmpty ? null : _due.text.trim(),
       customer: _customer.text.trim(),
       invoiceNumber: _number.text.trim(),
-      ocr: _writer.on ? _paperNow().ocr : old?.ocr ?? widget.draft?.ocrReference.value ?? '',
+      ocr: _writer.on ? (_paperNow().ocr.isEmpty ? _paperNow().message : _paperNow().ocr) : old?.ocr ?? widget.draft?.ocrReference.value ?? '',
       paper: _writer.on ? jsonEncode(_paperNow().toJson()) : old?.paper ?? '',
       total: total,
       vatLines: lines,
@@ -414,7 +415,7 @@ class _SalesInvoiceReviewPageState extends State<SalesInvoiceReviewPage> {
                 onChanged: _changed),
             ]),
             if (_canWrite)
-              _writer.card(context, onChanged: () => setState(() {
+              _writer.card(context, number: _number.text.trim(), onChanged: () => setState(() {
                     _edited = true;
                     _fromRows();
                   }), onSwitch: _switched),

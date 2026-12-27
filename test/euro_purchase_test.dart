@@ -28,10 +28,11 @@ void main() {
     expect(looksLikeEuro('Att betala 250,00 kr\nBetalning i EUR till IBAN'), isFalse);
   });
 
-  test('the ECB answer gives the rate and its bank day', () {
-    final r = parseEuroRate('KEY,TIME_PERIOD,OBS_VALUE,TITLE\nX,2026-10-30,10.978,"Krona, euro"');
+  test('the Riksbank answer gives the latest rate and its bank day', () {
+    final r = parseEuroRate('[{"date":"2026-10-29","value":10.9},{"date":"2026-10-30","value":10.978}]');
     expect(r, (rate: 10.978, date: '2026-10-30'));
-    expect(inKronor(const Money(2250), r!.rate), const Money(24701));
+    expect(parseEuroRate(''), isNull);
+    expect(parseEuroRate('[]'), isNull);
   });
 
   test('an EU service gives boxes 21, 30 and 48 and nothing extra to pay', () {

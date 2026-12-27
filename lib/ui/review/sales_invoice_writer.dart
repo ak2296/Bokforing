@@ -42,6 +42,8 @@ class InvoiceWriter {
   final _customerVat = TextEditingController();
   final _bankgiro = TextEditingController();
   final _vatNumber = TextEditingController();
+  /// The OCR number or the message, when the owner wants another than the automatic one.
+  final _payRef = TextEditingController();
 
   InvoiceWriter(String saved) {
     if (saved.isEmpty) {
@@ -59,6 +61,7 @@ class InvoiceWriter {
     _vatNumber.text = p.vatNumber;
     _fskatt = p.fskatt;
     _ocr = p.ocr.isNotEmpty;
+    _payRef.text = p.ocr.isEmpty ? p.message : (p.ocr == ocrReference(p.number) ? '' : p.ocr);
   }
 
   /// A new invoice starts with the company's details and the next number of the year.
@@ -102,7 +105,8 @@ class InvoiceWriter {
         bankgiro: _bankgiro.text.trim(),
         vatNumber: _vatNumber.text.trim(),
         fskatt: _fskatt,
-        ocr: _ocr ? ocrReference(number) : '',
+        ocr: !_ocr ? '' : (_payRef.text.trim().isEmpty ? ocrReference(number) : _payRef.text.trim()),
+        message: _ocr ? '' : _payRef.text.trim(),
         paidDate: paidDate,
         paidWith: paidWith,
         rows: [
@@ -127,13 +131,14 @@ class InvoiceWriter {
   }
 
   Widget card(BuildContext context,
-      {required VoidCallback onChanged, required ValueChanged<bool> onSwitch}) {
-    Widget field(TextEditingController c, String label, {int lines = 1, TextInputType? type}) => Padding(
+      {required String number, required VoidCallback onChanged, required ValueChanged<bool> onSwitch}) {
+    Widget field(TextEditingController c, String label, {int lines = 1, TextInputType? type, String? hint}) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: LabeledField(label, TextFormField(
-              controller: c, maxLines: lines, minLines: 1, keyboardType: type, onChanged: (_) => onChanged())),
+              controller: c, maxLines: lines, minLines: 1, keyboardType: type, decoration: InputDecoration(hintText: hint),
+              onChanged: (_) => onChanged())),
         );
-    const number = TextInputType.numberWithOptions(decimal: true);
+    const decimal = TextInputType.numberWithOptions(decimal: true);
     return FormCard('Skriv fakturan', [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -153,9 +158,9 @@ class InvoiceWriter {
           const Divider(),
           field(r.text, 'Rad ${i + 1}: vad säljer du?'),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: field(r.qty, 'Antal', type: number)),
+            Expanded(child: field(r.qty, 'Antal', type: decimal)),
             const SizedBox(width: 8),
-            Expanded(flex: 2, child: field(r.price, 'Pris per st, utan moms', type: number)),
+            Expanded(flex: 2, child: field(r.price, 'Pris per st, utan moms', type: decimal)),
           ]),
           // No 0 % here: such an invoice must state why, which is not built.
           LabeledField('Momssats', DropdownButtonFormField<VatRate>(
@@ -209,9 +214,13 @@ class InvoiceWriter {
           value: _ocr,
           onChanged: (v) {
             _ocr = v;
+            _payRef.clear();
             onChanged();
           },
         ),
+        field(_payRef, _ocr ? 'OCR-nummer' : 'Meddelande vid betalning',
+            type: _ocr ? TextInputType.number : null, hint: _ocr ? ocrReference(number) : number),
+        Text('Lämna tomt för att använda det förifyllda.', style: Theme.of(context).textTheme.bodySmall),
       ],
     ]);
   }
@@ -235,7 +244,7 @@ class InvoiceWriter {
       ]);
 
   void dispose() {
-    for (final c in [_address, _reference, _delivered, _customerVat, _bankgiro, _vatNumber]) {
+    for (final c in [_address, _reference, _delivered, _customerVat, _bankgiro, _vatNumber, _payRef]) {
       c.dispose();
     }
     for (final r in _rows) {

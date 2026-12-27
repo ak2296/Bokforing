@@ -15,6 +15,11 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(69, 'Version 1.1.1', 'Eurokursen och fakturan', [
+    ('Eurofakturor:', 'kursen hämtas nu från Riksbanken, så att omräkningen fungerar.'),
+    ('Din faktura:', 'skriv eget OCR-nummer eller meddelande för betalningen.'),
+    ('Balans:', 'Ingående balanser kan öppnas och ändras direkt från sidan.'),
+  ]),
   ReleaseNote(68, 'Version 1.1.0', 'Skriv fakturor i appen', [
     ('Ny faktura:', 'skriv ut, spara som PDF eller mejla. Försäljningen sparas samtidigt, och en betald faktura blir ett kvitto.'),
     ('Eurofakturor:', 'räknas om till kronor, och momsen på EU-köp kommer med.'),
@@ -34,13 +39,6 @@ const releaseNotes = <ReleaseNote>[
     ('Mappen Quee:', 'kopian i telefonen läggs i en egen mapp.'),
     ('E-post:', 'kan nu fyllas i under Företagsuppgifter.'),
     ('Uppdatering:', 'knappen Uppdatera finns även i Inställningar efter Sök efter uppdateringar. Appen söker nu alltid själv en gång om dagen.'),
-  ]),
-  ReleaseNote(65, '20 december 2026', 'Enklare lönebesked', [
-    ('Anställd:', 'börja skriva namnet, så fylls formuläret i från förra lönen.'),
-    ('Uträkning:', 'arbetsgivaravgiften räknas efter ålder, och skatten skriver du i procent eller kronor.'),
-    ('Till den anställde:', 'skriv ut, spara som PDF eller mejla lönebeskedet, i ny design.'),
-    ('Skanning:', 'fler sorters lönebesked går att läsa.'),
-    ('Retur/kredit:', 'appen sätter minus själv när du skriver beloppet.'),
   ]),
 ];
 

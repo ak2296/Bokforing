@@ -93,7 +93,9 @@ class _BalancesPageState extends State<BalancesPage> {
 
   Future<void> _save(OpeningBalances b) async {
     setState(() => _b = b);
-    await saveBalances(AppScope.read(context).repo, b);
+    final controller = AppScope.read(context);
+    await saveBalances(controller.repo, b);
+    controller.dataChanged();
   }
 
   Future<void> _pickDate() async {

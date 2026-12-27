@@ -17,6 +17,11 @@ void main() {
     ]);
     expect(paper.total, const Money(1577385));
   });
+
+  test('a message of one\'s own is kept with the paper', () {
+    const paper = InvoicePaper(number: '1', date: '2026-01-01', due: '2026-01-31', customer: 'A', message: 'Julbord A', rows: []);
+    expect(InvoicePaper.fromJson(paper.toJson()).message, 'Julbord A');
+  });
 }
 
 /// The check digit that makes the whole number pass Luhn.

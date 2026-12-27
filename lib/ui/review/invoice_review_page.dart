@@ -155,7 +155,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
     _total.text = sek(d.total.value)?.toInput() ?? '';
     final paper = d.total.value;
     if (paper != null) {
-      _fxNote = '${paper.format(unit: false)} EUR · kurs ${rate.rate.toStringAsFixed(4).replaceAll('.', ',')} (${rate.date.isEmpty ? 'egen kurs' : 'ECB ${rate.date}'})';
+      _fxNote = '${paper.format(unit: false)} EUR · kurs ${rate.rate.toStringAsFixed(4).replaceAll('.', ',')} (${rate.date.isEmpty ? 'egen kurs' : 'Riksbanken ${rate.date}'})';
     }
     _fillVat();
   }

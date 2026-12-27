@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import 'money.dart';
@@ -11,14 +13,21 @@ bool looksLikeEuro(String text) =>
 /// Kronor for one euro, and the bank day the rate is from.
 typedef EuroRate = ({double rate, String date});
 
-/// The European Central Bank's latest rate on or before [day] (the moms law
-/// allows it). Only the date is sent. Null when it cannot be fetched.
+/// Sveriges riksbank's latest mid rate on or before [day] (the moms law allows the latest
+/// rate on the Swedish market). Only the date is sent. Null when it cannot be fetched.
+// Not the ECB: its certificate root is missing on many Android phones.
 Future<EuroRate?> euroRate(String day, {http.Client? client}) async {
+  final asked = DateTime.tryParse(day);
+  if (asked == null) return null;
+  final now = DateTime.now();
+  final to = asked.isAfter(now) ? now : asked;
+  String iso(DateTime d) => d.toIso8601String().substring(0, 10);
   final c = client ?? http.Client();
   try {
+    // Two weeks back covers every run of bank holidays.
     final r = await c
-        .get(Uri.parse('https://data-api.ecb.europa.eu/service/data/EXR/D.SEK.EUR.SP00.A'
-            '?endPeriod=$day&lastNObservations=1&format=csvdata'))
+        .get(Uri.parse('https://api.riksbank.se/swea/v1/Observations/SEKEURPMI/'
+            '${iso(to.subtract(const Duration(days: 14)))}/${iso(to)}'))
         .timeout(const Duration(seconds: 8));
     return r.statusCode == 200 ? parseEuroRate(r.body) : null;
   } catch (_) {
@@ -28,15 +37,15 @@ Future<EuroRate?> euroRate(String day, {http.Client? client}) async {
   }
 }
 
-EuroRate? parseEuroRate(String csv) {
-  final lines = csv.split('\n');
-  if (lines.length < 2) return null;
-  // The two columns come before any quoted text with commas in it.
-  final head = lines[0].split(','), row = lines[1].split(',');
-  final d = head.indexOf('TIME_PERIOD'), v = head.indexOf('OBS_VALUE');
-  if (d < 0 || v < 0 || row.length <= v || row.length <= d) return null;
-  final rate = double.tryParse(row[v]);
-  return rate == null || rate <= 0 ? null : (rate: rate, date: row[d]);
+/// The last day of the answer, `[{"date":"2026-09-15","value":11.274}, …]`.
+EuroRate? parseEuroRate(String body) {
+  try {
+    final last = (jsonDecode(body) as List).last as Map;
+    final rate = (last['value'] as num).toDouble();
+    return rate <= 0 ? null : (rate: rate, date: last['date'] as String);
+  } catch (_) {
+    return null;
+  }
 }
 
 Money inKronor(Money euro, double rate) => Money((euro.ore * rate).round());
