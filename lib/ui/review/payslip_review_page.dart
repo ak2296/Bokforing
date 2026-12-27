@@ -169,7 +169,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
       return null;
     }
     return Payslip(
-      id: widget.existing?.id,
+      id: widget.existing?.id ?? _savedId,
       employeeName: _name.text.trim(),
       personnummer: _pnr.text.trim(),
       periodFrom: _validDate(_from),
@@ -186,8 +186,14 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
   }
 
   Future<void> _paper(PayslipPaper way) async {
-    final p = _current();
-    if (p == null) return;
+    // One act: the paper goes out and the payslip is booked.
+    // A second print, PDF or mail updates the same payslip; nothing is added twice.
+    if (_current() == null) return;
+    final first = widget.existing == null && _savedId == null;
+    if (await _store() == null || !mounted) return;
+    if (first) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lönebeskedet är sparat i bokföringen.')));
+    // Read again: it now has its id, so the year so far does not count it twice.
+    final p = _current()!;
     final repo = AppScope.read(context).repo;
     final company = await repo.profile();
     final earlier = await repo.payslipsBetween('${p.payoutDate.substring(0, 4)}-01-01', p.payoutDate);
@@ -200,31 +206,73 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
     return t.isEmpty ? null : (SwedishDates.isValidIso(t) ? t : null);
   }
 
+  /// Set once this form has been booked, so printing and then approving updates it.
+  int? _savedId, _savedScan;
+  bool _storing = false;
+
+  /// Whose payslip, and for which day, was saved: (name, personnummer, payout date).
+  (String, String, String)? _savedFor;
+  (String, String, String) get _who => (_name.text.trim(), _pnr.text.trim(), _payout.text.trim());
+
   Future<void> _save() async {
-    if (!await requireLicense(context) || !mounted) return;
+    final date = await _store();
+    if (date != null && mounted) showSaved(context, date: date);
+  }
+
+  /// Books the payslip as the form stands. Returns its date, or null when something
+  /// is missing, the user stopped, or it could not be saved.
+  Future<String?> _store() async {
+    if (_storing) return null; // a second tap while the first is still saving
+    _storing = true;
+    try {
+      return await _book();
+    } finally {
+      _storing = false;
+    }
+  }
+
+  Future<String?> _book() async {
+    if (!await requireLicense(context) || !mounted) return null;
     final payout = _payout.text.trim();
     if (!SwedishDates.isValidIso(payout)) {
       _blocked('Fyll i utbetalningsdatum innan du sparar.', _dateKey);
-      return;
+      return null;
     }
     final gross = Money.parse(_gross.text);
     if (gross == null || gross.isZero) {
       _blocked('Fyll i bruttolönen innan du sparar.', _grossKey);
-      return;
+      return null;
     }
     final fee = Money.parse(_fee.text);
     if (fee == null) {
       _blocked('Fyll i arbetsgivaravgiften, eller 0 om den saknas.', _feeKey);
-      return;
+      return null;
     }
     final tax = Money.parse(_tax.text);
     if (tax == null) {
       _blocked('Fyll i preliminär skatt, eller 0 om den saknas.', _taxKey);
-      return;
+      return null;
     }
+    // The form may have been reused for someone else after a print or save.
+    if (_savedId != null && _savedFor != _who) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Nytt lönebesked?'),
+          content: Text('Du har redan sparat ett för ${_savedFor!.$1} (${_savedFor!.$3}). Ska det ändras, eller är detta ett nytt?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ändra det sparade')),
+            FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nytt')),
+          ],
+        ),
+      );
+      if (replace == null || !mounted) return null;
+      if (!replace) _savedId = null;
+    }
+    if (!mounted) return null;
     final controller = AppScope.read(context);
     final payslip = Payslip(
-      id: widget.existing?.id,
+      id: widget.existing?.id ?? _savedId,
       employeeName: _name.text.trim(),
       personnummer: _pnr.text.trim(),
       periodFrom: _validDate(_from),
@@ -235,6 +283,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
       tax: tax,
       payMethod: _payMethod,
       paymentSplit: _splitOf(gross - tax),
+      details: _details,
       meta: RecordMeta(
         source: widget.existing?.meta.source ?? (widget.scan == null ? RecordSource.manual : RecordSource.ocr),
         manuallyEdited: _edited,
@@ -247,12 +296,12 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
           title: 'Det här lönebeskedet kan redan vara registrerat.',
           showExistingAvailable: false,
           lines: [for (final p in dupes) '${p.payoutDate} · ${p.employeeName} · ${p.gross.format()}']);
-      if (choice != DuplicateChoice.saveAnyway || !mounted) return;
+      if (choice != DuplicateChoice.saveAnyway || !mounted) return null;
     }
     setState(() => _saving = true);
     try {
-      final scanId = await widget.scan?.persist(controller);
-      await controller.repo.savePayslip(Payslip(
+      final scanId = _savedScan ??= await widget.scan?.persist(controller);
+      final id = await controller.repo.savePayslip(Payslip(
         id: payslip.id,
         employeeName: payslip.employeeName,
         personnummer: payslip.personnummer,
@@ -264,15 +313,19 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
         tax: payslip.tax,
         payMethod: payslip.payMethod,
         paymentSplit: payslip.paymentSplit,
+        details: payslip.details,
         meta: scanId == null ? payslip.meta : payslip.meta.copyWith(scanId: scanId),
       ));
+      _savedId = payslip.id ?? id;
+      _savedFor = _who;
       controller.dataChanged();
-      if (!mounted) return;
-      showSaved(context, date: payout);
+      if (mounted) setState(() => _saving = false);
+      return payout;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return null;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Det gick inte att spara: $e')));
+      return null;
     }
   }
 
@@ -600,7 +653,7 @@ class _PayslipReviewPageState extends State<PayslipReviewPage> {
                 children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text('Anställningsnummer och adress sparas till nästa gång. Timmar och semesterdagar skrivs bara på lönebeskedet.',
+                child: Text('Skriv ut, PDF och Mejla sparar också lönebeskedet i bokföringen.',
                     style: Theme.of(context).textTheme.bodySmall),
               ),
               for (final e in Payslip.detailLabels.entries)

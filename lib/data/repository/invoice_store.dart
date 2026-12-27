@@ -21,9 +21,12 @@ mixin _InvoiceStore on _RepositoryBase, _PayslipStore {
         'scan_id': inv.meta.scanId,
         'paid': inv.paid ? 1 : 0,
         'paid_date': inv.paid ? inv.paidDate : null,
+        'paid_on_paper': inv.paid && inv.paidOnPaper ? 1 : 0,
         'bankgiro': inv.bankgiro.trim(),
         'plusgiro': inv.plusgiro.trim(),
         'cost_type': inv.costType,
+        'eu_purchase': inv.euPurchase,
+        'fx_note': inv.fxNote,
         'pay_method': inv.paid ? inv.payMethod.name : PayMethod.bank.name,
         'pay_split': inv.paid && inv.paymentSplit.length > 1 ? PaymentPart.encode(inv.paymentSplit) : null,
         'updated_at': _now(),
@@ -55,11 +58,15 @@ mixin _InvoiceStore on _RepositoryBase, _PayslipStore {
     });
   }
 
+  /// The same rule as [Invoice.bookingDate].
+  static const _bookingDate =
+      "COALESCE(CASE WHEN paid = 1 AND paid_on_paper = 1 THEN NULLIF(paid_date, '') END, NULLIF(due_date, ''), invoice_date)";
+
   Future<List<Invoice>> invoicesBetween(String fromIso, String toIso) async {
     final rows = await db.query('invoices',
-        where: "COALESCE(NULLIF(due_date, ''), invoice_date) >= ? AND COALESCE(NULLIF(due_date, ''), invoice_date) <= ?",
+        where: "$_bookingDate >= ? AND $_bookingDate <= ?",
         whereArgs: [fromIso, toIso],
-        orderBy: "COALESCE(NULLIF(due_date, ''), invoice_date), id");
+        orderBy: "$_bookingDate, id");
     return [for (final r in rows) await _invoiceFromRow(db, r)];
   }
 
@@ -200,6 +207,7 @@ mixin _InvoiceStore on _RepositoryBase, _PayslipStore {
           {
             'paid': paid ? 1 : 0,
             'paid_date': paid ? paidDate : null,
+            'paid_on_paper': 0,
             // An invoice that is not paid again is booked from the bank until it is paid.
             if (!paid) 'pay_method': PayMethod.bank.name else if (payMethod != null) 'pay_method': payMethod.name,
             if (!paid || payMethod != null) 'pay_split': paid && split.length > 1 ? PaymentPart.encode(split) : null,

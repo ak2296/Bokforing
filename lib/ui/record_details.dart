@@ -75,6 +75,13 @@ class ValidationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
+          if (results.isEmpty)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(AppIcons.checkCircle, color: AppTheme.ok),
+              title: const Text('Inget att anmärka.'),
+            ),
           for (final r in results)
             ListTile(
               dense: true,
@@ -190,6 +197,8 @@ class InvoiceDetailsPage extends StatelessWidget {
                   _Row('Datum', inv.bookingDate),
                   if (inv.supplier.isNotEmpty) _Row('Leverantör', inv.supplier),
                   _Row('Kostnadstyp', CostType.labelFor(inv.costType), bad: CostType.byKey(inv.costType) == null),
+                  if (inv.reverseCharge != null) _Row('EU-inköp', '${inv.reverseCharge!.goods ? 'Vara' : 'Tjänst'}, du redovisar momsen'),
+                  if (inv.fxNote.isNotEmpty) _Row('Omräknat från', inv.fxNote),
                   if (inv.invoiceNumber.isNotEmpty) _Row('Fakturanummer', inv.invoiceNumber),
                   if (inv.dueDate != null) _Row('Förfallodatum', inv.dueDate!),
                   if (inv.ocrReference.isNotEmpty) _Row('OCR-nummer', inv.ocrReference),

@@ -53,6 +53,17 @@ class SieExport {
     2621: 'Utgående moms på försäljning inom Sverige, 12 %',
     2631: 'Utgående moms på försäljning inom Sverige, 6 %',
     2641: 'Debiterad ingående moms',
+    2614: 'Utgående moms, omvänd skattskyldighet, 25 %',
+    2624: 'Utgående moms, omvänd skattskyldighet, 12 %',
+    2634: 'Utgående moms, omvänd skattskyldighet, 6 %',
+    2645: 'Beräknad ingående moms på förvärv från utlandet',
+    4599: 'Justering, omvänd moms',
+    4515: 'Inköp av varor från annat EU-land, 25 %',
+    4516: 'Inköp av varor från annat EU-land, 12 %',
+    4517: 'Inköp av varor från annat EU-land, 6 %',
+    4535: 'Inköp av tjänster från annat EU-land, 25 %',
+    4536: 'Inköp av tjänster från annat EU-land, 12 %',
+    4537: 'Inköp av tjänster från annat EU-land, 6 %',
     3000: 'Försäljning',
     3001: 'Försäljning inom Sverige, 25 % moms',
     3002: 'Försäljning inom Sverige, 12 % moms',
@@ -169,9 +180,11 @@ class SieExport {
         vers.add(v);
       }
       if (inPeriod(b.paidDate)) {
-        vers.add(_Ver('G', b.paidDate!, 'Betalning ${text.isEmpty ? 'försäljningsfaktura' : text}')
-          ..add(bank, b.total)
-          ..add(partnerReceivable, -b.total));
+        final v = _Ver('G', b.paidDate!, 'Betalning ${text.isEmpty ? 'försäljningsfaktura' : text}');
+        for (final part in b.parts) {
+          v.add(part.method.account(form), part.amount);
+        }
+        vers.add(v..add(partnerReceivable, -b.total));
       }
     }
 
@@ -184,8 +197,22 @@ class SieExport {
       final parts = i.parts;
       if (inPeriod(i.bookingDate)) {
         final v = _Ver('C', i.bookingDate, text.isEmpty ? 'Leverantörsfaktura' : text);
-        v.add(cost.account, i.total - i.vatTotal, name: cost.label);
-        if (!i.vatTotal.isZero) v.add(inputVat, i.vatTotal);
+        final eu = i.reverseCharge;
+        if (eu == null) {
+          v.add(cost.account, i.total - i.vatTotal, name: cost.label);
+          if (!i.vatTotal.isZero) v.add(inputVat, i.vatTotal);
+        } else {
+          // Reverse charge: the buyer reports the moms and deducts the same amount.
+          final step = switch (eu.rate.basisPoints) { 1200 => 1, 600 => 2, _ => 0 };
+          final vat = VatCalculator.vatFromNet(i.total, eu.rate);
+          // The cost stays in its own type. The base for the moms boxes is shown
+          // on 45xx and taken out again on 4599.
+          v.add(cost.account, i.total, name: cost.label);
+          v.add((eu.goods ? 4515 : 4535) + step, i.total);
+          v.add(4599, -i.total);
+          v.add(2645, vat);
+          v.add(2614 + step * 10, -vat);
+        }
         if (paidAtOnce) {
           for (final p in parts) {
             v.add(p.method.account(form), -p.amount);

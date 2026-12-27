@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 
+import '../../domain/dates.dart';
+import '../../domain/euro.dart';
 import '../../app/app_controller.dart';
 import '../../domain/own_invoice.dart';
 import '../../domain/classifier.dart';
@@ -135,6 +137,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
 
   /// The step the reading is on (see [ScanStepList]) and whether the second, closer reading ran.
   int _stage = 0;
+  bool _euroStep = false;
   bool _again = false;
   String? _error;
   final List<String> _processed = [];
@@ -457,6 +460,17 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
       // After "Kund" or "Faktureras till"; else the other company on the paper.
       customer = customerOn(ctx.ocrText, ownNames: names) ?? invoiceDraft?.supplier.value ?? '';
     }
+    // A paper in euro: the rate is fetched here, so the review page opens in kronor.
+    EuroRate? rate;
+    if (type == DocumentType.invoice && looksLikeEuro(ctx.ocrText)) {
+      if (!mounted) return;
+      setState(() {
+        _euroStep = true;
+        _stage = _again ? 4 : 3;
+        _progress = 0.9;
+      });
+      rate = await euroRate(invoiceDraft?.date.value ?? SwedishDates.iso(DateTime.now()));
+    }
     if (!mounted) return;
     setState(() => _state = invoiceDraft != null ? ScanState.invoiceDetected : ScanState.zReportDetected);
     final Widget page = onlineDraft != null
@@ -466,7 +480,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
             : type == DocumentType.salesInvoice
                 ? SalesInvoiceReviewPage(draft: invoiceDraft, customer: customer, scan: ctx)
                 : invoiceDraft != null
-                ? InvoiceReviewPage(draft: invoiceDraft, scan: ctx)
+                ? InvoiceReviewPage(draft: invoiceDraft, scan: ctx, rate: rate)
                 : ZReviewPage(draft: zDraft!, scan: ctx);
     // The review page handles saving and leaving.
     _handedOver = true;
@@ -525,7 +539,7 @@ class _ScanFlowPageState extends State<ScanFlowPage> {
               ),
             ),
             const SizedBox(height: 20),
-            ScanStepList(stage: _stage, again: _again),
+            ScanStepList(stage: _stage, again: _again, euro: _euroStep),
             const SizedBox(height: 16),
             const Text('Inget sparas förrän du har godkänt uppgifterna.'),
           ]),
@@ -724,14 +738,15 @@ class _Panel extends StatelessWidget {
 class ScanStepList extends StatelessWidget {
   final int stage;
   final bool again;
-  const ScanStepList({super.key, required this.stage, this.again = false});
+  final bool euro;
+  const ScanStepList({super.key, required this.stage, this.again = false, this.euro = false});
 
   static const _labels = ['Förbättrar bilden', 'Läser texten', 'Tolkar dokumentet', 'Läser en gång till, noggrannare'];
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final steps = again ? _labels : _labels.sublist(0, 3);
+    final steps = [...again ? _labels : _labels.sublist(0, 3), if (euro) 'Räknar om euro till kronor'];
     return SizedBox(
       width: 260,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

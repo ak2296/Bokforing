@@ -15,6 +15,13 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(68, 'Version 1.1.0', 'Skriv fakturor i appen', [
+    ('Ny faktura:', 'skriv ut, spara som PDF eller mejla. Försäljningen sparas samtidigt, och en betald faktura blir ett kvitto.'),
+    ('Eurofakturor:', 'räknas om till kronor, och momsen på EU-köp kommer med.'),
+    ('Betaldatum:', 'står det på fakturan räknas den den dagen.'),
+    ('Årets sista paket:', 'har nu underlag för inkomstdeklarationen.'),
+    ('Övrigt:', 'mindre ändringar, förbättringar och felrättningar.'),
+  ]),
   ReleaseNote(67, 'Version 1.0.1', 'Kunder som har betalat', [
     ('Bankfilen:', 'visar nu också vilka kundfakturor som har fått betalt, efter OCR, fakturanummer eller kundens namn. Du bockar i och bekräftar.'),
     ('Aktivering:', 'fyll i adress, postnummer, ort och e-post under Företagsuppgifter innan du beställer.'),
@@ -34,12 +41,6 @@ const releaseNotes = <ReleaseNote>[
     ('Till den anställde:', 'skriv ut, spara som PDF eller mejla lönebeskedet, i ny design.'),
     ('Skanning:', 'fler sorters lönebesked går att läsa.'),
     ('Retur/kredit:', 'appen sätter minus själv när du skriver beloppet.'),
-  ]),
-  ReleaseNote(64, '19 december 2026', 'Årsbokslutet på rätt plats', [
-    ('Årets sista paket:', 'balansräkning, avskrivningsplan och lånplan följer bara med här.'),
-    ('Rapporter:', 'balansunderlag och inkomstdeklaration visas för årets sista period.'),
-    ('Att betala:', 'skatt och moms som inte markerats betald ligger kvar från tidigare perioder.'),
-    ('Obetalda fakturor:', 'listan i årets sista paket går efter förfallodagen.'),
   ]),
 ];
 

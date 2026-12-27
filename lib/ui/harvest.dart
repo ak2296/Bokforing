@@ -659,14 +659,8 @@ class HarvestLearned extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: AppTheme.tint, borderRadius: BorderRadius.circular(12)),
-        child: Row(children: [
-          const SizedBox(width: 28, height: 28, child: CustomPaint(painter: HarvestPumpkinPainter(0.6))),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('Quee har lärt sig $count ${count == 1 ? 'sak' : 'saker'} från dina rättningar och läser dina papper bättre för varje gång.',
-                style: t.bodySmall?.copyWith(color: AppTheme.ink)),
-          ),
-        ]),
+        child: Text('Quee har lärt sig $count ${count == 1 ? 'sak' : 'saker'} från dina rättningar och läser dina papper bättre för varje gång.',
+            style: t.bodySmall?.copyWith(color: AppTheme.ink)),
       ),
     );
   }

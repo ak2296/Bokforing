@@ -43,18 +43,22 @@ class AccountingSettings {
       );
 }
 
-Future<AccountingSettings> loadAccounting(Repository repo) async => AccountingSettings(
+Future<AccountingSettings> loadAccounting(Repository repo) async {
+  // The owner's e-mail is the company's; the old separate one only fills in for an empty card.
+  var own = (await repo.profile()).email;
+  if (own.isEmpty) own = await repo.setting(SettingsKeys.ownerEmail) ?? '';
+  return AccountingSettings(
       kind: PeriodKind.byName(await repo.setting(SettingsKeys.reportPeriodKind)),
       accountantName: await repo.setting(SettingsKeys.accountantName) ?? '',
       accountantEmail: await repo.setting(SettingsKeys.accountantEmail) ?? '',
       accountantPhone: await repo.setting(SettingsKeys.accountantPhone) ?? '',
-      ownerEmail: await repo.setting(SettingsKeys.ownerEmail) ?? '',
-    );
+      ownerEmail: own,
+  );
+}
 
 Future<void> saveAccounting(Repository repo, AccountingSettings s) async {
   await repo.setSetting(SettingsKeys.reportPeriodKind, s.kind.name);
   await repo.setSetting(SettingsKeys.accountantName, s.accountantName.trim());
   await repo.setSetting(SettingsKeys.accountantEmail, s.accountantEmail.trim());
   await repo.setSetting(SettingsKeys.accountantPhone, s.accountantPhone.trim());
-  await repo.setSetting(SettingsKeys.ownerEmail, s.ownerEmail.trim());
 }

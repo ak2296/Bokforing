@@ -813,6 +813,7 @@ class _CompanyPageState extends State<CompanyPage> {
     final license = await repo.licenseState();
     final tax = await repo.taxEstimate();
     final noTill = await repo.boolSetting(SettingsKeys.noTill);
+    final oldEmail = await repo.setting(SettingsKeys.ownerEmail) ?? '';
     if (!mounted) return;
     setState(() {
       _till = !noTill;
@@ -827,7 +828,7 @@ class _CompanyPageState extends State<CompanyPage> {
       _address.text = p.address;
       _postCode.text = p.postCode;
       _city.text = p.city;
-      _email.text = p.email;
+      _email.text = p.email.isNotEmpty ? p.email : oldEmail;
       // An address typed as one line before: split off the post code and city.
       if (p.postCode.isEmpty && p.city.isEmpty) {
         final m = RegExp(r'[\s,]*(\d{3})\s?(\d{2})\s+([^\d,;]+?)\s*$').firstMatch(p.address);
@@ -897,7 +898,7 @@ class _CompanyPageState extends State<CompanyPage> {
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'E-post (frivilligt)', hintText: 'namn@foretag.se'),
+              decoration: const InputDecoration(labelText: 'Din e-post (för svar och signatur)', hintText: 'namn@foretag.se'),
             ),
             ]),
             const SizedBox(height: 10),

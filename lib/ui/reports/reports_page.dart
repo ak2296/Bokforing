@@ -417,12 +417,21 @@ class MonthlyTable extends StatelessWidget {
             money(row.inputVat),
           ],
         ),
+      for (final (label, sales, vat) in r.otherSales)
+        DataRow(cells: [
+          DataCell(Text(label)),
+          for (final _ in r.columns) const DataCell(SizedBox.shrink()),
+          money(sales, strong: true),
+          const DataCell(SizedBox.shrink()),
+          money(vat),
+          const DataCell(SizedBox.shrink()),
+        ]),
       DataRow(
         color: WidgetStatePropertyAll(Theme.of(context).colorScheme.surfaceContainerHigh),
         cells: [
           DataCell(Text('Totalt', style: bold)),
           for (final c in r.columns) money(r.columnTotals[c.key] ?? Money.zero, strong: true),
-          money(r.totalSales, strong: true),
+          money(r.totalAllSales, strong: true),
           money(r.totalExpenses, strong: true),
           money(r.totalOutputVat, strong: true),
           money(r.totalInputVat, strong: true),
@@ -452,17 +461,17 @@ class MonthlyTable extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        _CashCard(cash),
-        const SizedBox(height: 12),
         ExportButtons(
           onPdf: () => exportMonthlyPdf(context, data),
           onExcel: () => exportTableCsv(context, monthlyTable(r)),
           onPrint: () => printMonthly(context, data),
         ),
         const SizedBox(height: 12),
+        _CashCard(cash),
+        const SizedBox(height: 12),
       ],
       right: [
-        if (r.rows.isEmpty && r.onlineCount == 0 && r.billedCount == 0)
+        if (r.rows.isEmpty && r.onlineCount == 0 && r.billedCount == 0 && r.gameCount == 0)
           const EmptyState(icon: AppIcons.report, text: 'Inga registreringar den här månaden.')
         else
           Card(
@@ -546,9 +555,9 @@ class MonthlyTable extends StatelessWidget {
         const SizedBox(height: 8),
         Text('Beräknad moms utifrån de dokument som registrerats i appen. Det är inte en momsdeklaration.',
             style: t.bodySmall),
-        if (r.onlineCount > 0) ...[
+        if (r.onlineNoRate > 0) ...[
           const SizedBox(height: 4),
-          Text('Onlineförsäljning utan moms på pappret är utbetalning efter provision och ingår inte i momsberäkningen.', style: t.bodySmall),
+          Text(r.onlineNoRateNote, style: t.bodySmall?.copyWith(color: AppTheme.warning)),
         ],
       ],
     );

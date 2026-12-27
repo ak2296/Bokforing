@@ -17,7 +17,6 @@ class _AccountingPageState extends State<AccountingPage> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
-  final _own = TextEditingController();
   PeriodKind _kind = PeriodKind.month;
   bool _loaded = false;
 
@@ -33,7 +32,6 @@ class _AccountingPageState extends State<AccountingPage> {
           _name.text = s.accountantName;
           _email.text = s.accountantEmail;
           _phone.text = s.accountantPhone;
-          _own.text = s.ownerEmail;
         });
       });
     }
@@ -41,7 +39,7 @@ class _AccountingPageState extends State<AccountingPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _own]) {
+    for (final c in [_name, _email, _phone]) {
       c.dispose();
     }
     super.dispose();
@@ -54,7 +52,6 @@ class _AccountingPageState extends State<AccountingPage> {
           accountantName: _name.text,
           accountantEmail: _email.text,
           accountantPhone: _phone.text,
-          ownerEmail: _own.text,
         ),
       );
 
@@ -116,20 +113,10 @@ class _AccountingPageState extends State<AccountingPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Dina kontaktuppgifter', style: t.titleSmall),
-                _field(_own, 'Din e-post (för svar och signatur)', type: TextInputType.emailAddress),
-                const SizedBox(height: 8),
-                Text(
-                    'Uppgifterna ligger bara i din telefon. Mejlet skickas från den e-postapp och det konto du själv väljer, och du trycker själv på skicka.',
-                    style: t.bodySmall),
-              ]),
-            ),
-          ),
+          Text(
+              'Uppgifterna ligger bara i din telefon. Mejlet skickas från den e-postapp och det konto du själv väljer, och du trycker själv på skicka. '
+              'Din egen e-post fyller du i under Företagsuppgifter.',
+              style: t.bodySmall),
         ],
       ),
     );

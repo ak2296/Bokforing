@@ -28,6 +28,10 @@ class PayMethodChoice extends StatelessWidget {
   final Money? total;
   final List<PaymentPart> split;
   final ValueChanged<List<PaymentPart>>? onSplit;
+
+  /// Money from a customer: only bank or cash, and worded as coming in.
+  final bool incoming;
+  List<PayMethod> get _offered => incoming ? const [PayMethod.bank, PayMethod.cash] : PayMethod.values;
   const PayMethodChoice({
     super.key,
     required this.value,
@@ -38,6 +42,7 @@ class PayMethodChoice extends StatelessWidget {
     this.total,
     this.split = const [],
     this.onSplit,
+    this.incoming = false,
   });
 
   @override
@@ -56,6 +61,7 @@ class PayMethodChoice extends StatelessWidget {
         child: _SplitRows(
           total: total,
           parts: split,
+          offered: _offered,
           onChanged: onSplit!,
           onUndo: () => onSplit!(const []),
         ),
@@ -65,7 +71,9 @@ class PayMethodChoice extends StatelessWidget {
         ? (suggestion != null
             ? 'Förslag: $suggestion.'
             : 'Välj det som stämmer. Kortet kan vara företagets eller ditt eget.')
-        : value.explain(form);
+        : incoming
+            ? (value == PayMethod.cash ? 'Bokförs som inbetalt till kassan (1910).' : 'Bokförs som insatt på företagskontot (1930).')
+            : value.explain(form);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -81,7 +89,7 @@ class PayMethodChoice extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          for (final (i, m) in PayMethod.values.indexed) ...[
+          for (final (i, m) in _offered.indexed) ...[
             if (i > 0) const SizedBox(width: 6),
             Expanded(
               child: Semantics(
@@ -144,7 +152,8 @@ class _SplitRows extends StatefulWidget {
   final List<PaymentPart> parts;
   final ValueChanged<List<PaymentPart>> onChanged;
   final VoidCallback onUndo;
-  const _SplitRows({required this.total, required this.parts, required this.onChanged, required this.onUndo});
+  final List<PayMethod> offered;
+  const _SplitRows({required this.total, required this.parts, required this.offered, required this.onChanged, required this.onUndo});
 
   @override
   State<_SplitRows> createState() => _SplitRowsState();
@@ -202,7 +211,7 @@ class _SplitRowsState extends State<_SplitRows> {
                   _methods[i] = m;
                   _emit();
                 },
-                itemBuilder: (_) => [for (final m in PayMethod.values) PopupMenuItem(value: m, child: Text(m.label))],
+                itemBuilder: (_) => [for (final m in widget.offered) PopupMenuItem(value: m, child: Text(m.label))],
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 12),

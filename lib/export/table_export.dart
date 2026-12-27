@@ -11,6 +11,8 @@ import '../domain/ledger.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/reports.dart';
+import '../domain/sru_ink2.dart';
+import '../domain/sru_ne.dart';
 import 'pdf_footer.dart';
 
 /// A report as plain rows, used for PDF, print and Excel alike.
@@ -101,10 +103,7 @@ ReportTable monthlyTable(MonthlyReport r) {
           m(row.outputVat),
           m(row.inputVat),
         ],
-      if (r.onlineCount > 0) ['Onlineförsäljning', for (final _ in r.columns) '', m(r.totalOnline), '', m(r.onlineVat), ''],
-      if (r.billedCount > 0)
-        ['Försäljningsfakturor', for (final _ in r.columns) '', m(r.totalBilled), '', m(r.totalOutputVat - r.onlineVat - Money.sum(r.rows.map((x) => x.outputVat))), ''],
-      if (r.gameCount > 0) ['Svenska Spel', for (final _ in r.columns) '', m(r.totalGames), '', m(Money.zero), ''],
+      for (final (label, sales, vat) in r.otherSales) [label, for (final _ in r.columns) '', m(sales), '', m(vat), ''],
     ],
     totals: [
       'Totalt',
@@ -114,6 +113,43 @@ ReportTable monthlyTable(MonthlyReport r) {
       m(r.totalOutputVat),
       m(r.totalInputVat),
     ],
+  );
+}
+
+/// The income declaration draft as a paper for the accountant: the same rows as on the SKV page.
+ReportTable incomeTaxTable(NeDraft? ne, Ink2Draft? ink2) {
+  String kr(int v) => excelNumber(Money.kr(v));
+  final rows = <List<String>>[];
+  if (ne != null) {
+    rows.addAll([
+      ['Momspliktiga intäkter (R1)', kr(ne.r1)],
+      ['Momsfria intäkter (R2)', kr(ne.r2)],
+      ['Varor, material och tjänster (R5)', kr(-ne.r5)],
+      ['Övriga externa kostnader (R6)', kr(-ne.r6)],
+      ['Anställd personal (R7)', kr(-ne.r7)],
+      ['Ränta och avskrivningar (R8–R10)', kr(-(ne.r8 + ne.r9 + ne.r10))],
+      ['Bokfört resultat (R11)', kr(ne.result)],
+    ]);
+  } else if (ink2 != null) {
+    int v(int code) => ink2.income[code] ?? 0;
+    rows.addAll([
+      ['Nettoomsättning', kr(v(7410))],
+      ['Övriga rörelseintäkter', kr(v(7413))],
+      ['Handelsvaror', kr(-v(7512))],
+      ['Övriga externa kostnader', kr(-v(7513))],
+      ['Personalkostnader', kr(-v(7514))],
+      ['Avskrivningar och övriga kostnader', kr(-(v(7515) + v(7517) + v(7522)))],
+      ['Skatt på årets resultat', kr(-v(7528))],
+      ['Årets resultat', kr(ink2.result)],
+    ]);
+  }
+  final year = (ne?.to ?? ink2!.to).substring(0, 4);
+  return ReportTable(
+    marked: true,
+    title: 'Inkomstdeklaration $year, ${ne != null ? 'NE-bilaga' : 'INK2'} (utkast)',
+    fileName: 'inkomstdeklaration_$year',
+    headers: const ['Rad', 'Kronor'],
+    rows: rows,
   );
 }
 
@@ -315,19 +351,26 @@ ReportTable vatBasisTable(Ledger l, String period) {
   Money sales(int a) => -l.balanceOf(a);
   final base = [sales(3001), sales(3002), sales(3003)];
   final out = [sales(2611), sales(2621), sales(2631)];
-  final input = l.balanceOf(2641);
-  final outTotal = Money.sum(out);
+  final input = l.balanceOf(2641) + l.balanceOf(2645);
+  // Purchases from another EU country, where the buyer reports the moms.
+  final euGoods = l.balanceOf(4515) + l.balanceOf(4516) + l.balanceOf(4517);
+  final euServices = l.balanceOf(4535) + l.balanceOf(4536) + l.balanceOf(4537);
+  final euOut = [sales(2614), sales(2624), sales(2634)];
+  final outTotal = Money.sum(out) + Money.sum(euOut);
   return ReportTable(
     title: 'Momsunderlag $period',
     fileName: 'momsunderlag_${period.replaceAll(' ', '_')}',
     headers: const ['Ruta', 'Beskrivning', '25 %', '12 %', '6 %', 'Summa'],
     rows: [
       ['05', 'Momspliktig försäljning (underlag, utan moms)', for (final b in base) m(b), m(Money.sum(base))],
-      ['10-12', 'Utgående moms', for (final o in out) m(o), m(outTotal)],
+      ['10-12', 'Utgående moms', for (final o in out) m(o), m(Money.sum(out))],
+      if (!euGoods.isZero) ['20', 'Inköp av varor från annat EU-land (underlag)', '', '', '', m(euGoods)],
+      if (!euServices.isZero) ['21', 'Inköp av tjänster från annat EU-land (underlag)', '', '', '', m(euServices)],
+      if (!Money.sum(euOut).isZero) ['30-32', 'Utgående moms på inköpen', for (final o in euOut) m(o), m(Money.sum(euOut))],
       ['42', 'Övrig försäljning utan moms', '', '', '', m(sales(3004) + sales(3000))],
       ['48', 'Ingående moms att dra av', '', '', '', m(input)],
     ],
-    totals: ['49', outTotal >= input ? 'Moms att betala (10-12 minus 48)' : 'Moms att få tillbaka (10-12 minus 48)', '', '', '', m(outTotal - input)],
+    totals: ['49', outTotal >= input ? 'Moms att betala (utgående minus 48)' : 'Moms att få tillbaka (utgående minus 48)', '', '', '', m(outTotal - input)],
   );
 }
 

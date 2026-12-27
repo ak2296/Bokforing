@@ -510,6 +510,12 @@ class _BalanceBody extends StatelessWidget {
           chips: [('Eget kapital', equity.format(compact: true)), ('Skulder', debts.format(compact: true))],
         ),
         const SizedBox(height: 12),
+        ExportButtons(
+          onPdf: () => exportTablePdf(context, balanceSheetTable(s), data.profile),
+          onExcel: () => exportTableCsv(context, balanceSheetTable(s)),
+          onPrint: () => printTable(context, balanceSheetTable(s), data.profile),
+        ),
+        const SizedBox(height: 12),
         if (equity.ore > 0 && debts.ore > 0) ...[
           ShareBar(parts: [('Eget kapital', equity), ('Skulder', debts)], colors: const [Color(0xFF4B8F7A), Color(0xFFC9A24A)]),
           const SizedBox(height: 8),
@@ -546,8 +552,7 @@ class _BalanceBody extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-            'Utkast, baserat på dina ingående balanser och det som är registrerat i appen. Inte en officiell balansräkning. '
-            'PDF, Excel och utskrift finns under Redovisning.',
+            'Utkast, baserat på dina ingående balanser och det som är registrerat i appen. Inte en officiell balansräkning.',
             style: t.bodySmall),
       ],
     );

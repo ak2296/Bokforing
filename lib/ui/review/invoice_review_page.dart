@@ -27,6 +27,7 @@ import '../widgets/cost_type_dialog.dart';
 import 'ai_assist.dart';
 import '../settings/activation_page.dart';
 import 'review_common.dart';
+import '../../domain/euro.dart';
 
 class _VatRow {
   VatRate rate;
@@ -45,7 +46,10 @@ class InvoiceReviewPage extends StatefulWidget {
   final ScanContext? scan;
   final Invoice? existing;
   final bool fromAi;
-  const InvoiceReviewPage({super.key, this.draft, this.scan, this.existing, this.fromAi = false});
+
+  /// The euro rate fetched while the paper was read; null when it was not, or could not be.
+  final EuroRate? rate;
+  const InvoiceReviewPage({super.key, this.draft, this.scan, this.existing, this.fromAi = false, this.rate});
 
   @override
   State<InvoiceReviewPage> createState() => _InvoiceReviewPageState();
@@ -128,6 +132,150 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
   /// With one moms rate the row has no amount of its own: it is the Moms field.
   String _rowText(_VatRow r) => _vatRows.length == 1 ? _vat.text : r.amount.text;
 
+  /// A scanned paper in euro: its amounts are turned into kronor.
+  late final bool _euro = widget.existing == null && widget.draft != null && looksLikeEuro(widget.scan?.ocrText ?? '');
+  EuroRate? _rate;
+  bool _fetching = false;
+  late String _fxNote = widget.existing?.fxNote ?? '';
+
+  /// '' (not an EU purchase), 'service' or 'goods'.
+  late String? _euChoice = widget.existing?.euPurchase.split(':').first ?? (_euro ? null : '');
+  String get _euKind => _euChoice ?? '';
+
+  /// The invoice date the rate was fetched for.
+  String _rateDay = '';
+  final _typedRate = TextEditingController();
+  late VatRate _euRate = widget.existing?.reverseCharge?.rate ?? VatRate.twentyFive;
+
+  /// Puts the euro amounts of the paper in the fields, in kronor.
+  void _convert() {
+    final d = _d, rate = _rate;
+    if (d == null || rate == null) return;
+    Money? sek(Money? m) => m == null ? null : inKronor(m, rate.rate);
+    _total.text = sek(d.total.value)?.toInput() ?? '';
+    final paper = d.total.value;
+    if (paper != null) {
+      _fxNote = '${paper.format(unit: false)} EUR · kurs ${rate.rate.toStringAsFixed(4).replaceAll('.', ',')} (${rate.date.isEmpty ? 'egen kurs' : 'ECB ${rate.date}'})';
+    }
+    _fillVat();
+  }
+
+  /// Foreign moms is never deducted, so a euro paper starts with none. A seller
+  /// with Swedish moms is typed in by hand.
+  void _fillVat() {
+    _vatRows.clear();
+    _vatCalculated = false;
+    _vat.text = Money.zero.toInput();
+    _vatRows.add(_VatRow(VatRate.zero, Money.zero.toInput()));
+  }
+
+  void _onDate() {
+    final day = _date.text.trim();
+    if (!_euro || day == _rateDay || !SwedishDates.isValidIso(day)) return;
+    _rateDay = day;
+    _fetchRate();
+  }
+
+  void _useTypedRate() {
+    final rate = double.tryParse(_typedRate.text.trim().replaceAll(',', '.'));
+    if (rate == null || rate <= 0) return;
+    setState(() {
+      _rate = (rate: rate, date: '');
+      _convert();
+      _edited = true;
+    });
+  }
+
+  /// Whether the payment date was read from the paper or typed. The date the form
+  /// fills in by itself is not one, and neither is one marked paid later.
+  bool _onPaper() {
+    final paid = _paidDate.text.trim(), e = widget.existing;
+    // Editing a saved one never changes this: a payment entered now is a later one.
+    if (e != null) return e.paidOnPaper;
+    return Invoice.writtenOnPaper(paid, date: _date.text.trim(), due: _due.text.trim(), read: _d?.paidDate);
+  }
+
+  Future<void> _fetchRate() async {
+    setState(() => _fetching = true);
+    final day = _date.text.trim();
+    final rate = await euroRate(SwedishDates.isValidIso(day) ? day : SwedishDates.iso(DateTime.now()));
+    if (!mounted) return;
+    setState(() {
+      _fetching = false;
+      _rate = rate;
+      if (rate == null) {
+        // Back to the paper's euro, so an old conversion is not left standing.
+        _total.text = _d?.total.value?.toInput() ?? '';
+        _fxNote = '';
+      }
+      _convert();
+    });
+  }
+
+  Widget _euCard() {
+    final t = Theme.of(context).textTheme;
+    final printedVat = _euro && !(_d?.vatTotal.value ?? Money.zero).isZero;
+    return FormCard(_euro ? 'Faktura i euro' : 'EU-inköp', [
+      if (_euro && _rate == null) ...[
+        Text('Kursen kunde inte hämtas. Beloppen nedan står i euro och kan inte sparas än.',
+            style: t.bodyMedium?.copyWith(color: AppTheme.warning)),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _fetching ? null : _fetchRate, child: Text(_fetching ? 'Hämtar kursen …' : 'Försök igen')),
+        const SizedBox(height: 8),
+        LabeledField('Eller skriv kursen (kronor för 1 euro)', TextField(
+          controller: _typedRate,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        )),
+        TextButton(onPressed: _useTypedRate, child: const Text('Räkna om med den kursen')),
+      ] else if (_fxNote.isNotEmpty)
+        Text('Omräknat till kronor från $_fxNote.', style: t.bodyMedium),
+      const SizedBox(height: 12),
+      Text('Köpt från ett företag i ett annat EU-land?', style: t.titleSmall),
+      const SizedBox(height: 6),
+      SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(value: 'service', label: Text('Tjänst')),
+          ButtonSegment(value: 'goods', label: Text('Vara')),
+          ButtonSegment(value: '', label: Text('Nej')),
+        ],
+        emptySelectionAllowed: true,
+        selected: {?_euChoice},
+        showSelectedIcon: false,
+        onSelectionChanged: (v) => setState(() {
+          _euChoice = v.firstOrNull;
+          if (_euro) _fillVat();
+          _edited = true;
+        }),
+      ),
+      if (_euro && _euChoice == '') ...[
+        const SizedBox(height: 8),
+        Text('Utländsk moms får inte dras av, så hela beloppet blir kostnad. Står det svensk moms på pappret, skriv in den nedan.', style: t.bodySmall),
+      ],
+      if (_euKind.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        LabeledField('Svensk momssats', DropdownButtonFormField<VatRate>(
+          initialValue: _euRate,
+          items: const [
+            DropdownMenuItem(value: VatRate.twentyFive, child: Text('25 %')),
+            DropdownMenuItem(value: VatRate.twelve, child: Text('12 %')),
+            DropdownMenuItem(value: VatRate.six, child: Text('6 %')),
+          ],
+          onChanged: (v) => setState(() {
+            _euRate = v ?? _euRate;
+            _edited = true;
+          }),
+        )),
+        const SizedBox(height: 8),
+        Text('Du redovisar momsen själv. Quee lägger den i momsfilen och drar av lika mycket, så du betalar inget extra.', style: t.bodySmall),
+        if (printedVat) ...[
+          const SizedBox(height: 8),
+          Text('Säljaren har tagit moms på fakturan. Den får du inte dra av. Ge säljaren ditt VAT-nummer och be om en kreditnota.',
+              style: t.bodySmall?.copyWith(color: AppTheme.warning)),
+        ],
+      ],
+    ]);
+  }
+
   InvoiceDraft? get _d => widget.draft;
   bool get _manual => widget.draft == null && widget.existing == null;
 
@@ -168,6 +316,12 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
         text: e?.paidDate ?? (_paid == true ? (d?.paidDate ?? d?.date.value ?? SwedishDates.iso(DateTime.now())) : ''));
     _bankgiro = TextEditingController(text: e?.bankgiro ?? d?.bankgiro.value ?? '');
     _plusgiro = TextEditingController(text: e?.plusgiro ?? d?.plusgiro.value ?? '');
+    if (_euro) {
+      _rate = widget.rate;
+      _rateDay = _date.text.trim();
+      _date.addListener(_onDate);
+      _convert();
+    }
   }
 
   @override
@@ -272,7 +426,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
     final total = signed(parsedTotal);
     final parsedVat = _vat.text.trim().isEmpty ? Money.zero : Money.parse(_vat.text);
     if (parsedVat == null) return null;
-    final vat = signed(parsedVat);
+    final vat = _euKind.isEmpty ? signed(parsedVat) : Money.zero;
     final split = _paid == true ? _signedSplit(total) : const <PaymentPart>[];
     final lines = <InvoiceVatLine>[];
     for (final r in _vatRows) {
@@ -291,7 +445,9 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
       vatCalculated: _vatCalculated,
       dueDate: SwedishDates.isValidIso(_due.text.trim()) ? _due.text.trim() : null,
       ocrReference: _ocr.text.trim(),
-      vatLines: lines,
+      vatLines: _euKind.isEmpty ? lines : const [InvoiceVatLine(rate: VatRate.zero, vat: Money.zero)],
+      euPurchase: _euKind.isEmpty ? '' : '$_euKind:${_euRate.basisPoints}',
+      fxNote: _fxNote,
       meta: RecordMeta(
         source: source,
         manuallyEdited: _edited || (widget.existing?.meta.manuallyEdited ?? false),
@@ -299,6 +455,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
       ),
       paid: _paid ?? false,
       paidDate: _paid == true && SwedishDates.isValidIso(_paidDate.text.trim()) ? _paidDate.text.trim() : null,
+      paidOnPaper: _onPaper(),
       bankgiro: _bankgiro.text.trim(),
       plusgiro: _plusgiro.text.trim(),
       costType: _costType,
@@ -328,6 +485,14 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
     }
     final inv = _build();
     if (inv == null) return;
+    if (_euro && _rate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kursen saknas. Tryck på Försök igen.')));
+      return;
+    }
+    if (_euro && _euChoice == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Välj Tjänst, Vara eller Nej för EU-köpet.')));
+      return;
+    }
     if (inv.paymentSplit.isNotEmpty && !PaymentPart.valid(inv.paymentSplit, inv.total)) {
       setState(() => _editing = true);
       ScaffoldMessenger.of(context)
@@ -341,7 +506,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
       return;
     }
     final controller = AppScope.read(context);
-    final checks =const AccountingValidationEngine().validateInvoice(inv, net: _d?.net);
+    final checks =const AccountingValidationEngine().validateInvoice(inv, net: _euro ? null : _d?.net);
     final problems = checks.where((c) => !c.isOk).toList();
     if (problems.isNotEmpty) {
       final ok = await confirmDialog(context,
@@ -391,7 +556,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
   Future<void> _learnFromCorrections(AppController controller, Invoice saved) async {
     final d = _d;
     final scan = widget.scan;
-    if (d == null || scan == null || saved.supplier.trim().isEmpty) return;
+    if (_euro || d == null || scan == null || saved.supplier.trim().isEmpty) return;
     final rows = scan.ocrText.split('\n');
     String? money(Money? m) => m?.abs().toInput();
     final pairs = <(HintField, String?, Extracted<Object?>)>[
@@ -421,7 +586,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
   Widget build(BuildContext context) {
     final d = _d;
     final inv = _build();
-    final checks = inv == null ? const <ValidationResult>[] : const AccountingValidationEngine().validateInvoice(inv, net: d?.net);
+    final checks = inv == null ? const <ValidationResult>[] : const AccountingValidationEngine().validateInvoice(inv, net: _euro ? null : d?.net);
     Confidence? conf(Extracted<Object?>? e) =>
         widget.scan == null || e == null ? null : (e.hasValue ? e.confidence : Confidence.low);
     // Optional fields that are simply not on the paper are not uncertain.
@@ -528,13 +693,14 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
             )),
             const SizedBox(height: 12),
             ]),
+            if (_euro || _euKind.isNotEmpty) _euCard(),
             FormCard('Belopp och moms', [
             // Typed in by hand: nothing sits between the two, so they share a line.
             if (d == null)
               fieldPair(context, _totalField(d, conf, hint: '1250,50'), _vatField(d, conf, hint: '1250,50'), side: widget.scan == null)
             else ...[
               _totalField(d, conf),
-              if (d.totalCandidates.any((c) => c.value != d.total.value?.abs())) _alternatives(d),
+              if (!_euro && d.totalCandidates.any((c) => c.value != d.total.value?.abs())) _alternatives(d),
               const SizedBox(height: 12),
               _vatField(d, conf),
             ],
@@ -550,7 +716,7 @@ class _InvoiceReviewPageState extends State<InvoiceReviewPage> {
             FormCard('Betalningsuppgifter', [
             PlainField(controller: _number, label: 'Fakturanummer', confidence: optional(d?.invoiceNumber), enabled: _editing, onChanged: _changed),
             const SizedBox(height: 12),
-            DateField(controller: _due, label: 'Förfallodatum (utgiftens datum)', confidence: optional(d?.dueDate), enabled: _editing, required: false, onChanged: _changed),
+            DateField(controller: _due, label: 'Förfallodatum', confidence: optional(d?.dueDate), enabled: _editing, required: false, onChanged: _changed),
             const SizedBox(height: 12),
             PlainField(
                 controller: _ocr,

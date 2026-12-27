@@ -53,6 +53,9 @@ class MonthlyReport {
   final Money onlineVat;
   final int onlineCount;
 
+  /// Online payments with neither moms nor a rate, so no moms is counted for them.
+  final int onlineNoRate;
+
   /// The owner's invoices to customers dated this month, incl. moms.
   final Money totalBilled;
   final int billedCount;
@@ -89,6 +92,7 @@ class MonthlyReport {
     this.billedCount = 0,
     this.onlineVat = Money.zero,
     this.onlineCount = 0,
+    this.onlineNoRate = 0,
     this.totalGames = Money.zero,
     this.gameCount = 0,
     required this.year,
@@ -107,6 +111,19 @@ class MonthlyReport {
   Money get totalAllSales => totalSales + totalOnline + totalGames + totalBilled;
 
   Money get vatDifference => totalOutputVat - totalInputVat;
+
+  String get onlineNoRateNote => onlineNoRate == 0
+      ? ''
+      : '$onlineNoRate ${onlineNoRate == 1 ? 'onlinebetalning saknar' : 'onlinebetalningar saknar'} momssats och har ingen moms. Öppna den och välj momssats.';
+
+  /// The month's sales that are not on a Z-report, as rows under the daily ones:
+  /// what it is, the amount and its moms. With them the columns add up to the totals.
+  List<(String, Money, Money)> get otherSales => [
+        if (onlineCount > 0) ('Onlineförsäljning', totalOnline, onlineVat),
+        if (billedCount > 0)
+          ('Försäljningsfakturor', totalBilled, totalOutputVat - onlineVat - Money.sum(rows.map((x) => x.outputVat))),
+        if (gameCount > 0) ('Svenska Spel', totalGames, Money.zero),
+      ];
 
   String get title => SwedishDates.monthTitle(year, month);
 }
@@ -206,6 +223,7 @@ class ReportGenerator {
       totalOnline: Money.sum(monthOnline.where((o) => !o.isGame).map((o) => o.amount)),
       onlineVat: Money.sum(monthOnline.map((o) => o.vat)),
       onlineCount: monthOnline.where((o) => !o.isGame).length,
+      onlineNoRate: monthOnline.where((o) => !o.isGame && o.vat.isZero && o.vatRate == null).length,
       totalGames: Money.sum(monthOnline.where((o) => o.isGame).map((o) => o.amount)),
       gameCount: monthOnline.where((o) => o.isGame).length,
       totalBilled: Money.sum(monthBilled.map((b) => b.total)),

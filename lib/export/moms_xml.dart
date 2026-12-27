@@ -156,9 +156,16 @@ class VatReturn {
       10: sales(2611),
       11: sales(2621),
       12: sales(2631),
+      // Purchases from another EU country: the base, the moms on it and the same amount to deduct.
+      20: kr(l.balanceOf(4515) + l.balanceOf(4516) + l.balanceOf(4517)),
+      21: kr(l.balanceOf(4535) + l.balanceOf(4536) + l.balanceOf(4537)),
+      30: sales(2614),
+      31: sales(2624),
+      32: sales(2634),
       42: sales(3004) + sales(3000),
-      48: kr(l.balanceOf(2641)),
+      48: kr(l.balanceOf(2641) + l.balanceOf(2645)),
     };
+    values.removeWhere((box, v) => v == 0 && const [20, 21, 30, 31, 32].contains(box));
     final typed = <int>{};
     for (final e in manual.entries) {
       if (e.value == 0) continue;

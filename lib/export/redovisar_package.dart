@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../app/app_controller.dart';
 import '../data/balances_store.dart';
+import '../data/year_ledger.dart';
 import '../domain/balances.dart';
 import '../domain/closed_days.dart';
 import '../domain/dates.dart';
@@ -292,6 +293,22 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
     );
   }
 
+  // The income declaration goes in once a year, so only the package that closes the year has it.
+  PackageItem? incomeItem;
+  if (to == period.yearTo) {
+    final draft = await loadIncomeDraft(repo, period.yearFrom, period.yearTo, form);
+    final problem = draft.ne?.problem ?? draft.ink2?.problem;
+    incomeItem = form == null
+        ? const PackageItem(id: 'inkomst', title: 'Inkomstdeklaration (utkast)', detail: 'Saknas: företagsform', problem: 'Fyll i', included: false)
+        : PackageItem(
+            id: 'inkomst',
+            title: 'Inkomstdeklaration, ${draft.ne != null ? 'NE-bilaga' : 'INK2'} (utkast)',
+            detail: problem ?? 'Hela räkenskapsåret · PDF + Excel. SRU-filerna hämtar du under SKV.',
+            table: incomeTaxTable(draft.ne, draft.ink2),
+            problem: problem == null ? null : 'Se över',
+          );
+  }
+
   // The control report: what to look at before handing over.
   final closed = await repo.closedDays();
   final missing = <String>[];
@@ -427,7 +444,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
       }
     }
     for (final i in await repo.invoicesBetween('2000-01-01', '2999-12-31')) {
-      if (i.bookingDate.compareTo(to) <= 0 && (!i.paid || (i.paidDate != null && i.paidDate!.compareTo(to) > 0))) {
+      if (i.dueOrInvoiceDate.compareTo(to) <= 0 && (!i.paid || (i.paidDate != null && i.paidDate!.compareTo(to) > 0))) {
         unpaid.add(['Leverantör', i.supplier, i.invoiceNumber, i.invoiceDate, i.dueDate ?? '', excelNumber(i.total)]);
       }
     }
@@ -523,6 +540,7 @@ Future<PackageData> loadPackage(AppController c, ReportPeriod period) async {
           checks: [over],
         ),
     if (yearEnd) unpaidItem,
+    ?incomeItem,
     if (countedCash != null)
       PackageItem(
         id: 'raknadkassa',

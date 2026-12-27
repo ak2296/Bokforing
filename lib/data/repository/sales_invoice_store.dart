@@ -13,6 +13,9 @@ mixin _SalesInvoiceStore on _RepositoryBase {
           'vat_total_ore': s.vatTotal.ore,
           'vat_lines': jsonEncode([for (final l in s.vatLines) {'bp': l.rate.basisPoints, 'vat': l.vat.ore}]),
           'paid_date': s.paidDate,
+          'paper': s.paper,
+          'pay_method': s.payMethod.name,
+          'pay_split': s.paySplit.isEmpty ? '' : PaymentPart.encode(s.paySplit),
           'source': s.meta.source.name,
           'manually_edited': s.meta.manuallyEdited ? 1 : 0,
           'confirmed': 1,
@@ -44,6 +47,9 @@ mixin _SalesInvoiceStore on _RepositoryBase {
         ],
         paidDate: r['paid_date'] as String?,
         meta: _meta(r),
+        paper: r['paper'] as String? ?? '',
+        payMethod: PayMethod.parse(r['pay_method'] as String?),
+        paySplit: PaymentPart.decode(r['pay_split'] as String?),
       );
 
   Future<SalesInvoice?> salesInvoice(int id) async {

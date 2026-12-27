@@ -649,7 +649,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
   }
   static const _paymentDateLabels = [
     'betalningsdatum', 'betaldatum', 'betalt den', 'betald den', 'inbetalningsdatum', 'payment date', 'paid on',
-    'date paid',
+    'date paid', 'betald datum', 'betalddatum',
   ];
 
   static const _notDocumentDate = ['återköp', 'aterköp', 'äterkop', 'aterkop', 'dagen för', 'öppet köp', 'giltig', 'bäst före'];
@@ -814,7 +814,7 @@ class InvoiceParser implements DocumentParser<InvoiceDraft> {
   // ---------- Supplier, numbers ----------
 
   static const _skipSupplier = [
-    'faktura', 'kvitto', 'datum', 'org', 'organisation', 'tel', 'telefon', 'www', 'http', '@', 'kund', 'kundnr',
+    'faktura', 'invoice', 'date of', 'date due', 'kvitto', 'datum', 'org', 'organisation', 'tel', 'telefon', 'www', 'http', '@', 'kund', 'kundnr',
     'kundnummer', 'sida', 'kopia', 'betald', 'ocr', 'bankgiro', 'plusgiro', 'att betala', 'adress', 'box ',
     'kontantnota', 'nota', 'orgnr', 'org.nr', 'momsreg', 'vat',
     'inbetalning', 'girering', 'registration',

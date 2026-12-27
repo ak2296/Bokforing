@@ -166,10 +166,14 @@ List<Widget> _bankTiles(BuildContext context, BankMatchFlags flags, List<DailySa
   void open(bool inv) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BankMatchPage(invoices: inv)));
   final (status, text) = bankCheck(flags, sales);
   final (istatus, itext) = invoiceBankCheck(flags, invoices);
-  return [
-    _Tile(title: 'Försäljning mot bank', sub: '$text. Tryck för att se varför något inte stämmer.', status: status, onTap: () => open(false)),
-    _Tile(title: 'Utgifter mot bank', sub: '$itext. Tryck för att se varför något inte stämmer.', status: istatus, onTap: () => open(true)),
-  ];
+  _Tile tile(String title, CheckStatus status, String text, bool inv) {
+    final empty = text.startsWith('Inga ');
+    var sub = text.endsWith('.') ? text : '$text.';
+    if (status != CheckStatus.ok) sub = '$sub Tryck för att se mer.';
+    return _Tile(title: title, sub: sub, status: status, empty: empty, onTap: () => open(inv));
+  }
+
+  return [tile('Försäljning mot bank', status, text, false), tile('Utgifter mot bank', istatus, itext, true)];
 }
 
 class _Tile extends StatelessWidget {
@@ -177,13 +181,15 @@ class _Tile extends StatelessWidget {
   final String sub;
   final CheckStatus status;
   final VoidCallback? onTap;
-  const _Tile({required this.title, required this.sub, required this.status, this.onTap});
+  /// Nothing to check: shown in grey, not as passed.
+  final bool empty;
+  const _Tile({required this.title, required this.sub, required this.status, this.onTap, this.empty = false});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     // Colour only on the icon, so the one thing that is wrong stands out.
-    final (color, tint) = switch (status) {
+    final (color, tint) = empty ? (AppTheme.muted, AppTheme.hairline) : switch (status) {
       CheckStatus.ok => (AppTheme.seed, AppTheme.tint),
       CheckStatus.missing => (AppTheme.warning, AppTheme.warningTint),
       CheckStatus.fill => (AppTheme.fix, AppTheme.fixTint),
@@ -198,7 +204,7 @@ class _Tile extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
-            child: Icon(status == CheckStatus.ok ? AppIcons.check : status == CheckStatus.fill ? AppIcons.edit : AppIcons.warning, size: 18, color: color),
+            child: Icon(empty ? Icons.remove : status == CheckStatus.ok ? AppIcons.check : status == CheckStatus.fill ? AppIcons.edit : AppIcons.warning, size: 18, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -186,8 +186,10 @@ class _MomsFilePageState extends State<MomsFilePage> {
             ),
             const SizedBox(height: 10),
             _Notice(_manual.isEmpty
-                ? 'Beräknat från det som är registrerat i Quee. EU-handel, import och omvänd skattskyldighet ingår inte om du inte lägger till dem själv. Kontrollera siffrorna innan du lämnar in.'
+                ? 'Beräknat från det som är registrerat i Quee, även inköp från EU-företag som du markerat så. EU-försäljning, import och annan omvänd skattskyldighet lägger du till själv. Kontrollera siffrorna innan du lämnar in.'
                 : 'Det som är markerat DINA har du skrivit in själv. Quee kontrollerar det inte och det finns inte i SIE-filen, så berätta om det för din redovisare. Kontrollera siffrorna innan du lämnar in.'),
+            if (_manual.keys.any(const {20, 21, 30, 31, 32, 48}.contains))
+              const _Notice('Dina egna siffror i rutorna 20, 21, 30–32 och 48 läggs till Quees. Skriv inte in samma inköp två gånger.'),
             const _Step(1, 'Spara filen på telefonen.'),
             const _Step(2, 'Logga in på Skatteverket, välj Lämna momsdeklaration och Deklarera via fil.'),
             const _Step(3, 'Kontrollera uppgifterna där och skriv under med e-legitimation. Quee skickar inget.'),

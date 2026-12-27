@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// except amounts printed on the document itself (e.g. reported Z total).
 class AppDatabase {
   static const fileName = 'bokforing.db';
-  static const version = 20;
+  static const version = 21;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -99,6 +99,11 @@ class AppDatabase {
           if (oldVersion < 20) {
             final batch = db.batch();
             _v20Changes(batch);
+            await batch.commit(noResult: true);
+          }
+          if (oldVersion < 21) {
+            final batch = db.batch();
+            _v21Changes(batch);
             await batch.commit(noResult: true);
           }
           if (oldVersion < 7) {
@@ -242,6 +247,7 @@ class AppDatabase {
     _v18Changes(batch);
     _v19Changes(batch);
     _v20Changes(batch);
+    _v21Changes(batch);
     for (final bp in const [0, 600, 1200, 2500]) {
       batch.insert('vat_rates', {'basis_points': bp, 'active': 1});
     }
@@ -330,6 +336,16 @@ class AppDatabase {
   /// v17: how a lönebesked was paid out (bank, cash or the owner's own money), and the parts when split.
   static void _v20Changes(Batch batch) {
     batch.execute("ALTER TABLE sales_invoices ADD COLUMN ocr TEXT NOT NULL DEFAULT ''");
+  }
+
+  /// v21: purchases from another EU country, and amounts converted from euro.
+  static void _v21Changes(Batch batch) {
+    batch.execute("ALTER TABLE invoices ADD COLUMN eu_purchase TEXT NOT NULL DEFAULT ''");
+    batch.execute('ALTER TABLE invoices ADD COLUMN paid_on_paper INTEGER NOT NULL DEFAULT 0');
+    batch.execute("ALTER TABLE sales_invoices ADD COLUMN paper TEXT NOT NULL DEFAULT ''");
+    batch.execute("ALTER TABLE sales_invoices ADD COLUMN pay_method TEXT NOT NULL DEFAULT 'bank'");
+    batch.execute("ALTER TABLE sales_invoices ADD COLUMN pay_split TEXT NOT NULL DEFAULT ''");
+    batch.execute("ALTER TABLE invoices ADD COLUMN fx_note TEXT NOT NULL DEFAULT ''");
   }
 
   static void _v17Changes(Batch batch) {

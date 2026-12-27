@@ -11,7 +11,6 @@ import '../../app/app_controller.dart';
 import '../../data/accounting_settings.dart';
 import '../../data/tax_due_finder.dart';
 import '../../data/agi_contact_store.dart';
-import '../../data/balances_store.dart';
 import '../../data/eu_sales_store.dart';
 import '../../data/year_ledger.dart';
 import '../../data/vat_manual_store.dart';
@@ -117,28 +116,10 @@ class _SkvTabState extends State<SkvTab> {
     final earlier = [for (final d in await openTaxDues(repo, period.from, period.from)) if (d.amount.ore > 0) d];
     final eu = await loadEuSales(repo, period.fileTag);
     final form = await repo.companyForm();
-    NeDraft? ne;
-    Ink2Draft? ink2;
-    TaxPayment? yearTax;
-    if (widget.part == SkvPart.other && form == CompanyForm.enskildFirma) {
-      final ledger = await loadLedgerBetween(repo, period.yearFrom, period.yearTo);
-      final profile = await repo.profile();
-      ne = NeDraft.fromLedger(ledger,
-          idNumber: personnummer12(profile.orgNumber, DateTime.parse(period.yearTo).year) ?? '', name: profile.name, from: period.yearFrom, to: period.yearTo);
-    } else if (widget.part == SkvPart.other && form == CompanyForm.aktiebolag) {
-      final ledger = await loadLedgerBetween(repo, period.yearFrom, period.yearTo);
-      final profile = await repo.profile();
-      final opening = await loadBalances(repo);
-      final usable = !opening.isEmpty && opening.date.compareTo(period.yearTo) <= 0;
-      ink2 = Ink2Draft.fromLedger(ledger,
-          idNumber: employerId(profile.orgNumber, DateTime.parse(period.yearTo).year) ?? '',
-          name: profile.name,
-          from: period.yearFrom,
-          to: period.yearTo,
-          opening: usable ? opening : null,
-          balanceLedger: usable ? await loadLedgerBetween(repo, opening.date, period.yearTo) : null);
-      yearTax = await repo.taxPayment(TaxPayment.yearTax, period.yearTo.substring(0, 4));
-    }
+    final draft = widget.part == SkvPart.other ? await loadIncomeDraft(repo, period.yearFrom, period.yearTo, form) : (ne: null, ink2: null);
+    final ne = draft.ne;
+    final ink2 = draft.ink2;
+    final yearTax = ink2 == null ? null : await repo.taxPayment(TaxPayment.yearTax, period.yearTo.substring(0, 4));
     if (mounted) {
       setState(() {
         _eu = eu;
@@ -404,6 +385,7 @@ class _SkvTabState extends State<SkvTab> {
     final period = widget.period;
     final r = VatReturn.fromLedger(widget.ledger, period, '', manual: manual);
     final out = r.toPay + r.input;
+    final euOut = r.box(30) + r.box(31) + r.box(32);
     final supported = VatReturn.supports(period.kind);
     String kr(int v) => Money.kr(v).format(compact: true);
     Widget row(String label, int v) => Padding(
@@ -524,6 +506,12 @@ class _SkvTabState extends State<SkvTab> {
             chips: [('Utgående moms', kr(out)), ('Ingående moms', kr(r.input))],
           ),
           const SizedBox(height: 12),
+          ExportButtons(
+            onPdf: () => exportTablePdf(context, table, widget.profile),
+            onExcel: () => exportTableCsv(context, table),
+            onPrint: () => printTable(context, table, widget.profile),
+          ),
+          const SizedBox(height: 12),
           HarvestReadyMeter(months: period.months, from: period.from, to: period.to, title: period.title), // HARVEST
           Card(
             margin: EdgeInsets.zero,
@@ -534,7 +522,8 @@ class _SkvTabState extends State<SkvTab> {
                 row('Utgående 25 %', r.outHigh),
                 row('Utgående 12 %', r.outMid),
                 row('Utgående 6 %', r.outLow),
-                if (out - r.outHigh - r.outMid - r.outLow != 0) row('Utgående, dina egna uppgifter', out - r.outHigh - r.outMid - r.outLow),
+                if (euOut != 0) row('Utgående, EU-inköp', euOut),
+                if (out - r.outHigh - r.outMid - r.outLow - euOut != 0) row('Utgående, dina egna uppgifter', out - r.outHigh - r.outMid - r.outLow - euOut),
                 row('Ingående moms', -r.input),
               ]),
             ),
@@ -557,12 +546,6 @@ class _SkvTabState extends State<SkvTab> {
             label: Text(manual.isEmpty ? 'Egna uppgifter (EU-handel m.m.)' : 'Egna uppgifter (${manual.length} rutor)'),
             onPressed: _editManual,
           ),
-          const SectionTitle('Momsunderlag, rutor 05–49'),
-          ExportButtons(
-            onPdf: () => exportTablePdf(context, table, widget.profile),
-            onExcel: () => exportTableCsv(context, table),
-            onPrint: () => printTable(context, table, widget.profile),
-          ),
           const SizedBox(height: 12),
           Text('Beräknad moms från det som är registrerat i Quee. Ersätter inte momsdeklarationen.', style: t.bodySmall),
         ],
@@ -572,6 +555,12 @@ class _SkvTabState extends State<SkvTab> {
             label: 'Arbetsgivardeklaration, ${period.title}',
             value: _agi.isEmpty ? 'Inga lönebesked' : (agiLeft == 0 ? 'Allt betalt' : Money.kr(agiLeft).format()),
             chips: [('Avdragen skatt', kr(agiTax)), ('Arbetsgivaravgifter', kr(agiFee))],
+          ),
+          const SizedBox(height: 12),
+          ExportButtons(
+            onPdf: () => exportTablePdf(context, agiTable, widget.profile),
+            onExcel: () => exportTableCsv(context, agiTable),
+            onPrint: () => printTable(context, agiTable, widget.profile),
           ),
           if (_agi.isNotEmpty) const SizedBox(height: 12),
           if (_agi.isNotEmpty)
@@ -628,14 +617,6 @@ class _SkvTabState extends State<SkvTab> {
           ),
           const SizedBox(height: 4),
           Text(_contact.complete ? '${_contact.phone} · ${_contact.email}' : 'Namn, telefon och e-post. Skatteverket kräver det.', style: t.bodySmall),
-          const SizedBox(height: 14),
-          Text('ARBETSGIVARUNDERLAG', style: t.labelMedium?.copyWith(color: AppTheme.muted, letterSpacing: 0.4)),
-          const SizedBox(height: 6),
-          ExportButtons(
-            onPdf: () => exportTablePdf(context, agiTable, widget.profile),
-            onExcel: () => exportTableCsv(context, agiTable),
-            onPrint: () => printTable(context, agiTable, widget.profile),
-          ),
           const SizedBox(height: 12),
           Text('Förmåner, frånvaro och sjuklön ingår inte i filen. Arbetsgivaravgiften är räknad efter ålder.', style: t.bodySmall),
         ],
@@ -649,9 +630,12 @@ class _SkvTabState extends State<SkvTab> {
               HeroStat('EU-försäljning', summary == null ? 'Månad eller kvartal' : (_eu.isEmpty ? 'Ingen' : kr(euSum)), onTap: () => _scrollTo(_euKey)),
             ],
           ),
-          KeyedSubtree(key: _incomeKey, child: const _Head('Inkomstdeklaration', 'Årets resultat från bokföringen, som bilaga till deklarationen. Din redovisare går igenom det.')),
+          _Declaration(key: _incomeKey, children: [
+          const _Head('Inkomstdeklaration', 'Årets resultat från bokföringen, som bilaga till deklarationen. Din redovisare går igenom det.'),
           ...incomeTax,
-          KeyedSubtree(key: _euKey, child: const _Head('Periodisk sammanställning', 'Behövs bara om du sålt varor eller tjänster momsfritt till företag i andra EU-länder. Dina köpare lämnas i en fil.')),
+          ]),
+          _Declaration(key: _euKey, children: [
+          const _Head('Periodisk sammanställning', 'Behövs bara om du sålt varor eller tjänster momsfritt till företag i andra EU-länder. Dina köpare lämnas i en fil.'),
           if (summary == null)
             const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Den lämnas för en månad eller ett kalenderkvartal. Välj en av dem ovan.'))
           else ...[
@@ -709,6 +693,7 @@ class _SkvTabState extends State<SkvTab> {
             const SizedBox(height: 12),
             Text('Skatteverket kontrollerar VAT-numren när du lämnar in filen. Överföring till avropslager ingår inte. Har du sålt till samma köpare flera gånger läggs beloppen ihop.', style: t.bodySmall),
           ],
+          ]),
         ],
       SkvPart.payments => <Widget>[
           ReportHero(
@@ -879,6 +864,20 @@ class _SkvTabState extends State<SkvTab> {
   }
 }
 
+/// One declaration with everything that belongs to it, on its own tinted ground.
+class _Declaration extends StatelessWidget {
+  final List<Widget> children;
+  const _Declaration({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: AppTheme.compare.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
 class _Head extends StatelessWidget {
   final String title;
   final String text;
@@ -888,7 +887,7 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: t.titleMedium),
         Padding(padding: const EdgeInsets.only(top: 3), child: Text(text, style: t.bodySmall)),

@@ -8,7 +8,8 @@ extension _Supplier on InvoiceParser {
         ['fakturanummer', 'fakturanr', 'faktura nr', 'fakturanr.', 'kvittonr', 'kvitto nr', 'kvittonummer', 'löpnr', 'köpnota nr', 'avinr', 'avi nr', 'avinummer',
          'invoice number', 'invoice no', 'invoice nr', 'invoice #', 'receipt number', 'receipt no', 'receipt #'],
         // Never part of a word: "0" in a misread "0CR" is no invoice number.
-        RegExp(r'[A-Za-z]{0,4}-?\d[\d\-/]{0,19}(?![A-Za-zÅÄÖåäö\d])'),
+        // The first form is a code with letters and digits, a hyphen and digits ("9BF0758D-11211702").
+        RegExp(r'\b(?=[A-Z]*\d)[A-Z0-9]{6,12}-\d{4,}(?![A-Za-zÅÄÖåäö\d])|[A-Za-z]{0,4}-?\d[\d\-/]{0,19}(?![A-Za-zÅÄÖåäö\d])'),
         below: RegExp(r'(?<![\d\-,.])\d{4,12}(?![\d\-,.])'),
         fuzzy: 'fakturanummer');
     if (labelled.hasValue) return labelled;
@@ -102,7 +103,7 @@ extension _Supplier on InvoiceParser {
     // The logo's name with a company form in the text ("Svekraft" and
     // "Returadress: Svekraft AB"): two places agree, so that is the supplier.
     final formal = RegExp(
-        '(?<![A-Za-zÅÄÖåäö])(${RegExp.escape(logo)})' r'\s+(AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Oy|AS|ApS)\b',
+        '(?<![A-Za-zÅÄÖåäö])(${RegExp.escape(logo)})' r'\s+(AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Limited|Oy|AS|ApS)\b',
         caseSensitive: false);
     for (final r in rows) {
       final m = formal.firstMatch(r.text);
@@ -234,7 +235,7 @@ extension _Supplier on InvoiceParser {
     final top = rows.take((rows.length * 0.35).ceil().clamp(1, 12)).where((r) => !isOwn(r.text)).toList();
     // A company name: first at the top, then anywhere (often in the footer).
     // The buyer's own block ("Betalare ANKAN RESTAURANG AB") is not the supplier.
-    final company = RegExp(r'\b(?:(?:AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Oy|AS|ApS)\b|S\.A\.)');
+    final company = RegExp(r'\b(?:(?:AB|HB|KB|Aktiebolag|Handelsbolag|Ltd|Limited|Oy|AS|ApS)\b|S\.A\.)');
     // A company named inside a sentence ("avtal med Svensk Scen & Film AB
     // (org.nr …)") is not the sender.
     bool inSentence(String column) {

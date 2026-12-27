@@ -50,7 +50,7 @@ jobs:
           sed -i 's/\(signingConfig = signingConfigs.getByName("debug")\)/\1\n            isMinifyEnabled = false\n            isShrinkResources = false/' "$f"
           m=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.CAMERA' $m || sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/>\n    <application|' $m
-          # INTERNET is used only by the optional "Förbättrad analys", after consent.
+          # INTERNET: optional "Förbättrad analys" (after consent), backup, activation and the euro rate.
           grep -q 'android.permission.INTERNET' $m || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $m
           # The in-app update (direct-download build only) hands the new APK to Android's installer.
           grep -q 'REQUEST_INSTALL_PACKAGES' $m || sed -i 's|<application|<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application|' $m

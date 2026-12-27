@@ -35,6 +35,9 @@ class Invoice {
   /// pay is unpaid until the user marks it as paid.
   final bool paid;
   final String? paidDate;
+
+  /// [paidDate] stood on the paper (or was typed with it), not marked later.
+  final bool paidOnPaper;
   final String bankgiro;
   final String plusgiro;
 
@@ -60,17 +63,43 @@ class Invoice {
       ? [for (final p in paymentSplit) '${p.method.label} ${p.amount.format(unit: false, compact: true)}'].join(' + ')
       : payMethod.label;
 
-  /// The day the expense counts on in reports, moms and SIE: the due date
-  /// (förfallodatum) when there is one, otherwise the document date. A
-  /// receipt has no due date, so it counts on its own date.
-  String get bookingDate => (dueDate != null && dueDate!.isNotEmpty) ? dueDate! : invoiceDate;
+  /// The day the expense and its moms count: the due date (else the invoice
+  /// date). A paper that already carries its payment date counts on that day,
+  /// like a kvitto. Marking it paid later does not move it.
+  /// Whether [paid], typed on a new record, is a date on the paper: what was read from it, or
+  /// a day other than the invoice date and not after [due] (a paper cannot state a late payment).
+  static bool writtenOnPaper(String paid, {required String date, required String due, String? read}) =>
+      read == paid || (paid != date && (due.isEmpty || paid.compareTo(due) <= 0));
+
+  String get bookingDate {
+    final p = paidDate ?? '';
+    return paid && paidOnPaper && p.isNotEmpty ? p : dueOrInvoiceDate;
+  }
+
+  String get dueOrInvoiceDate => (dueDate != null && dueDate!.isNotEmpty) ? dueDate! : invoiceDate;
+
+  /// A purchase from another EU country, where the buyer reports the moms:
+  /// '' (no), or 'service:2500' / 'goods:1200' with the Swedish rate.
+  final String euPurchase;
+
+  /// What a converted amount was made from, e.g. "22,50 EUR · kurs 10,978".
+  final String fxNote;
+
+  ({bool goods, VatRate rate})? get reverseCharge {
+    final parts = euPurchase.split(':');
+    if (parts.length != 2) return null;
+    return (goods: parts[0] == 'goods', rate: VatRate(int.tryParse(parts[1]) ?? 2500));
+  }
 
   const Invoice({
+    this.euPurchase = '',
+    this.fxNote = '',
     this.costType = '',
     this.payMethod = PayMethod.bank,
     this.paymentSplit = const [],
     this.paid = false,
     this.paidDate,
+    this.paidOnPaper = false,
     this.bankgiro = '',
     this.plusgiro = '',
     this.id,

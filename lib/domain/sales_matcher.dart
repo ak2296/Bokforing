@@ -1,3 +1,4 @@
+import 'pay_method.dart';
 import 'bank_statement.dart';
 import 'dates.dart';
 import 'models.dart';
@@ -26,8 +27,10 @@ class SalesMatcher {
   /// same day) is left alone, so reading a file again does not pay the next invoice.
   static List<SalesMatch> match(List<BankRow> rows, List<SalesInvoice> sales) {
     final used = <BankRow>{};
+    // Only what did not come in cash is in the bank file.
+    Money banked(SalesInvoice s) => Money.sum(s.parts.where((p) => p.method == PayMethod.bank).map((p) => p.amount));
     for (final s in sales.where((s) => s.paid)) {
-      final hit = rows.where((r) => !used.contains(r) && r.date == s.paidDate && r.amount == s.total).firstOrNull;
+      final hit = rows.where((r) => !used.contains(r) && r.date == s.paidDate && r.amount == banked(s)).firstOrNull;
       if (hit != null) used.add(hit);
     }
     final open = [for (final s in sales) if (!s.paid && s.total > Money.zero) s]..sort((a, b) => a.invoiceDate.compareTo(b.invoiceDate));

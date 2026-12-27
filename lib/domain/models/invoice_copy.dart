@@ -25,9 +25,10 @@ extension InvoiceCopy on Invoice {
         meta: meta ?? this.meta,
         paid: paid ?? this.paid,
         paidDate: clearPaidDate ? null : (paidDate ?? this.paidDate),
+        paidOnPaper: !clearPaidDate && paidOnPaper,
         bankgiro: bankgiro,
         plusgiro: plusgiro,
-        costType: costType,
+        costType: costType, euPurchase: euPurchase, fxNote: fxNote,
         payMethod: payMethod ?? this.payMethod,
         paymentSplit: paymentSplit ?? this.paymentSplit,
       );
@@ -50,9 +51,10 @@ extension InvoiceCopy on Invoice {
         meta: meta,
         paid: paid,
         paidDate: paidDate,
+        paidOnPaper: paidOnPaper,
         bankgiro: bankgiro,
         plusgiro: plusgiro,
-        costType: costType,
+        costType: costType, euPurchase: euPurchase, fxNote: fxNote,
         payMethod: payMethod,
         paymentSplit: paymentSplit,
       );
@@ -72,8 +74,8 @@ extension InvoiceCopy on Invoice {
     return Invoice(
       id: id, invoiceDate: invoiceDate, supplier: supplier, invoiceNumber: invoiceNumber,
       total: total + diff, vatTotal: vatTotal, vatCalculated: vatCalculated, dueDate: dueDate,
-      ocrReference: ocrReference, vatLines: vatLines, meta: meta, paid: paid, paidDate: paidDate,
-      bankgiro: bankgiro, plusgiro: plusgiro, costType: costType, payMethod: payMethod, paymentSplit: parts,
+      ocrReference: ocrReference, vatLines: vatLines, meta: meta, paid: paid, paidDate: paidDate, paidOnPaper: paidOnPaper,
+      bankgiro: bankgiro, plusgiro: plusgiro, costType: costType, euPurchase: euPurchase, fxNote: fxNote, payMethod: payMethod, paymentSplit: parts,
     );
   }
 

@@ -129,9 +129,12 @@ abstract class _RepositoryBase {
       ocrReference: r['ocr_reference'] as String,
       paid: (r['paid'] as int? ?? 0) == 1,
       paidDate: r['paid_date'] as String?,
+      paidOnPaper: r['paid_on_paper'] == 1,
       bankgiro: r['bankgiro'] as String? ?? '',
       plusgiro: r['plusgiro'] as String? ?? '',
       costType: r['cost_type'] as String? ?? '',
+      euPurchase: r['eu_purchase'] as String? ?? '',
+      fxNote: r['fx_note'] as String? ?? '',
       payMethod: PayMethod.parse(r['pay_method'] as String?),
       paymentSplit: PaymentPart.decode(r['pay_split'] as String?),
       vatLines: [

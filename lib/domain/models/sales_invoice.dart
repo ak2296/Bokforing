@@ -22,6 +22,16 @@ class SalesInvoice {
   final String? paidDate;
   final RecordMeta meta;
 
+  /// For an invoice written in the app: its rows and the rest of the paper, as JSON.
+  final String paper;
+
+  /// How the customer paid: [PayMethod.bank] or [PayMethod.cash], or both in [paySplit].
+  final PayMethod payMethod;
+  final List<PaymentPart> paySplit;
+
+  List<PaymentPart> get parts =>
+      PaymentPart.valid(paySplit, total) ? paySplit : [PaymentPart(payMethod, total)];
+
   const SalesInvoice({
     this.id,
     required this.invoiceDate,
@@ -33,6 +43,9 @@ class SalesInvoice {
     this.vatLines = const [],
     this.paidDate,
     required this.meta,
+    this.paper = '',
+    this.payMethod = PayMethod.bank,
+    this.paySplit = const [],
   });
 
   Money get vatTotal => Money.sum(vatLines.map((l) => l.vat));
