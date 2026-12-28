@@ -15,6 +15,9 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(71, 'Version 1.1.3', 'Uppdatering i bakgrunden', [
+    ('Uppdatera:', 'hämtningen fortsätter när du lämnar Quee.'),
+  ]),
   ReleaseNote(70, 'Version 1.1.2', 'Meddelanden', [
     ('Meddelande från Quee:', 'när vi har något att berätta visas det en gång när du öppnar appen.'),
   ]),
@@ -28,11 +31,6 @@ const releaseNotes = <ReleaseNote>[
     ('Eurofakturor:', 'räknas om till kronor, och momsen på EU-köp kommer med.'),
     ('Betaldatum:', 'står det på fakturan räknas den den dagen.'),
     ('Årets sista paket:', 'har nu underlag för inkomstdeklarationen.'),
-    ('Övrigt:', 'mindre ändringar, förbättringar och felrättningar.'),
-  ]),
-  ReleaseNote(67, 'Version 1.0.1', 'Kunder som har betalat', [
-    ('Bankfilen:', 'visar nu också vilka kundfakturor som har fått betalt, efter OCR, fakturanummer eller kundens namn. Du bockar i och bekräftar.'),
-    ('Aktivering:', 'fyll i adress, postnummer, ort och e-post under Företagsuppgifter innan du beställer.'),
     ('Övrigt:', 'mindre ändringar, förbättringar och felrättningar.'),
   ]),
 ];

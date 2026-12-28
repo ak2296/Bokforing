@@ -54,6 +54,12 @@ jobs:
           grep -q 'android.permission.INTERNET' $m || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $m
           # The in-app update (direct-download build only) hands the new APK to Android's installer.
           grep -q 'REQUEST_INSTALL_PACKAGES' $m || sed -i 's|<application|<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application|' $m
+          # The update download goes on when Quee is left (background_downloader: foreground
+          # service, and on Android 14+ a user initiated transfer).
+          for n in FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC RUN_USER_INITIATED_JOBS; do
+            grep -q "android.permission.$n\"" $m || sed -i "s|<application|<uses-permission android:name=\"android.permission.$n\"/>\n    <application|" $m
+          done
+          grep -q 'SystemForegroundService' $m || sed -i 's|</application>|    <service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync"/>\n    </application>|' $m
           # Keep the encrypted API key and the database out of Android cloud backup.
           grep -q 'allowBackup' $m || sed -i 's|<application|<application android:allowBackup="false"|' $m
           # Payment reminders (flutter_local_notifications): survive reboots,

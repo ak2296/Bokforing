@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 const kBuildNumber = int.fromEnvironment('BUILD_NUMBER');
 
 /// What the owner sees; the same as `version:` in pubspec.yaml.
-const kVersion = '1.1.2';
+const kVersion = '1.1.3';
 
 /// Off in a Google Play build (`--dart-define=SELF_UPDATE=false`): Play updates
 /// the app itself and does not allow an app to install other APK files.
@@ -99,14 +99,17 @@ class AppUpdater {
       if (f is File && name.startsWith('Quee-') && name.endsWith('.apk') && name != p.basename(file.path)) f.deleteSync();
     }
     if (u.size > 0 && file.existsSync() && file.lengthSync() == u.size) return file;
-    final downloader = FileDownloader()
-      ..configureNotification(
+    final downloader = FileDownloader();
+    // Without this Android may hold the download back as soon as Quee is left: run it as
+    // a foreground service, and on Android 14+ as a download the user asked for.
+    await downloader.configure(androidConfig: [(Config.runInForeground, Config.always)]);
+    downloader.configureNotification(
         running: const TaskNotification('Quee', 'Hämtar uppdateringen'),
         complete: const TaskNotification('Quee', 'Uppdateringen är hämtad. Tryck för att installera.'),
         error: const TaskNotification('Quee', 'Uppdateringen kunde inte hämtas.'),
         progressBar: true,
         tapOpensFile: true,
-      );
+    );
     final result = await downloader.download(
       DownloadTask(
         url: u.apkUrl,
@@ -115,6 +118,7 @@ class AppUpdater {
         headers: const {'User-Agent': 'Quee'},
         updates: Updates.statusAndProgress,
         allowPause: true,
+        priority: 0,
         retries: 5,
       ),
       onProgress: (v) {
