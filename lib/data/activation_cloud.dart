@@ -21,6 +21,9 @@ class OrderAnswer {
   const OrderAnswer(this.status, this.code);
 }
 
+/// A message from the owner: on this phone's order, or to every customer.
+typedef OwnerMessage = ({String doc, String updated, String text});
+
 /// Sends an activation order to the owner and collects the code that comes
 /// back. It talks to Firestore over its REST interface (no extra Android
 /// libraries); the customer signs in anonymously. Only the company name, the
@@ -33,6 +36,7 @@ class ActivationCloud {
   static const _root = 'projects/$_project/databases/(default)/documents';
   static const _docs = 'https://firestore.googleapis.com/v1/$_root';
   static const trialDays = 7;
+  static const _broadcast = 'broadcast/all';
   static const keepDays = 30;
   static const _kRefresh = 'cloud_refresh';
   static const _kUid = 'cloud_uid';
@@ -223,6 +227,67 @@ class ActivationCloud {
       return null;
     } on CloudException {
       return null;
+    }
+  }
+
+  /// The owner's unread messages. A phone that never ordered asks nothing, so it
+  /// gets no account just by starting.
+  Future<List<OwnerMessage>> messages() async {
+    try {
+      if (await _store.read(_kRefresh) == null) return const [];
+      final token = await _token();
+      final rows = await _send('POST', '$_docs:runQuery', token: token, body: {
+        'structuredQuery': {
+          'from': [
+            {'collectionId': 'requests'}
+          ],
+          'where': {
+            'fieldFilter': {'field': {'fieldPath': 'uid'}, 'op': 'EQUAL', 'value': _s(await _uid())}
+          },
+        }
+      });
+      return [
+        ...await _toAll(token),
+        for (final row in (rows['list'] as List? ?? const []))
+          if (((row as Map)['document'] as Map?) case final Map d)
+            if ((((d['fields'] as Map?)?['message'] as Map?)?['stringValue'] as String?) case final String text when text.isNotEmpty)
+              (doc: d['name'] as String, updated: d['updateTime'] as String? ?? '', text: text),
+      ];
+    } on _CloudHttp {
+      return const [];
+    } on CloudException {
+      return const [];
+    }
+  }
+
+  /// The owner's message to every customer, for 30 days from when it was written.
+  Future<List<OwnerMessage>> _toAll(String token) async {
+    try {
+      final d = await _send('GET', '$_docs/$_broadcast', token: token);
+      final text = ((d['fields'] as Map?)?['message'] as Map?)?['stringValue'] as String? ?? '';
+      final updated = d['updateTime'] as String? ?? '';
+      final at = DateTime.tryParse(updated);
+      if (text.isEmpty || at == null || _now().difference(at) > const Duration(days: 30)) return const [];
+      return [(doc: _broadcast, updated: updated, text: text)];
+    } on _CloudHttp {
+      return const []; // There is none.
+    }
+  }
+
+  /// Empties a message that has been read. Refused when the order changed since it
+  /// was read, so a newer message is never wiped. False when not done.
+  Future<bool> clearMessage(OwnerMessage m) async {
+    // Shared by everyone: each phone only remembers it.
+    if (m.doc == _broadcast) return false;
+    try {
+      await _send('PATCH',
+          'https://firestore.googleapis.com/v1/${m.doc}?updateMask.fieldPaths=message&currentDocument.updateTime=${Uri.encodeQueryComponent(m.updated)}',
+          token: await _token(), body: {'fields': {'message': _s('')}});
+      return true;
+    } on _CloudHttp {
+      return false;
+    } on CloudException {
+      return false;
     }
   }
 

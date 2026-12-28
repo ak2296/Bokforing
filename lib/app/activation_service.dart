@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../data/activation_cloud.dart';
 import '../data/repository.dart';
 import '../domain/company_pair.dart';
@@ -94,6 +96,37 @@ class ActivationService {
       // Tried again at the next start.
     }
   }
+
+  /// The owner's messages to show. One already closed here but not yet emptied
+  /// on the server (offline) is emptied now and not shown again.
+  Future<List<OwnerMessage>> messages() async {
+    final read = await _readMessages();
+    final show = <OwnerMessage>[];
+    for (final m in await cloud.messages()) {
+      // One to everyone is kept by its time, so the same words sent again show again.
+      if (read[m.doc] != _mark(m)) {
+        show.add(m);
+      } else if (await cloud.clearMessage(m)) {
+        await _keepMessages(read..remove(m.doc));
+      }
+    }
+    return show;
+  }
+
+  /// The owner's message has been closed.
+  Future<void> dismiss(OwnerMessage m) async {
+    await _keepMessages((await _readMessages())..[m.doc] = _mark(m));
+    if (await cloud.clearMessage(m)) await _keepMessages((await _readMessages())..remove(m.doc));
+  }
+
+  String _mark(OwnerMessage m) => m.doc.startsWith('broadcast/') ? m.updated : m.text;
+
+  Future<Map<String, String>> _readMessages() async {
+    final s = await repo.setting(SettingsKeys.messagesRead);
+    return s == null || s.isEmpty ? {} : (jsonDecode(s) as Map).cast<String, String>();
+  }
+
+  Future<void> _keepMessages(Map<String, String> read) => repo.setSetting(SettingsKeys.messagesRead, jsonEncode(read));
 
   Future<bool> _newerCode(DateTime now) async {
     final current = await repo.setting(SettingsKeys.licenseCode);

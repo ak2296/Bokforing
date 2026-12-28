@@ -15,6 +15,9 @@ class ReleaseNote {
 
 /// Only the latest four releases are kept: add the new entry on top and delete the oldest.
 const releaseNotes = <ReleaseNote>[
+  ReleaseNote(70, 'Version 1.1.2', 'Meddelanden', [
+    ('Meddelande från Quee:', 'när vi har något att berätta visas det en gång när du öppnar appen.'),
+  ]),
   ReleaseNote(69, 'Version 1.1.1', 'Eurokursen och fakturan', [
     ('Eurofakturor:', 'kursen hämtas nu från Riksbanken, så att omräkningen fungerar.'),
     ('Din faktura:', 'skriv eget OCR-nummer eller meddelande för betalningen.'),
@@ -31,14 +34,6 @@ const releaseNotes = <ReleaseNote>[
     ('Bankfilen:', 'visar nu också vilka kundfakturor som har fått betalt, efter OCR, fakturanummer eller kundens namn. Du bockar i och bekräftar.'),
     ('Aktivering:', 'fyll i adress, postnummer, ort och e-post under Företagsuppgifter innan du beställer.'),
     ('Övrigt:', 'mindre ändringar, förbättringar och felrättningar.'),
-  ]),
-  ReleaseNote(66, 'Version 1.0.0', 'Tryggare säkerhetskopior', [
-    ('Google Drive:', 'koppla en gång, så sparas en krypterad kopia i mappen Quee efter varje ändring.'),
-    ('Glömt lösenordet?', 'slå på återställning under Säkerhetskopiering, så kan du få en kod till din e-post.'),
-    ('Översikt:', 'ett grönt moln visar att Google Drive är kopplat.'),
-    ('Mappen Quee:', 'kopian i telefonen läggs i en egen mapp.'),
-    ('E-post:', 'kan nu fyllas i under Företagsuppgifter.'),
-    ('Uppdatering:', 'knappen Uppdatera finns även i Inställningar efter Sök efter uppdateringar. Appen söker nu alltid själv en gång om dagen.'),
   ]),
 ];
 

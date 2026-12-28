@@ -68,6 +68,9 @@ class SettingsKeys {
   /// The day the phone last asked the server for a newer code (ISO date).
   static const codeCheckedOn = 'code_checked_on';
 
+  /// Owner messages closed here but not yet emptied on the server.
+  static const messagesRead = 'messages_read';
+
   /// The address last sent to the order, with the day, so it is not sent over and over.
   static const addressSent = 'address_sent';
 }

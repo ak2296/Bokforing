@@ -28,6 +28,10 @@ import 'tour.dart';
 import 'widgets/adaptive.dart';
 import 'widgets/common.dart';
 import 'widgets/blur_overlay.dart';
+import '../app/activation_service.dart';
+import '../app/pin_lock.dart';
+import '../data/activation_cloud.dart';
+import 'owner_message.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -42,6 +46,9 @@ class _ShellState extends State<Shell> {
   int _index = 0;
   StreamSubscription<List<SharedMediaFile>>? _shares;
   StreamSubscription<Uri?>? _widgetTaps;
+  AppLifecycleListener? _resumed;
+  DateTime _messagesAsked = DateTime.now();
+  bool _showingMessages = false;
 
   /// Swiping moves between these four; Skanna is only opened from the bar.
   static const _swipeTabs = [0, 1, 3, 4];
@@ -106,8 +113,27 @@ class _ShellState extends State<Shell> {
         // A code that could not be sent earlier, and the offer to existing users.
         unawaited(app.autoBackup?.syncRecovery().catchError((_) {}) ?? Future<void>.value());
         if (mounted) await offerRecoveryOnce(context);
+        await _ownerMessages();
       }
     });
+    // Android can keep the app open for days: ask again on return, at most hourly.
+    _resumed = AppLifecycleListener(onResume: () {
+      // Not at once after a start: the start asks itself, after its own dialogs.
+      if (DateTime.now().difference(_messagesAsked) >= const Duration(hours: 1)) _ownerMessages();
+    });
+  }
+
+  Future<void> _ownerMessages() async {
+    if (!mounted || _showingMessages) return;
+    _showingMessages = true;
+    _messagesAsked = DateTime.now();
+    try {
+      await showOwnerMessages(context, ActivationService(AppScope.read(context).repo, ActivationCloud(SecureLockStore())));
+    } catch (_) {
+      // Never stops the app; asked again later.
+    } finally {
+      _showingMessages = false;
+    }
   }
 
   @override
@@ -151,6 +177,7 @@ class _ShellState extends State<Shell> {
   void dispose() {
     _flash.dispose();
     _app?.tourRequests.removeListener(_onTourRequest);
+    _resumed?.dispose();
     _shares?.cancel();
     _widgetTaps?.cancel();
     _pages.dispose();
